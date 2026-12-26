@@ -118,6 +118,26 @@ class CalibratedScoreTests(unittest.TestCase):
         self.assertEqual(data['sessionEnds']['2026-11-27'], closed)
         self.assertEqual(data['bars'], {closed: {'close': 100.0, 'price': 100.0, 'volume': None}})
 
+    def test_build_equities_handles_early_close_session_endpoint(self):
+        sessions, daily, intra, universe, settings = fixture()
+        ny = ZoneInfo('America/New_York')
+        last_day = sessions[-1]
+        early_end = int(datetime.fromisoformat(last_day+'T13:00:00').replace(tzinfo=ny).timestamp())
+        for s in intra:
+            intra[s]['bars'] = {t: b for t, b in intra[s]['bars'].items() if datetime.fromtimestamp(t, ny).date().isoformat() != last_day}
+            intra[s]['sessionEnds'] = {last_day: early_end}
+            for offset in [10800, 9000, 7200, 5400, 3600, 1800, 0]:
+                value = 110 if s == 'A' and offset == 0 else 100
+                intra[s]['bars'][early_end - offset] = {'close': value}
+        result = build_equities(universe, settings, daily, intra)
+        rows = {r['symbol']: r for r in result['rows']}
+        self.assertEqual(rows['A']['status'], 'ok')
+        self.assertEqual(rows['A']['rank'], 1)
+        self.assertEqual(rows['A']['intra']['h1'], 10)
+        self.assertEqual(rows['A']['intra']['h1ElapsedHours'], 0.5)
+        self.assertEqual(rows['B']['status'], 'ok')
+        self.assertEqual(rows['B']['rank'], 2)
+
 
 class ComparisonTests(unittest.TestCase):
     def reference(self):

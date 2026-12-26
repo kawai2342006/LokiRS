@@ -162,10 +162,16 @@ def build_equities(universe, settings, daily, intra, prior=None):
     hourly_benchmark = intra.get(benchmark_symbol, {}).get("bars", {})
     closing_points = {}
     ny = ZoneInfo("America/New_York")
-    hourly_grid = sorted(t for t in hourly_benchmark if (lambda d: d.minute == 30 or (d.hour == 16 and d.minute == 0))(datetime.fromtimestamp(t, ny)))
+    session_ends = intra.get(benchmark_symbol, {}).get("sessionEnds", {})
     for stamp in sorted(hourly_benchmark):
         day = datetime.fromtimestamp(stamp, ny).date().isoformat()
-        closing_points[day] = intra.get(benchmark_symbol, {}).get("sessionEnds", {}).get(day) or int(datetime.fromisoformat(day+'T16:00:00').replace(tzinfo=ny).timestamp())
+        closing_points[day] = session_ends.get(day) or int(datetime.fromisoformat(day+'T16:00:00').replace(tzinfo=ny).timestamp())
+    close_stamps = set(closing_points.values())
+    hourly_grid = sorted(
+        t for t in hourly_benchmark
+        if (lambda d: d.minute == 30 or (d.hour == 16 and d.minute == 0))(datetime.fromtimestamp(t, ny))
+        or t in close_stamps
+    )
     intraday_cache = {}
 
     def hourly_for(symbol, ix):
