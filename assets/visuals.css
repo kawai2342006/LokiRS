@@ -1598,3 +1598,232 @@ button.home-brief-card:hover {
     gap: 8px;
   }
 }
+
+
+/* ==========================================================================
+   V1.8.1 — 8 Defined Strategy Presets + Unmistakable Heatmap Expand CTA
+   ========================================================================== */
+
+.preset-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.preset-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.preset-hint {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.preset-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preset-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 7px 10px;
+  text-align: left;
+  min-width: 0;
+  white-space: normal;
+}
+
+.preset-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.preset-count {
+  padding: 1px 6px;
+  border: 1px solid rgba(205, 180, 119, 0.34);
+  background: rgba(3, 10, 7, 0.6);
+  color: var(--accent);
+  font: 500 9px/1.3 var(--mono);
+  flex: none;
+}
+
+.preset-pill.selected .preset-count {
+  border-color: rgba(255, 246, 220, 0.65);
+  background: rgba(11, 28, 20, 0.72);
+  color: #fff6dc;
+}
+
+.preset-rule {
+  display: block;
+  width: 100%;
+  color: var(--muted);
+  font: 400 9px/1.35 var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-pill.selected .preset-rule {
+  color: #f3e4be;
+}
+
+.preset-definition {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 13px;
+  border: 1px solid rgba(205, 180, 119, 0.52);
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(90deg, rgba(205, 180, 119, 0.14), rgba(141, 221, 155, 0.06) 55%, rgba(4, 13, 10, 0.72));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+}
+
+.preset-def-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.preset-def-copy strong {
+  color: #fff3d1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.preset-def-rule {
+  color: var(--accent);
+  font: 500 10.5px/1.5 var(--mono);
+}
+
+.preset-def-purpose {
+  color: var(--text);
+  opacity: 0.9;
+}
+
+/* Keep sticky filter compact while scrolling deep in the ranking table */
+#ranking-filters.is-stuck .preset-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  gap: 6px;
+}
+
+#ranking-filters.is-stuck .preset-row-head,
+#ranking-filters.is-stuck .preset-rule {
+  display: none;
+}
+
+#ranking-filters.is-stuck .preset-pills {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#ranking-filters.is-stuck .preset-pill {
+  padding: 5px 8px;
+}
+
+#ranking-filters.is-stuck .preset-title {
+  font-size: 10px;
+}
+
+/* --- Prominent, Unmistakable Heatmap & Statistics Expand CTA --- */
+.ranking-dashboard.is-collapsed {
+  border-color: rgba(205, 180, 119, 0.52);
+  border-left: 4px solid var(--accent);
+  background:
+    radial-gradient(ellipse 46% 140px at 92% 50%, rgba(205, 180, 119, 0.14), transparent 72%),
+    linear-gradient(160deg, rgba(16, 44, 33, 0.84) 0%, rgba(7, 20, 15, 0.94) 100%);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(205, 180, 119, 0.12),
+    inset 0 1px 0 rgba(245, 230, 191, 0.22);
+}
+
+.dashboard-toggle-btn.is-cta {
+  padding: 9px 16px;
+  min-height: 40px;
+  border: 1px solid #f7e6bb;
+  background: linear-gradient(135deg, #ead49a 0%, #cdb477 52%, #b8954c 100%);
+  color: #081811;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  box-shadow:
+    0 8px 24px rgba(205, 180, 119, 0.34),
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 250, 234, 0.8);
+  animation: ctaBreathing 3.6s ease-in-out infinite;
+}
+
+.dashboard-toggle-btn.is-cta span {
+  color: #081811;
+}
+
+.dashboard-toggle-btn.is-cta .cta-icon {
+  font: 700 14px/1 var(--mono);
+}
+
+.dashboard-toggle-btn.is-cta:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f6e4b4 0%, #dfc688 55%, #c7a45a 100%);
+  color: #05110c;
+  border-color: #fff6dc;
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 30px rgba(205, 180, 119, 0.48),
+    0 0 22px rgba(245, 230, 191, 0.28),
+    inset 0 1px 0 rgba(255, 252, 240, 0.9);
+}
+
+@keyframes ctaBreathing {
+  0%, 100% { box-shadow: 0 8px 24px rgba(205, 180, 119, 0.3), 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 250, 234, 0.8); }
+  50% { box-shadow: 0 10px 30px rgba(205, 180, 119, 0.48), 0 0 18px rgba(205, 180, 119, 0.28), inset 0 1px 0 rgba(255, 250, 234, 0.9); }
+}
+
+@media (max-width: 1180px) {
+  .preset-pills,
+  #ranking-filters.is-stuck .preset-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .preset-pills,
+  #ranking-filters.is-stuck .preset-pills {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-toggle-btn.is-cta {
+    width: 100%;
+    justify-content: center;
+  }
+  .preset-definition {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-toggle-btn.is-cta {
+    animation: none !important;
+  }
+}

@@ -1,5 +1,5 @@
 import {sparkline, comparisonChart, palette, seriesDashes, escapeHTML as esc} from './charts.js?v=1.2.0';
-import {filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from './rankings.js?v=1.8.0';
+import {STRATEGY_PRESETS, filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from './rankings.js?v=1.8.1';
 import {createRankingUI} from './ranking-ui.js?v=1.8.0';
 import {createHome} from './home.js?v=1.4.0';
 import {createSentiment} from './sentiment.js?v=1.8.0';
@@ -193,6 +193,21 @@ function renderFilters() {
   $('#perp-filter').disabled=!available; $('#perp-label').classList.toggle('disabled',!available);
   $('#perp-label').title=available?'Binance USDT 永續合約名單':'公開合約名單暫未取得，篩選已停用';
   if(!available) {state.perp=false;$('#perp-filter').checked=false;}
+  renderPresetMeta();
+}
+function renderPresetMeta() {
+  const rows=state.data?.rows||[];
+  Object.entries(STRATEGY_PRESETS).forEach(([key,preset])=>{
+    const badge=$(`[data-preset-count="${key}"]`);
+    if(badge)badge.textContent=rows.length?String(rows.filter(preset.test).length):'';
+  });
+  const box=$('#preset-definition');
+  if(!box)return;
+  const active=state.preset?STRATEGY_PRESETS[state.preset]:null;
+  box.hidden=!active;
+  if(active){
+    box.innerHTML=`<div class="preset-def-copy"><strong>${esc(active.label)}</strong><span class="preset-def-rule">定義：${esc(active.definition)}</span><span class="preset-def-purpose">${esc(active.purpose)}</span></div><button type="button" class="text-button" data-clear-preset="true">清除策略 ×</button>`;
+  }
 }
 function filteredRows() {
   return filterRankings(state.data?.rows||[],state,state.data?.contracts?.symbols||[]);
@@ -271,6 +286,7 @@ function resetFilters() {
   ['streak','long','resilient','perp'].forEach(k=>$('#'+k+'-filter').checked=false);
   $$('[data-sector-top]').forEach(b=>{const selected=b.dataset.sectorTop==='0';b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',selected);});
   $$('[data-preset]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});
+  renderPresetMeta();
   renderTable();
 }
 function setTableColumns(mode) {
@@ -421,6 +437,14 @@ document.addEventListener('click',event=>{
     state.preset=state.preset===target.dataset.preset?'':target.dataset.preset;
     state.page=1;
     $$('[data-preset]').forEach(b=>{const on=b.dataset.preset===state.preset;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
+    renderPresetMeta();
+    renderTable();
+  }
+  if(target.dataset.clearPreset){
+    state.preset='';
+    state.page=1;
+    $$('[data-preset]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});
+    renderPresetMeta();
     renderTable();
   }
   if(target.dataset.tableColumns)setTableColumns(target.dataset.tableColumns);
@@ -445,8 +469,14 @@ $('#cap-unit-filter').addEventListener('change',event=>{state.capUnit=Number(eve
 $('#ranking-dashboard-toggle').addEventListener('click',()=>{
   const expanded=$('#ranking-dashboard-toggle').getAttribute('aria-expanded')==='true';
   $('#ranking-dashboard-content').hidden=expanded;
-  $('#ranking-dashboard-toggle').setAttribute('aria-expanded',String(!expanded));
-  $('#ranking-dashboard-toggle').textContent=expanded?'展開熱力圖與統計 ＋':'收起統計 −';
+  $('#ranking-dashboard').classList.toggle('is-collapsed',expanded);
+  const btn=$('#ranking-dashboard-toggle');
+  btn.setAttribute('aria-expanded',String(!expanded));
+  btn.classList.toggle('is-cta',expanded);
+  btn.classList.toggle('quiet',!expanded);
+  btn.innerHTML=expanded
+    ?'<span class="cta-icon" aria-hidden="true">⊞</span><span class="cta-label">展開 37 板塊熱力圖與統計</span><span class="cta-arrow" aria-hidden="true">▾</span>'
+    :'<span class="cta-icon" aria-hidden="true">⊟</span><span class="cta-label">收起熱力圖與統計</span><span class="cta-arrow" aria-hidden="true">▴</span>';
 });
 ['streak','long','resilient','perp'].forEach(key=>$('#'+key+'-filter').addEventListener('change',event=>{state[key]=event.target.checked;state.page=1;renderTable();}));
 ['reset-filters','empty-reset'].forEach(id=>$('#'+id).addEventListener('click',resetFilters));

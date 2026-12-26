@@ -27,10 +27,62 @@ export function metricValue(row,key,resilient=false) {
 }
 
 export const STRATEGY_PRESETS = {
-  leader: {label: '主升領袖', test: row => finite(row.score) && row.score > 2 && finite(row.longRS) && row.longRS >= 70 && finite(row.streak) && row.streak >= 5},
-  breakout: {label: '短線突圍', test: row => finite(row.intra?.h1) && row.intra.h1 > 0 && finite(row.intra?.h4) && row.intra.h4 > 0 && finite(row.d1) && row.d1 > 1},
-  resilient: {label: '逆市抗跌', test: row => finite(row.vsSectorDay) && row.vsSectorDay > 0 && finite(row.d1) && row.d1 > 0},
-  rebound: {label: '底部轉強', test: row => finite(row.longRS) && row.longRS < 40 && finite(row.d1) && row.d1 > 0 && finite(row.d3) && row.d3 > 0}
+  leader: {
+    label: '🚀 主升領袖',
+    shortRule: '分數>2 · 長線≥70 · 持續≥5日',
+    definition: 'LokiRS > 2、長線 RS ≥ 70 且持續位於前 20% ≥ 5 日',
+    purpose: '多時段與長線共振，追蹤強者恆強的主升浪核心股。',
+    test: row => finite(row.score) && row.score > 2 && finite(row.longRS) && row.longRS >= 70 && finite(row.streak) && row.streak >= 5
+  },
+  breakout: {
+    label: '⚡ 短線突圍',
+    shortRule: '1H>0 · 4H>0 · 1D>1%',
+    definition: '1H 超額 > 0%、4H 超額 > 0% 且 1D 超額 > 1%',
+    purpose: '盤中與當日動能同步向上，捕捉短線點火加速股。',
+    test: row => finite(row.intra?.h1) && row.intra.h1 > 0 && finite(row.intra?.h4) && row.intra.h4 > 0 && finite(row.d1) && row.d1 > 1
+  },
+  sectorKing: {
+    label: '🔥 強板塊龍頭',
+    shortRule: '板塊前3 · vs板塊>0 · 分數>1',
+    definition: '所屬板塊排名前 3、vs 板塊 > 0 且 LokiRS > 1',
+    purpose: '先選最強 3 大板塊，再鎖定跑贏板塊本身的領頭羊。',
+    test: row => finite(row.sectorRank) && row.sectorRank <= 3 && finite(row.vsSector) && row.vsSector > 0 && finite(row.score) && row.score > 1
+  },
+  rankSurge: {
+    label: '📈 排名急升',
+    shortRule: '排名升≥50 · 1D>0.5% · 分數>0',
+    definition: '單日排名躍升 ≥ 50 位、1D 超額 > 0.5% 且 LokiRS > 0',
+    purpose: '偵測資金突然加速輪動流入、強弱排名大幅跳升的個股。',
+    test: row => finite(row.rankDelta) && row.rankDelta >= 50 && finite(row.d1) && row.d1 > 0.5 && finite(row.score) && row.score > 0
+  },
+  steady: {
+    label: '🏆 連勝長牛',
+    shortRule: '持續≥10日 · 長線≥75 · 一月>0',
+    definition: '持續前 20% ≥ 10 日、長線 RS ≥ 75 且一月超額 > 0%',
+    purpose: '連續兩周以上穩居領先梯隊的中長線穩健趨勢股。',
+    test: row => finite(row.streak) && row.streak >= 10 && finite(row.longRS) && row.longRS >= 75 && finite(row.month?.value) && row.month.value > 0
+  },
+  resilient: {
+    label: '🛡️ 逆市抗跌',
+    shortRule: 'vs板塊1D>0.5% · 1D>0.5% · 分數>0',
+    definition: 'vs 板塊 1D > 0.5%、1D 超額 SPY > 0.5% 且 LokiRS > 0',
+    purpose: '同時跑贏所屬板塊與大市，震盪市尋找有資金承接的強股。',
+    test: row => finite(row.vsSectorDay) && row.vsSectorDay > 0.5 && finite(row.d1) && row.d1 > 0.5 && finite(row.score) && row.score > 0
+  },
+  rebound: {
+    label: '🔄 底部轉強',
+    shortRule: '長線<40 · 1D>0.5% · 3D>1%',
+    definition: '長線 RS < 40，但 1D > 0.5%、3D > 1% 且 LokiRS > 0',
+    purpose: '長線仍處落後區間，但近 1–3 日明顯轉強的早期反彈訊號。',
+    test: row => finite(row.longRS) && row.longRS < 40 && finite(row.d1) && row.d1 > 0.5 && finite(row.d3) && row.d3 > 1 && finite(row.score) && row.score > 0
+  },
+  megaCap: {
+    label: '💎 巨頭領跑',
+    shortRule: '市值≥100B · 分數>1 · 長線≥60',
+    definition: '市值 ≥ 100B USD、LokiRS > 1 且長線 RS ≥ 60',
+    purpose: '千億美元以上權重巨頭中表現領先的大盤主力。',
+    test: row => finite(row.marketCap) && row.marketCap >= 1e11 && finite(row.score) && row.score > 1 && finite(row.longRS) && row.longRS >= 60
+  }
 };
 
 export function filterRankings(rows,state,contractSymbols=[]) {
