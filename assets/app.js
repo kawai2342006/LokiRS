@@ -1,8 +1,8 @@
 import {sparkline, comparisonChart, palette, seriesDashes, escapeHTML as esc} from './charts.js?v=1.2.0';
-import {filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from './rankings.js?v=1.5.2';
-import {createRankingUI} from './ranking-ui.js?v=1.5.2';
+import {filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from './rankings.js?v=1.8.0';
+import {createRankingUI} from './ranking-ui.js?v=1.8.0';
 import {createHome} from './home.js?v=1.4.0';
-import {createSentiment} from './sentiment.js?v=1.3.3';
+import {createSentiment} from './sentiment.js?v=1.8.0';
 import {createSnapshotLoader, publicationAge, reloadMessage, createAutoRefresh} from './publication.js?v=1.6.1';
 
 const $ = selector => document.querySelector(selector);
@@ -18,7 +18,7 @@ const storage = {
 };
 const readView = () => {const tab=new URLSearchParams(location.search).get('tab');return ['home','stocks','watchlist','compare'].includes(tab)?tab:location.hash==='#rankings'?'stocks':'home';};
 const state = {data:null, snapshotMode:storage.get('snapshot-mode','close')==='intraday'?'intraday':'close', view:readView(), search:'', exactSymbol:null, sector:'', sectorTop:0, metric:'score', operator:'gte', value:'', capUnit:1e9, streak:false,
-  long:false, resilient:false, perp:false, sort:'score', direction:-1, page:1, pageSize:50, dashboardSort:'count', dashboardDirection:-1,
+  long:false, resilient:false, perp:false, preset:'', tableColumns:storage.get('table-columns','compact')==='full'?'full':'compact', sort:'score', direction:-1, page:1, pageSize:50, dashboardSort:'count', dashboardDirection:-1,
   watched:new Set(storage.get('watchlist',[])), compare:storage.get('compare',['SPY','NVDA','AAPL']), period:64,
   auto:storage.get('stocks-auto',true)};
 const number = (v, digits=2) => Number.isFinite(v) ? v.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits}) : '—';
@@ -83,7 +83,13 @@ function switchSnapshot(mode) {
 function renderSnapshotControls() {
   const isHome=state.view==='home', intraday=state.snapshotMode==='intraday', d=state.data;
   const available=!!d, meta=d?.meta;
+  document.documentElement.dataset.snapshotMode=isHome?'close':state.snapshotMode;
   $('#snapshot-controls').hidden=isHome;
+  const modePill=$('#snapshot-mode-pill');
+  if(modePill){
+    modePill.textContent=intraday?'LIVE 60M':'CLOSE';
+    modePill.classList.toggle('is-intraday',intraday);
+  }
   $$('[data-snapshot-mode]').forEach(button=>{
     const active=button.dataset.snapshotMode===state.snapshotMode;
     button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));
@@ -122,7 +128,13 @@ function renderSnapshotControls() {
     old?`此${intraday?'盤中':'收市'}快照已 ${age} 小時未發布新版本；快照時點見上方標示。`:'',
     issues?`${issues} 隻股票缺少當期有效分數，已排除於當期排名。`:'',
     reconstructed?`${reconstructed} 隻股票日線缺值，以同日完整小時線核對收市。`:''].filter(Boolean);
-  $('#error-banner').hidden=!messages.length;$('#error-banner').textContent=messages.join(' ');
+  $('#error-banner').hidden=!messages.length;
+  if(messages.length){
+    const tags=[snapshotError?'讀取異常':'',old?`${age}h 前發布`:'',issues?`${issues} 隻缺分數`:'',reconstructed?`${reconstructed} 隻小時線補收`:''].filter(Boolean);
+    $('#error-banner').innerHTML=`<details class="alert-chip"><summary><span class="alert-chip-dot" aria-hidden="true"></span><strong>資料提示</strong><span class="alert-chip-tags">${esc(tags.join(' · '))}</span><span class="alert-chip-toggle">詳情 ▾</span></summary><p>${esc(messages.join(' '))}</p></details>`;
+  }else{
+    $('#error-banner').innerHTML='';
+  }
   $('#status-dot').classList.toggle('warning',!isHome&&(!!snapshotError||old||issues>0||reconstructed>0));
 }
 
@@ -190,6 +202,11 @@ function renderRankingsDashboard(rows) {
   if(state.view!=='stocks')return;
   const summary=summarizeRankings(rows);
   $('#dashboard-scope').textContent=`${rows.length} / ${state.data.rows.length} 隻 · ${summary.sectors.length} 個板塊 · 統計全部篩選結果`;
+  const mini=$('#dashboard-mini-kpis');
+  if(mini){
+    const pct=d=>Number.isFinite(d?.value)?number(d.value,1)+'%':'—';
+    mini.innerHTML=`<span>中位數 <b class="numeric ${cls(summary.scoreMedian)}">${signed(summary.scoreMedian)}</b></span><span>跑贏 SPY <b class="numeric">${pct(summary.outperform)}</b></span><span>長線強 <b class="numeric">${pct(summary.long)}</b></span><span>持續 ≥7 日 <b class="numeric">${pct(summary.streak)}</b></span>`;
+  }
   $('#ranking-dashboard-content').innerHTML=renderRankingDashboard(summary,state.sector,state.dashboardSort,state.dashboardDirection);
 }
 function sortDashboard(key) {
@@ -249,11 +266,23 @@ function toggleWatch(symbol) {
   });
 }
 function resetFilters() {
-  Object.assign(state,{search:'',exactSymbol:null,sector:'',sectorTop:0,metric:'score',operator:'gte',value:'',capUnit:1e9,streak:false,long:false,resilient:false,perp:false,page:1});
+  Object.assign(state,{search:'',exactSymbol:null,sector:'',sectorTop:0,metric:'score',operator:'gte',value:'',capUnit:1e9,streak:false,long:false,resilient:false,perp:false,preset:'',page:1});
   $('#search').value=''; $('#sector-filter').value=''; $('#metric-filter').value='score'; $('#operator-filter').value='gte'; $('#value-filter').value=''; $('#cap-unit-filter').value='1000000000'; updateMetricControl();
   ['streak','long','resilient','perp'].forEach(k=>$('#'+k+'-filter').checked=false);
   $$('[data-sector-top]').forEach(b=>{const selected=b.dataset.sectorTop==='0';b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',selected);});
+  $$('[data-preset]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});
   renderTable();
+}
+function setTableColumns(mode) {
+  mode=mode==='full'?'full':'compact';
+  state.tableColumns=mode;
+  storage.set('table-columns',mode);
+  $('#stock-table').classList.toggle('compact-columns',mode==='compact');
+  $$('[data-table-columns]').forEach(b=>{
+    const selected=b.dataset.tableColumns===mode;
+    b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));
+  });
+  rankingUI.refresh();
 }
 function switchView(view,navigate=true) {
   view=['home','stocks','watchlist','compare'].includes(view)?view:'home';
@@ -386,7 +415,15 @@ document.addEventListener('click',event=>{
   if(target.dataset.symbol)showDetail(target.dataset.symbol);
   if(target.dataset.watch)toggleWatch(target.dataset.watch);
   if(target.dataset.dashboardSector)toggleDashboardSector(target.dataset.dashboardSector);
+  if(target.dataset.heatmapSector)toggleDashboardSector(target.dataset.heatmapSector);
   if(target.dataset.dashboardSort)sortDashboard(target.dataset.dashboardSort);
+  if(target.dataset.preset){
+    state.preset=state.preset===target.dataset.preset?'':target.dataset.preset;
+    state.page=1;
+    $$('[data-preset]').forEach(b=>{const on=b.dataset.preset===state.preset;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
+    renderTable();
+  }
+  if(target.dataset.tableColumns)setTableColumns(target.dataset.tableColumns);
   if(target.dataset.jump)rankingUI.jumpTo(target.dataset.jump);
   if(target.dataset.view)switchView(target.dataset.view);
   if(target.dataset.snapshotMode)switchSnapshot(target.dataset.snapshotMode);
@@ -409,7 +446,7 @@ $('#ranking-dashboard-toggle').addEventListener('click',()=>{
   const expanded=$('#ranking-dashboard-toggle').getAttribute('aria-expanded')==='true';
   $('#ranking-dashboard-content').hidden=expanded;
   $('#ranking-dashboard-toggle').setAttribute('aria-expanded',String(!expanded));
-  $('#ranking-dashboard-toggle').textContent=expanded?'展開 ＋':'收起 −';
+  $('#ranking-dashboard-toggle').textContent=expanded?'展開熱力圖與統計 ＋':'收起統計 −';
 });
 ['streak','long','resilient','perp'].forEach(key=>$('#'+key+'-filter').addEventListener('change',event=>{state[key]=event.target.checked;state.page=1;renderTable();}));
 ['reset-filters','empty-reset'].forEach(id=>$('#'+id).addEventListener('click',resetFilters));
@@ -432,5 +469,6 @@ createAutoRefresh({window,document,enabled:()=>state.auto,active:()=>state.view!
 window.addEventListener('popstate',()=>switchView(readView(),false));
 const initialSymbol=new URLSearchParams(location.search).get('s');
 if(initialSymbol){state.search=initialSymbol.replace(/^LB:/,'').replace(/\.US$/,'');state.exactSymbol=state.search;$('#search').value=state.search;}
+setTableColumns(state.tableColumns);
 switchView(state.view,false);
 loadData();home.load();sentimentPanel.load();

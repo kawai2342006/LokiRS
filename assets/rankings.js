@@ -26,10 +26,18 @@ export function metricValue(row,key,resilient=false) {
   return key==='vsSector'&&resilient?row.vsSectorDay:row[key];
 }
 
+export const STRATEGY_PRESETS = {
+  leader: {label: '主升領袖', test: row => finite(row.score) && row.score > 2 && finite(row.longRS) && row.longRS >= 70 && finite(row.streak) && row.streak >= 5},
+  breakout: {label: '短線突圍', test: row => finite(row.intra?.h1) && row.intra.h1 > 0 && finite(row.intra?.h4) && row.intra.h4 > 0 && finite(row.d1) && row.d1 > 1},
+  resilient: {label: '逆市抗跌', test: row => finite(row.vsSectorDay) && row.vsSectorDay > 0 && finite(row.d1) && row.d1 > 0},
+  rebound: {label: '底部轉強', test: row => finite(row.longRS) && row.longRS < 40 && finite(row.d1) && row.d1 > 0 && finite(row.d3) && row.d3 > 0}
+};
+
 export function filterRankings(rows,state,contractSymbols=[]) {
   const raw=String(state.value??'').trim();
   const threshold=raw===''?null:Number(raw)*(state.metric==='marketCap'?(state.capUnit??1e9):1);
   const contracts=new Set(contractSymbols), search=(state.search||'').toLowerCase();
+  const presetRule=state.preset?STRATEGY_PRESETS[state.preset]?.test:null;
   return rows.filter(row=>{
     if(state.view==='watchlist'&&!state.watched.has(row.symbol))return false;
     if(state.exactSymbol&&row.symbol!==state.exactSymbol)return false;
@@ -39,6 +47,7 @@ export function filterRankings(rows,state,contractSymbols=[]) {
     if(state.streak&&!(row.streak>=7))return false;
     if(state.long&&!(row.longRS>=50))return false;
     if(state.perp&&!contracts.has(row.symbol))return false;
+    if(presetRule&&!presetRule(row))return false;
     if(finite(threshold)){
       const value=metricValue(row,state.metric,state.resilient);
       if(!finite(value)||(state.operator==='lte'?value>threshold:value<threshold))return false;
@@ -119,10 +128,19 @@ export function renderRankingDashboard(summary,selectedSector='',sortKey='count'
   };
   const winCell=ratio=>`<td class="numeric" title="${ratio.count} / ${ratio.total} 隻有效股票；超額 > 0 才計跑贏">${number(ratio.value)}${ratio.total?'%':''}</td>`;
   const maxCount=Math.max(...summary.sectors.map(sector=>sector.count));
+  const heatmapTiles=sortSectorRows(summary.sectors,'score',-1).map(sector=>{
+    const med=sector.medians.score.value;
+    const clsTone=tone(med);
+    const intensity=finite(med)?Math.min(34,8+Math.abs(med)*4.5):0;
+    const varColor=med>0?'--positive':med<0?'--negative':'--accent';
+    const isSel=selectedSector===sector.symbol;
+    return `<button type="button" class="heatmap-tile ${clsTone}${isSel?' selected':''}" data-heatmap-sector="${esc(sector.symbol)}" aria-pressed="${isSel}" style="--heat-bg:color-mix(in srgb,var(${varColor}) ${intensity.toFixed(0)}%,rgba(7,19,15,.92))" title="${esc(sector.name)} (${esc(sector.symbol)}) · ${sector.count} 隻 · LokiRS 中位數 ${signed(med)} · 1D 跑贏 ${number(sector.outperform.value)}%"><strong>${esc(sector.name)}</strong><span class="heatmap-score numeric ${clsTone}">${signed(med)}</span><small class="numeric">${sector.count} 隻 · ${number(sector.outperform.value,0)}%↑</small></button>`;
+  }).join('');
   const sectorRows=sortSectorRows(summary.sectors,sortKey,sortDirection).map(sector=>`<tr><td class="dashboard-sector-name"><button data-dashboard-sector="${esc(sector.symbol)}" class="${selectedSector===sector.symbol?'selected':''}" aria-pressed="${selectedSector===sector.symbol}" title="${selectedSector===sector.symbol?'取消板塊篩選，保留其他條件':'篩選 '+esc(sector.name)}"><strong>${esc(sector.name)}</strong><small>${esc(sector.symbol)}</small></button></td><td class="dashboard-sector-count"><div><i style="width:${100*sector.count/maxCount}%"></i><span>${sector.count} 隻 <b>${number(sector.share)}%</b></span></div></td>${heat(sector.medians.score)}${heat(sector.medians.d1,true)}${heat(sector.medians.week,true)}${heat(sector.medians.month,true)}${['d1','d3','week','fortnight','month'].map(key=>winCell(sector.outperformByPeriod[key])).join('')}</tr>`).join('');
   const maxBin=Math.max(1,...summary.bins.map(bin=>bin.count));
   return `<div class="ranking-kpis"><article class="ranking-kpi"><span>綜合分數中位數</span><strong class="${tone(summary.scoreMedian)}">${signed(summary.scoreMedian)}</strong><small>${summary.scoreCount} 隻有效 · 各股等權</small></article>${ratioCard('本日跑贏 SPY',summary.outperform,'1D 超額 > 0')}${ratioCard('長線強勢佔比',summary.long,'長線 RS ≥ 50')}${ratioCard('持續領先佔比',summary.streak,'持續 ≥ 7 日')}</div>
-  <article class="ranking-chart-panel"><div class="ranking-chart-heading"><div><h3>板塊分佈與強弱</h3><p>按欄名排序；點板塊名稱篩選，再按一次取消並保留其他條件。</p></div><span>${summary.sectors.length} 個板塊</span></div><div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="板塊分佈與強弱，可上下及水平捲動"><table id="dashboard-sector-table"><colgroup><col style="width:13%"><col style="width:20%"><col style="width:6%">${'<col style="width:8%">'.repeat(3)}${'<col style="width:7.4%">'.repeat(5)}</colgroup><thead><tr>${header('name','板塊')}${header('count','股票數 / 佔比')}${header('score','LokiRS','中位數')}${header('d1','1D','超額中位數')}${header('week','1周','超額中位數')}${header('month','1個月','超額中位數')}${header('d1Win','1D','跑贏比例')}${header('d3Win','3D','跑贏比例')}${header('weekWin','1周','跑贏比例')}${header('fortnightWin','兩周','跑贏比例')}${header('monthWin','1個月','跑贏比例')}</tr></thead><tbody>${sectorRows}</tbody></table></div><p class="ranking-chart-note"><span class="positive">■ 正值</span> <span class="negative">■ 負值</span> · 長條為股票數；熱圖為各股等權中位數，非板塊 ETF 回報。各時段跑贏比例只計該時段有值的股票，0 不算跑贏。</p></article>
+  <article class="ranking-chart-panel"><div class="ranking-chart-heading"><div><h3>板塊強弱熱力方塊</h3><p>按 LokiRS 中位數排序；點方塊直接篩選該板塊股票，再點一次取消。</p></div><span>${summary.sectors.length} 個板塊</span></div><div class="sector-heatmap-grid" role="group" aria-label="板塊強弱熱力方塊">${heatmapTiles}</div></article>
+  <article class="ranking-chart-panel" style="margin-top:16px"><div class="ranking-chart-heading"><div><h3>板塊分佈與強弱明細</h3><p>按欄名排序；點板塊名稱篩選，再按一次取消並保留其他條件。</p></div><span>${summary.sectors.length} 個板塊</span></div><div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="板塊分佈與強弱，可上下及水平捲動"><table id="dashboard-sector-table"><colgroup><col style="width:13%"><col style="width:20%"><col style="width:6%">${'<col style="width:8%">'.repeat(3)}${'<col style="width:7.4%">'.repeat(5)}</colgroup><thead><tr>${header('name','板塊')}${header('count','股票數 / 佔比')}${header('score','LokiRS','中位數')}${header('d1','1D','超額中位數')}${header('week','1周','超額中位數')}${header('month','1個月','超額中位數')}${header('d1Win','1D','跑贏比例')}${header('d3Win','3D','跑贏比例')}${header('weekWin','1周','跑贏比例')}${header('fortnightWin','兩周','跑贏比例')}${header('monthWin','1個月','跑贏比例')}</tr></thead><tbody>${sectorRows}</tbody></table></div><p class="ranking-chart-note"><span class="positive">■ 正值</span> <span class="negative">■ 負值</span> · 長條為股票數；熱圖為各股等權中位數，非板塊 ETF 回報。各時段跑贏比例只計該時段有值的股票，0 不算跑贏。</p></article>
   <div class="ranking-charts-bottom"><article class="ranking-chart-panel"><div class="ranking-chart-heading"><div><h3>綜合分數分佈</h3><p>觀察強弱集中程度與極端分數</p></div><span>${summary.scoreCount} 隻有效</span></div><div class="score-histogram" role="img" aria-label="綜合分數分佈：${summary.bins.map(bin=>esc(bin.label)+' 分 '+bin.count+' 隻').join('；')}">${summary.bins.map(bin=>`<div class="histogram-bin"><strong>${bin.count}<small>隻</small></strong><div class="histogram-track"><i class="${bin.tone}" style="height:${100*bin.count/maxBin}%"></i></div><span>${esc(bin.label)}</span></div>`).join('')}</div><p class="ranking-chart-note">固定分數區間 · 缺值 ${summary.count-summary.scoreCount} 隻；0 分屬打和。</p></article>
   <article class="ranking-chart-panel"><div class="ranking-chart-heading"><div><h3>各時段跑贏 SPY 比例</h3><p>由短線到中線，觀察強勢是否延續</p></div></div><div class="period-breadth">${summary.periods.map(period=>`<div class="period-breadth-row"><span>${period.label}</span><div class="period-breadth-track"><i style="width:${period.value??0}%"></i></div><strong>${number(period.value)}${period.total?'%':''}</strong><small>${period.count} / ${period.total}</small></div>`).join('')}</div><p class="ranking-chart-note">超額 > 0 才計跑贏；各時段分母只計有效數據。</p></article></div><p class="ranking-dashboard-footnote">市值有值 ${summary.marketCapCount} / ${summary.count} 隻${summary.staleMarketCapCount?'，其中 '+summary.staleMarketCapCount+' 隻保留舊值':''} · K = 千、M = 百萬、B = 十億 USD；市值時點詳見欄位提示及個股詳情。</p>`;
 }

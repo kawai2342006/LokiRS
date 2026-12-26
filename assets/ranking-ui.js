@@ -95,9 +95,28 @@ export function createRankingUI({document:doc,window:win,getView,getRows,getResi
     };
     const headers=[...table.querySelectorAll('thead th')].map(th=>(th.querySelector('button')||th).textContent.trim().replace(/\s+/g,' '));
     const content=measureRankingColumns(rows,headers,measure,resilient);
-    const widths=allocateRankingWidths(content,region.clientWidth-2);
+    const compact=table.classList.contains('compact-columns');
+    const hiddenCols=compact?new Set([4,9,11,13,14]):new Set();
+    let widths;
+    if(compact){
+      const base=content.map((w,i)=>hiddenCols.has(i)?0:Math.max(1,Math.ceil(w)));
+      const sparkW=Math.max(116,Math.min(168,Math.ceil(132)));
+      const total=base.reduce((s,w)=>s+w,0)+sparkW;
+      const surplus=Math.max(0,Math.floor(region.clientWidth-2)-total);
+      const targets=[6,7,8,10,12,16].filter(i=>!hiddenCols.has(i));
+      if(targets.length){
+        const extra=Math.floor(surplus/targets.length),rem=surplus%targets.length;
+        targets.forEach((idx,i)=>base[idx]+=extra+(i<rem?1:0));
+      }
+      widths=[...base,sparkW];
+    }else{
+      widths=allocateRankingWidths(content,region.clientWidth-2);
+    }
     const columns=[...table.querySelectorAll('colgroup col')];
-    columns.forEach((column,index)=>column.style.width=widths[index]+'px');
+    columns.forEach((column,index)=>{
+      if(hiddenCols.has(index)){column.style.width='0px';column.style.display='none';}
+      else{column.style.display='';column.style.width=widths[index]+'px';}
+    });
     table.style.width=widths.reduce((sum,width)=>sum+width,0)+'px';
     table.querySelectorAll('.spark-col svg').forEach(svg=>svg.setAttribute('preserveAspectRatio','none'));
     updateNavigation();

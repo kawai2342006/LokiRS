@@ -72,6 +72,7 @@ jobs:
           node --check assets/rankings.js
           node --check assets/home.js
           node --check assets/sentiment.js
+          node --check assets/motion.js
       - name: Set a daily cache key in New York time
         id: cache-date
         if: steps.observation.outputs.close_action == 'refresh' && (github.event_name != 'workflow_dispatch' || inputs.refresh_data)
