@@ -1,10 +1,29 @@
 @charset "UTF-8";
 /* Minimal Zero-Clutter Visual Split Portal — LokiRS 3D Obsidian & Brass */
 
+body.portal-body {
+  background:
+    radial-gradient(ellipse 92% 76% at 50% 38%, rgba(5, 16, 12, 0.34) 0%, rgba(2, 8, 6, 0.84) 100%),
+    url("./portal-bg.jpg") center 28% / cover fixed no-repeat,
+    var(--deep);
+}
+
 .portal-shell {
   min-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
+}
+
+.archive-shell.portal-shell {
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 36%, rgba(4, 13, 9, 0.04) 0%, rgba(4, 13, 9, 0.34) 68%, rgba(3, 10, 7, 0.68) 100%),
+    linear-gradient(180deg, rgba(4, 13, 9, 0.6) 0%, rgba(4, 13, 9, 0.14) 26%, rgba(4, 13, 9, 0.22) 66%, rgba(3, 10, 7, 0.72) 100%),
+    url("./portal-bg.jpg") center 30% / cover no-repeat;
+  box-shadow:
+    0 34px 96px rgba(0, 0, 0, 0.88),
+    0 0 0 1px rgba(205, 180, 119, 0.2),
+    inset 0 1px 0 rgba(245, 230, 191, 0.28),
+    inset 0 -1px 0 rgba(205, 180, 119, 0.18);
 }
 
 .portal-header {
@@ -196,30 +215,31 @@
   flex: 1;
   display: flex;
   align-items: center;
-  padding: 6px 0 22px;
+  padding: 18px 0 28px;
 }
 
 .portal-visual-grid {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 32px;
 }
 
 .portal-visual-card {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 10.6;
-  min-height: 410px;
-  border: 1px solid rgba(205, 180, 119, 0.44);
-  background: #06130e;
+  aspect-ratio: 16 / 10.4;
+  min-height: 400px;
+  border: 1px solid rgba(205, 180, 119, 0.52);
+  background: rgba(6, 19, 14, 0.86);
   overflow: hidden;
   text-decoration: none;
   color: #f0e6cb;
   box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.65),
-    0 4px 12px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(245, 230, 191, 0.22);
+    0 28px 70px rgba(0, 0, 0, 0.82),
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    0 0 26px rgba(4, 13, 9, 0.65),
+    inset 0 1px 0 rgba(245, 230, 191, 0.26);
   transition: transform 0.36s var(--ease-tactile), border-color 0.28s ease, box-shadow 0.36s ease;
 }
 
@@ -405,7 +425,8 @@
   --border-soft: rgba(140, 106, 34, 0.14);
 }
 
-:root[data-theme="light"] body {
+:root[data-theme="light"] body,
+:root[data-theme="light"] body.portal-body {
   background: radial-gradient(ellipse 80% 420px at 88% 0%, rgba(180, 145, 70, 0.12), transparent 65%), var(--deep);
 }
 
@@ -413,7 +434,8 @@
   opacity: 0;
 }
 
-:root[data-theme="light"] .archive-shell {
+:root[data-theme="light"] .archive-shell,
+:root[data-theme="light"] .archive-shell.portal-shell {
   background: linear-gradient(165deg, #fcf9f2 0%, #f5efe2 100%);
   box-shadow: 0 20px 56px rgba(34, 28, 14, 0.12);
 }
@@ -451,11 +473,15 @@
 }
 
 @media (max-width: 700px) {
+  body.portal-body {
+    background-attachment: scroll;
+  }
   .archive-shell.portal-shell {
     width: calc(100% - 14px);
     margin: 7px auto;
     padding: 0 13px;
     min-height: calc(100vh - 14px);
+    background-position: center 26%;
   }
   .portal-header {
     min-height: auto;
@@ -483,7 +509,9 @@
     letter-spacing: 1.4px;
   }
   .portal-visual-card {
-    min-height: 250px;
+    width: 100%;
+    max-width: 100%;
+    min-height: 220px;
     aspect-ratio: 16 / 11;
   }
   .portal-card-bar {
