@@ -1,8 +1,35 @@
-# LokiRS — 跨市場情報主頁
+# LokiTVA 金融情報總局（LokiRS × TVA 財經日報）
 
-以免費公開來源計算的市場觀測網站，採用 Loki Archive 深綠黃銅風格，可獨立部署到 GitHub Pages。前端使用原生 HTML／CSS／JavaScript，資料更新使用 Python 3.11+ 標準函式庫。
+以免費公開來源計算的跨市場與美股情報平台，採用 **Loki Archive / TVA 黑松綠 × 古銅金** 電影感視覺系統（支援切換「淺色報紙」模式），獨立部署到 GitHub Pages。前端使用原生 HTML／CSS／ES Modules（零框架），資料更新與日報發佈使用 Python 3.11+ 標準函式庫。
 
-現有網站：https://kawai2342006.github.io/LokiRS/
+> **AI Agent 接手請先讀：[AGENTS.md](AGENTS.md)**（架構、硬性規則、已踩過嘅坑、快取版本與部署清單）
+
+## 線上入口
+
+- **00 總局分流頁（雙圖入口）**：https://kawai2342006.github.io/LokiRS/
+- **01 相對強弱情報局（LokiRS）**：https://kawai2342006.github.io/LokiRS/rs.html
+- **02 TVA 財經日報（含流星 RRG）**：https://kawai2342006.github.io/LokiRS/daily.html
+
+舊連結 `?tab=home|stocks|watchlist|compare` / `#rankings` 會自動轉向 `rs.html`；`?date=YYYY-MM-DD` 會自動轉向 `daily.html`。
+
+## 統一總局與 TVA 日報升級亮點（2026-12）
+
+- **極簡視覺分流頁 (`index.html`)**：專屬 **TVA 總部大廳 × 時間織布機** 背景原畫（`assets/portal-bg.jpg`）、兩張專屬封面大卡（`portal-rs.jpg` / `portal-daily.jpg`）、懸停充能嘅活體分岔時間線（`NEXUS SPLIT`）。
+- **Loki × TVA 電影感 VFX (`assets/motion.js` / `assets/visuals.css`)**：時間織布機流動光絲背景、微 CRT 掃描線、PC 翡翠古銅游標光環與 RRG 準星、**無縫 Frame-0 全螢幕淡琥珀 TVA 時間門轉場**、右上角 TVA/LRS 印章「時間溜滑」彩蛋、檔案印章（`MOBIUS FILED` / `TIMELINE CLEAR` / `VARIANT DETECTED`）與 `NEXUS · HIGH IMPACT` 紅線日曆警報。
+- **TVA 財經日報 (`daily.html` / `tva/`)**：詳見 [tva/README.md](tva/README.md) 與 [tva/INTEGRATION_GUIDE.md](tva/INTEGRATION_GUIDE.md)。
+  - 4 張大市指數卡內嵌真實 21 日發光走勢線（Sparkline）及 `1D / 5D` 升跌。
+  - `01 大市` 卡片預設全部收合；`NQ100` 寬度欄僅供參考不計入投資判斷。
+  - `02 MAG9` 表格與「整體觀察」左右並列，內嵌 9 間公司向量 SVG Logo。
+  - `03 富途熱度 TOP 20`、`04 板塊`、`05 精簡異動`、`07 新聞`、`08 日曆`，所有內嵌子卡面板已隔離防止光暈透光。
+  - `06 RRG` 升級為 **60fps 發光流星彗尾 Canvas**（全息雷達星塵＋波紋＋掃描扇面），預設全局全景與 `2×` 自動循環播放（`1× / 1.5× / 2×`），支援 PC 滾輪自由縮放、拖曳平移與雙擊還原。
+  - 置頂零抖動導覽列最左設 **`← 總局分流`** 快速返回門戶。
+
+### Fast Deploy 部署通道
+`.github/workflows/pages.yml` 已為 `push` 事件啟用快速靜態部署（重用已驗證嘅 `data/latest.json` / `data/home.json`，**~30 秒**完成），方便 Hermes Mini PC 每日推送 `tva/data/` 而不影響原有每日 05:56 HKT 及盤中 60m 自動抓價排程。
+
+---
+
+# 以下為原有 LokiRS 核心系統說明
 
 ## v1.4.1 — 3D／兩周超額
 
@@ -71,6 +98,9 @@ python -m unittest discover -s tests -v
 node --test tests/*.test.js
 node --check assets/app.js
 node --check assets/home.js
+node --check assets/motion.js
+node --check assets/portal.js
+node --check tva/daily.js
 python scripts/build.py
 ```
 
