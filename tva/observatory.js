@@ -59,6 +59,45 @@ export function arrangeLabels(nodes, bounds, previous) {
   return placed;
 }
 
+// Mobile label placement: anchor every visible ticker directly beside its own
+// meteor head (no spiral jumping, no dashed leader lines). Dense clusters hide
+// lower-priority overlapping labels with hysteresis so names stay rock-steady
+// across 6-day playback frames.
+export function arrangeMobileLabels(nodes, bounds, prevVisible) {
+  const placed = [];
+  const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+  const hasSelected = nodes.some(n => n.isSel);
+  const order = [...nodes].sort((a, b) =>
+    Number(b.isSel) - Number(a.isSel)
+    || Number(b.isHov) - Number(a.isHov)
+    || ((b.item.st?.heat || 0) - (a.item.st?.heat || 0))
+    || a.ticker.localeCompare(b.ticker)
+  );
+  for (const n of order) {
+    const x = clamp(n.ax, bounds.left + n.w / 2, bounds.right - n.w / 2);
+    const gap = n.item.baseR + n.h / 2 + 4;
+    const aboveY = n.ay - gap;
+    const belowY = n.ay + gap;
+    const preferredY = aboveY >= bounds.top + n.h / 2 ? aboveY : belowY;
+    const y = clamp(preferredY, bounds.top + n.h / 2, bounds.bottom - n.h / 2);
+    if (!n.isSel) {
+      const pad = hasSelected ? 8 : (prevVisible?.has(n.ticker) ? 1 : 6);
+      if (placed.some(p => Math.abs(x - p.x) < (n.w + p.w) / 2 + pad &&
+                           Math.abs(y - p.y) < (n.h + p.h) / 2 + pad)) {
+        continue;
+      }
+    }
+    n.x = x;
+    n.y = y;
+    placed.push(n);
+  }
+  if (prevVisible instanceof Set) {
+    prevVisible.clear();
+    for (const p of placed) prevVisible.add(p.ticker);
+  }
+  return placed;
+}
+
 // Keep the market coordinate under the midpoint of the fingers, even when
 // their midpoint moves during a pinch. Coordinates are canvas CSS pixels.
 export function touchView(start, current, plot, bounds, zoom) {

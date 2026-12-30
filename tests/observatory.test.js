@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from '../tva/observatory.js';
+import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from '../tva/observatory.js';
 
 test('touch pan uses plot pixels and the RRG Y axis points up', () => {
   const plot = { padL: 40, padT: 20, plotW: 300, plotH: 400 };
@@ -145,4 +145,41 @@ test('meteor head renders directional coma, diffraction spikes, and nucleus with
   const focusSpikes = calls.filter(c => c === 'fill').length;
   assert.equal(focusSpikes, baseSpikes + 2);
   assert.equal(calls.filter(c => c === 'stroke').length, 4);
+});
+
+test('mobile labels anchor directly beside meteors without overlap and keep hysteresis stability', () => {
+  const bounds = { left: 44, top: 63, right: 360, bottom: 390 };
+  const prevVisible = new Set();
+  const makeNodes = (shift = 0, selected = null) => Array.from({ length: 20 }, (_, i) => ({
+    ticker: 'T' + String(i).padStart(2, '0'),
+    item: { baseR: 5, st: { heat: 100 - i } },
+    w: 38, h: 16,
+    isSel: selected === 'T' + String(i).padStart(2, '0'),
+    isHov: false,
+    ax: i < 8 ? 200 + i * 3 + shift : 80 + ((i * 53) % 240),
+    ay: i < 8 ? 220 + (i % 3) * 4 : 110 + ((i * 41) % 220)
+  }));
+
+  const nodes1 = makeNodes(0);
+  const orig = nodes1.map(n => [n.ax, n.ay]);
+  const out1 = arrangeMobileLabels(nodes1, bounds, prevVisible);
+  assert.deepEqual(nodes1.map(n => [n.ax, n.ay]), orig);
+  assert.ok(out1.length > 0 && out1.length < nodes1.length);
+  for (let i = 0; i < out1.length; i++) {
+    const a = out1[i];
+    // Must stay glued tightly to its own meteor (no spiral flinging).
+    assert.ok(Math.hypot(a.x - a.ax, a.y - a.ay) <= 32);
+    for (const b of out1.slice(i + 1)) {
+      assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2);
+    }
+  }
+  assert.deepEqual([...prevVisible].sort(), out1.map(n => n.ticker).sort());
+
+  // Slight movement preserves previously visible tickers due to hysteresis.
+  const out2 = arrangeMobileLabels(makeNodes(1), bounds, prevVisible);
+  assert.ok(out2.some(n => n.ticker === 'T00'));
+
+  // Selected ticker is always shown even in a dense cluster.
+  const out3 = arrangeMobileLabels(makeNodes(0, 'T07'), bounds, prevVisible);
+  assert.equal(out3[0].ticker, 'T07');
 });

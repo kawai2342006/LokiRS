@@ -47,19 +47,42 @@
 .daily-jumpbar, .daily-jumpbar.is-pinned {
   display: flex;
   align-items: center;
+  height: var(--chapters);
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
-.daily-jumpbar.is-pinned { padding-top: var(--safe-top); }
+.daily-jumpbar.is-pinned {
+  height: calc(var(--chapters) + var(--safe-top));
+  padding-top: var(--safe-top);
+}
 .daily-jumpbar-inner {
   position: relative;
   flex: 1;
   display: flex;
+  align-items: center;
   min-width: 0;
+  height: 100%;
+  max-height: var(--chapters);
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  touch-action: pan-x;
   mask-image: linear-gradient(to right, #000 calc(100% - 13px), transparent);
   padding-right: 13px;
 }
-.daily-jumpbar .jump-btn { flex: 1 0 auto; padding-inline: 14px; gap: 5px; font-size: 15px; }
+.daily-jumpbar .jump-btn {
+  flex: 1 0 auto;
+  height: 100%;
+  padding-block: 0;
+  padding-inline: 14px;
+  gap: 5px;
+  font-size: 15px;
+  touch-action: pan-x;
+}
+.daily-jumpbar .jump-btn:is(.active,:hover,:focus-visible)::after { bottom: 0; }
 .daily-jumpbar .jump-btn .jump-idx { font: 600 14px Georgia,serif; color: var(--accent); }
 #chapterToggle {
   display: grid;
@@ -68,6 +91,7 @@
   width: 50px;
   color: var(--accent);
   border-left: 1px solid var(--border);
+  touch-action: manipulation;
 }
 html:has(#chapterMenu[open]) { overflow: hidden; }
 #chapterMenu {

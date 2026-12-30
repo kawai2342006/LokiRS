@@ -6,7 +6,7 @@
    - Default panoramic overview (rrgSelected = null) + auto-looping playback
    ========================================================================== */
 
-import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from './observatory.js?v=3.5.0';
+import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from './observatory.js?v=3.5.1';
 
 const desktop = matchMedia('(min-width: 1024px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -88,6 +88,7 @@ const rrgEngine = {
   splines: new Map(),    // ticker -> [{x, y}, ...] (40 samples per day)
   samplesPerDay: 40,
   labelPos: new Map(),   // ticker -> last screen position and offset from observation
+  mobileVisible: new Set(), // ticker set visible on mobile for anti-flicker hysteresis
   hitTargets: [],        // [{ticker, x, y, r, lx, ly, lw, lh}]
   observer: null,
   onScreen: false,
@@ -248,6 +249,9 @@ function setupPinnedJumpbar() {
   window.addEventListener('resize', syncSlotHeight, { passive: true });
 
   if (nav) {
+    nav.addEventListener('scroll', () => {
+      if (nav.scrollTop !== 0) nav.scrollTop = 0;
+    }, { passive: true });
     nav.addEventListener('touchstart', () => { jumpbarTouching = true; }, { passive: true });
     nav.addEventListener('touchend', () => { setTimeout(() => { jumpbarTouching = false; }, 350); }, { passive: true });
     nav.addEventListener('touchcancel', () => { jumpbarTouching = false; }, { passive: true });
@@ -1204,6 +1208,7 @@ function catmullRom(p0, p1, p2, p3, u) {
 function precomputeRrgSplines(rrg) {
   rrgEngine.splines.clear();
   rrgEngine.labelPos.clear();
+  rrgEngine.mobileVisible.clear();
   const S = rrgEngine.samplesPerDay;
   for (const st of rrg.stocks) {
     const xs = st.x6, ys = st.y6;
@@ -1378,6 +1383,7 @@ function syncObservatory() {
   toggle.setAttribute('aria-pressed', String(open));
   toggle.innerHTML = `${icon('screen')} ${open ? '退出全螢幕' : '全螢幕'}`;
   rrgEngine.labelPos.clear();
+  rrgEngine.mobileVisible.clear();
   resizeRrgCanvas();
   drawRrgFrame();
 }
@@ -1557,6 +1563,7 @@ function zoomRrgAt(nextZoom, anchorX = null, anchorY = null) {
   }
   state.rrgZoom = clamped;
   rrgEngine.labelPos.clear();
+  rrgEngine.mobileVisible.clear();
   syncRrgZoomUI();
   drawRrgFrame();
 }
@@ -1881,28 +1888,37 @@ function drawRrgFrame() {
     });
   }
 
-  // 9. Keep dynamic ticker labels off the actual observations.
+  // 9. Keep dynamic ticker labels crisp: PC keeps full displaced labels + dashed
+  // leader lines; mobile anchors labels directly on meteors with zero dashed lines.
+  const isDesktop = desktop.matches;
   const labelNodes = activeItems.map(it => {
     const isSel = state.rrgSelected === it.st.ticker;
     const isHov = state.rrgHovered === it.st.ticker;
-    const fontSize = isMob ? (isSel ? 14 : 11) : isSel ? 14 : 12;
+    const fontSize = isDesktop
+      ? (isSel ? 14 : 12)
+      : (isSel ? 13 : (W < 420 ? 10 : 11));
     return {
       item: it, ticker: it.st.ticker, ax: it.hx, ay: it.hy,
       w: it.st.ticker.length * fontSize * .64 + 10,
       h: fontSize + 6, fontSize, isSel, isHov
     };
   });
-  const labels = arrangeLabels(labelNodes, {
+  const labelBounds = {
     left: padL + 4, right: W - padR - 4, top: padT + 39, bottom: H - padB - 27
-  }, rrgEngine.labelPos);
+  };
+  const labels = isDesktop
+    ? arrangeLabels(labelNodes, labelBounds, rrgEngine.labelPos)
+    : arrangeMobileLabels(labelNodes, labelBounds, rrgEngine.mobileVisible);
+  const labelByTicker = new Map();
   rrgEngine.hitTargets = [];
   for (const n of labels.reverse()) {
+    labelByTicker.set(n.ticker, n);
     const isDim = Boolean(state.rrgSelected) && !n.isSel;
     const op = isDim ? 0.18 : (n.isSel || n.isHov ? 1 : 0.94);
 
-    // Subtle leader hairline when nudged away from orb
+    // Subtle leader hairline when nudged away from orb (PC only)
     const dist = Math.hypot(n.x - n.ax, n.y - n.ay);
-    if (dist > n.item.baseR + 18) {
+    if (isDesktop && dist > n.item.baseR + 18) {
       ctx.save();
       ctx.strokeStyle = n.item.color;
       ctx.globalAlpha = op * 0.42;
@@ -1958,12 +1974,29 @@ function drawRrgFrame() {
       ctx.restore();
     }
 
-    rrgEngine.hitTargets.push({
-      ticker: n.ticker,
-      x: n.ax, y: n.ay, r: Math.max(isMob ? 20 : 15, n.item.baseR + 8),
-      lx: n.x - n.w / 2, ly: n.y - n.h / 2, lw: n.w, lh: n.h,
-      curX: n.item.curX, curY: n.item.curY, st: n.item.st
-    });
+    if (isDesktop) {
+      rrgEngine.hitTargets.push({
+        ticker: n.ticker,
+        x: n.ax, y: n.ay, r: Math.max(isMob ? 20 : 15, n.item.baseR + 8),
+        lx: n.x - n.w / 2, ly: n.y - n.h / 2, lw: n.w, lh: n.h,
+        curX: n.item.curX, curY: n.item.curY, st: n.item.st
+      });
+    }
+  }
+  if (!isDesktop) {
+    // Keep every active meteor tappable on mobile even when crowded labels are tucked away.
+    for (const it of activeItems) {
+      const n = labelByTicker.get(it.st.ticker);
+      rrgEngine.hitTargets.push({
+        ticker: it.st.ticker,
+        x: it.hx, y: it.hy, r: Math.max(20, it.baseR + 8),
+        lx: n ? n.x - n.w / 2 : it.hx - 12,
+        ly: n ? n.y - n.h / 2 : it.hy - 12,
+        lw: n ? n.w : 24,
+        lh: n ? n.h : 24,
+        curX: it.curX, curY: it.curY, st: it.st
+      });
+    }
   }
 
   ctx.restore(); // end clip
@@ -2163,6 +2196,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
     state.rrgPanX = view.panX;
     state.rrgPanY = view.panY;
     rrgEngine.labelPos.clear();
+    rrgEngine.mobileVisible.clear();
     syncRrgZoomUI();
     drawRrgFrame();
   });
@@ -2192,6 +2226,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
     state.rrgPanX = 0;
     state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
+    rrgEngine.mobileVisible.clear();
     syncRrgZoomUI();
     drawRrgFrame();
   });
@@ -2225,6 +2260,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
         state.rrgPanX = panStartX - (dxPx / pr.plotW) * (b.xHi - b.xLo);
         state.rrgPanY = panStartY + (dyPx / pr.plotH) * (b.yHi - b.yLo);
         rrgEngine.labelPos.clear();
+        rrgEngine.mobileVisible.clear();
         drawRrgFrame();
         return;
       }
@@ -2605,6 +2641,7 @@ function bindSectionEvents() {
     btn.addEventListener('click', () => {
       state.rrgFilterGroup = btn.getAttribute('data-rrg-grp');
       rrgEngine.labelPos.clear();
+      rrgEngine.mobileVisible.clear();
       syncRrgFilterButtons();
       drawRrgFrame();
     });
@@ -2613,6 +2650,7 @@ function bindSectionEvents() {
     btn.addEventListener('click', () => {
       state.rrgFilterQuad = btn.getAttribute('data-rrg-quad');
       rrgEngine.labelPos.clear();
+      rrgEngine.mobileVisible.clear();
       syncRrgFilterButtons();
       drawRrgFrame();
     });
@@ -2624,6 +2662,7 @@ function bindSectionEvents() {
     state.rrgPanX = 0;
     state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
+    rrgEngine.mobileVisible.clear();
     zoomBtn.classList.toggle('active', state.rrgZoomCore);
     zoomBtn.innerHTML = state.rrgZoomCore ? `${icon('orbit')} 全景視圖` : `${icon('focus')} 聚焦中心`;
     syncRrgZoomUI();
@@ -2640,6 +2679,7 @@ function bindSectionEvents() {
     state.rrgPanX = 0;
     state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
+    rrgEngine.mobileVisible.clear();
     syncRrgZoomUI();
     drawRrgFrame();
   });
@@ -2652,6 +2692,7 @@ function bindSectionEvents() {
     state.rrgPanX = 0;
     state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
+    rrgEngine.mobileVisible.clear();
     if (zoomBtn) {
       zoomBtn.classList.remove('active');
       zoomBtn.innerHTML = `${icon('focus')} 聚焦中心`;
@@ -2702,6 +2743,7 @@ function bindSectionEvents() {
           roRaf = requestAnimationFrame(() => {
             roRaf = 0;
             rrgEngine.labelPos.clear();
+            rrgEngine.mobileVisible.clear();
             resizeRrgCanvas();
             drawRrgFrame();
           });
