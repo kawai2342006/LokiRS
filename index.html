@@ -10,7 +10,7 @@
   <link rel="preload" href="./assets/fonts/ibm-plex-mono-400.woff2?v=1.2.0" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
-  <link rel="stylesheet" href="./assets/visuals.css?v=2.2.0">
+  <link rel="stylesheet" href="./assets/visuals.css?v=2.3.0">
   <link rel="stylesheet" href="./assets/portal.css?v=2.2.0">
   <script>
     (function () {
@@ -29,10 +29,15 @@
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.dataset.theme = saved;
         }
+        var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!rm && sessionStorage.getItem('tva_timedoor_arriving') === '1') {
+          document.documentElement.dataset.timedoor = 'arriving';
+          setTimeout(function () { delete document.documentElement.dataset.timedoor; }, 1600);
+        }
       } catch (e) {}
     })();
   </script>
-  <script type="module" src="./assets/motion.js?v=2.2.0"></script>
+  <script type="module" src="./assets/motion.js?v=2.3.0"></script>
   <script type="module" src="./assets/portal.js?v=2.1.0"></script>
 </head>
 <body id="page-top" class="portal-body">

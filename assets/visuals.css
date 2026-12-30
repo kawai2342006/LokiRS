@@ -1962,7 +1962,37 @@ body::after {
   display: none !important;
 }
 
-/* --- 3. Cinema-Grade 6-Stage Full-Screen TVA Amber-Orange Timedoor (Lighter Translucent + Horizontal-Slit -> Pinpoint Close) --- */
+/* --- 3. Seamless Zero-Gap Cinema TVA Timedoor (Unified Crystal-Clear Pale-Amber Palette Across Open -> Swap -> Close) --- */
+
+/* Frame-0 Synchronous Bridge: Renders pixel-identical open Timedoor BEFORE motion.js module executes -> ZERO gap/flash between pages! */
+html[data-timedoor="arriving"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background: radial-gradient(ellipse 84% 88% at 50% 50%, rgba(255, 166, 68, 0.22) 0%, rgba(214, 96, 20, 0.18) 58%, rgba(18, 10, 5, 0.74) 100%);
+  opacity: 0.34;
+}
+
+html[data-timedoor="arriving"]::after {
+  content: "";
+  position: fixed;
+  inset: 12px;
+  z-index: 9999;
+  pointer-events: none;
+  border: 2.5px solid #ffa43b;
+  background:
+    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 190, 96, 0.0) 0%, rgba(255, 162, 54, 0.06) 72%, rgba(255, 134, 28, 0.32) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 244, 210, 0.02) 0px, rgba(255, 244, 210, 0.02) 1px, transparent 1px, transparent 3px);
+  box-shadow:
+    inset 0 0 0 1.5px #fffce4,
+    inset 0 0 18px rgba(255, 226, 152, 0.72),
+    inset 0 0 58px rgba(255, 140, 34, 0.52),
+    0 0 22px rgba(255, 152, 38, 0.82),
+    0 0 72px rgba(236, 100, 16, 0.38);
+}
+
 .tva-timedoor {
   position: fixed;
   inset: 0;
@@ -1975,7 +2005,7 @@ body::after {
   overflow: hidden;
 }
 
-/* Lighter, refined warm amber environmental rim wash across cold obsidian room */
+/* Unified Soft Warm Amber Rim Wash (identical tone in Part 1 Open & Part 2 Close) */
 .timedoor-ambient {
   position: absolute;
   inset: 0;
@@ -1984,9 +2014,7 @@ body::after {
   opacity: 0;
 }
 
-/* Razor-sharp HORIZONTAL white-amber laser line across exact middle of viewport
-   - Opening: slices horizontally from center (scaleX: 0 -> 1) before frame expands vertically
-   - Arrival Close: appears after frame squashes vertically, then compresses left & right (scaleX: 1 -> 0) into a single center point! */
+/* Razor-sharp HORIZONTAL white-amber laser line across exact middle of viewport */
 .timedoor-slit {
   position: absolute;
   left: 12px;
@@ -2033,7 +2061,7 @@ body::after {
   box-shadow: 0 0 12px rgba(255, 168, 56, 0.95);
 }
 
-/* Full-Viewport Towering Rectangular Timedoor Frame — Lighter, Translucent Warm Amber Glass */
+/* Full-Viewport Rectangular Timedoor Frame — Unified Crystal-Clear Center + Warm Pale-Amber Edge Bleed (Part 1 === Part 2!) */
 .timedoor-frame {
   position: relative;
   width: calc(100vw - 24px);
@@ -2043,40 +2071,38 @@ body::after {
   overflow: hidden;
   z-index: 4;
   background:
-    radial-gradient(ellipse 68% 66% at 50% 50%, rgba(255, 206, 124, 0.34) 0%, rgba(242, 148, 46, 0.44) 60%, rgba(204, 92, 16, 0.64) 90%, rgba(62, 24, 6, 0.78) 100%);
+    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 190, 96, 0.0) 0%, rgba(255, 162, 54, 0.06) 72%, rgba(255, 134, 28, 0.32) 100%);
   box-shadow:
-    0 0 26px rgba(255, 156, 44, 0.72),
-    0 0 82px rgba(236, 100, 16, 0.44);
+    0 0 22px rgba(255, 152, 38, 0.82),
+    0 0 72px rgba(236, 100, 16, 0.38);
 }
 
-/* Subtle Heat-Haze & Chromatic Edge Sweep */
+/* Subtle Perimeter Heat-Haze Edge Refraction (keeps center crystal clear) */
 .timedoor-haze {
   position: absolute;
-  inset: -4px;
-  backdrop-filter: blur(1.5px) saturate(1.16);
-  -webkit-backdrop-filter: blur(1.5px) saturate(1.16);
+  inset: -2px;
   box-shadow:
-    inset 0 4px 16px rgba(255, 118, 28, 0.42),
-    inset 0 -4px 16px rgba(255, 214, 134, 0.38);
+    inset 0 4px 18px rgba(255, 148, 38, 0.34),
+    inset 0 -4px 18px rgba(255, 218, 142, 0.32);
   pointer-events: none;
 }
 
-/* Living Retro Analog Plasma Wave + Fine CRT Scanlines */
+/* Delicate Translucent Analog CRT Scanlines & Plasma Shimmer (uniform 0.22 opacity across open & close) */
 .timedoor-plasma {
   position: absolute;
   inset: 0;
+  opacity: 0.22;
   background:
-    radial-gradient(ellipse 72% 58% at 48% 46%, rgba(255, 236, 184, 0.22) 0%, transparent 66%),
     repeating-linear-gradient(
       0deg,
-      rgba(255, 244, 210, 0.09) 0px,
-      rgba(255, 244, 210, 0.09) 1px,
+      rgba(255, 244, 210, 0.1) 0px,
+      rgba(255, 244, 210, 0.1) 1px,
       transparent 1px,
       transparent 3px
     ),
-    linear-gradient(125deg, rgba(255, 184, 82, 0.12) 0%, transparent 40%, rgba(255, 136, 32, 0.16) 72%, rgba(255, 226, 158, 0.12) 100%);
-  background-size: 100% 100%, 100% 3px, 220% 220%;
-  animation: tdPlasmaFlicker 0.34s steps(4, end) infinite;
+    linear-gradient(125deg, rgba(255, 188, 92, 0.12) 0%, transparent 42%, rgba(255, 142, 38, 0.14) 74%, rgba(255, 228, 164, 0.1) 100%);
+  background-size: 100% 3px, 220% 220%;
+  animation: tdPlasmaFlicker 0.38s steps(4, end) infinite;
 }
 
 /* Subtle Analog CRT Vertical Refresh Band */
@@ -2084,12 +2110,12 @@ body::after {
   position: absolute;
   left: 0;
   right: 0;
-  height: 20%;
-  background: linear-gradient(180deg, transparent, rgba(255, 248, 220, 0.24), transparent);
-  animation: timedoorSweep 0.48s linear infinite;
+  height: 18%;
+  background: linear-gradient(180deg, transparent, rgba(255, 248, 220, 0.16), transparent);
+  animation: timedoorSweep 0.52s linear infinite;
 }
 
-/* 3-Layer Razor-Sharp Optical Rim: Blazing White-Gold Inner -> Lighter Saturated Amber -> Soft Orange Volumetric Glow */
+/* 3-Layer Razor-Sharp Optical Rim: Blazing White-Gold Inner -> Pale-Amber Core -> Soft Orange Volumetric Glow */
 .timedoor-rim {
   position: absolute;
   inset: 0;
@@ -2152,10 +2178,16 @@ body::after {
 }
 
 .tva-timedoor.is-opening .timedoor-stamp {
-  opacity: 1;
+  animation: tdStampPulse 0.44s ease forwards;
 }
 
-/* === OPENING SEQUENCE (0ms -> 480ms): Center Point -> Horizontal Laser Line -> Mechanical Vertical Full-Screen Expand === */
+@keyframes tdStampPulse {
+  0%, 18% { opacity: 0; }
+  36%, 76% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* === OPENING SEQUENCE (0ms -> 450ms): Horizontal Laser Line -> Mechanical Vertical Full-Screen Lock at Exact Scale 1.0 === */
 .tva-timedoor.is-opening {
   opacity: 1;
   visibility: visible;
@@ -2163,7 +2195,7 @@ body::after {
 }
 
 .tva-timedoor.is-opening .timedoor-ambient {
-  animation: tdAmbientOpen 0.48s ease-out forwards;
+  animation: tdAmbientOpen 0.42s ease-out forwards;
 }
 
 .tva-timedoor.is-opening .timedoor-slit {
@@ -2171,43 +2203,29 @@ body::after {
 }
 
 .tva-timedoor.is-opening .timedoor-frame {
-  animation: tdFrameExpandV 0.39s cubic-bezier(0.11, 0.92, 0.18, 1) 0.085s forwards;
+  animation: tdFrameExpandV 0.36s cubic-bezier(0.11, 0.92, 0.18, 1) 0.085s forwards;
 }
 
-/* === ARRIVAL HOLD: Crystal-clear open Timedoor framing the REAL destination page while content settles === */
+/* === ARRIVAL HOLD: Pixel-Identical Continuity Lock While Destination Page Renders === */
 .tva-timedoor.is-arriving-hold {
   opacity: 1;
   visibility: visible;
 }
 
 .tva-timedoor.is-arriving-hold .timedoor-ambient {
-  opacity: 0.32;
+  opacity: 0.34;
 }
 
 .tva-timedoor.is-arriving-hold .timedoor-frame {
   transform: scaleY(1) scaleX(1);
   opacity: 1;
-  background:
-    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 190, 96, 0.0) 0%, rgba(255, 162, 54, 0.06) 72%, rgba(255, 134, 28, 0.32) 100%);
-}
-
-.tva-timedoor.is-arriving-hold .timedoor-haze {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.tva-timedoor.is-arriving-hold .timedoor-plasma {
-  opacity: 0.22;
 }
 
 .tva-timedoor.is-arriving-hold .timedoor-stamp {
   opacity: 0;
 }
 
-/* === ARRIVAL COLLAPSE SEQUENCE (740ms):
-   1. Frame squashes vertically -> razor horizontal center line (0ms -> 320ms)
-   2. Horizontal laser line compresses left & right -> single bright center point (300ms -> 560ms)
-   3. Crisp center pinpoint optical flare & instant extinguish -> EXACT destination page! (530ms -> 720ms) === */
+/* === ARRIVAL COLLAPSE SEQUENCE (740ms): Vertical Squash -> Horizontal Laser Line -> Left/Right Shrink to Pinpoint Flare -> Vanish === */
 .tva-timedoor.is-arriving {
   opacity: 1;
   visibility: visible;
@@ -2219,18 +2237,7 @@ body::after {
 }
 
 .tva-timedoor.is-arriving .timedoor-frame {
-  background:
-    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 190, 96, 0.0) 0%, rgba(255, 162, 54, 0.06) 72%, rgba(255, 134, 28, 0.32) 100%);
   animation: tdFrameSquashToLine 0.32s cubic-bezier(0.62, 0.04, 0.84, 0.34) forwards;
-}
-
-.tva-timedoor.is-arriving .timedoor-haze {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.tva-timedoor.is-arriving .timedoor-plasma {
-  opacity: 0.2;
 }
 
 .tva-timedoor.is-arriving .timedoor-stamp {
@@ -2247,8 +2254,7 @@ body::after {
 
 @keyframes tdAmbientOpen {
   0% { opacity: 0; }
-  25% { opacity: 0.65; }
-  100% { opacity: 0.92; }
+  100% { opacity: 0.34; }
 }
 
 @keyframes tdAmbientClose {
@@ -2267,10 +2273,9 @@ body::after {
 }
 
 @keyframes tdFrameExpandV {
-  0% { transform: scaleY(0.004) scaleX(0.99); opacity: 0.9; }
-  76% { transform: scaleY(1.005) scaleX(1); opacity: 1; }
-  90% { transform: scaleY(1) scaleX(1); opacity: 1; }
-  100% { transform: scaleY(1.025) scaleX(1.025); opacity: 1; }
+  0% { transform: scaleY(0.004) scaleX(0.99); opacity: 0.92; }
+  82% { transform: scaleY(1.004) scaleX(1); opacity: 1; }
+  100% { transform: scaleY(1) scaleX(1); opacity: 1; }
 }
 
 @keyframes tdFrameSquashToLine {
@@ -2299,10 +2304,10 @@ body::after {
 }
 
 @keyframes tdPlasmaFlicker {
-  0% { opacity: 0.92; background-position: 0 0, 0 0, 0% 50%; }
-  33% { opacity: 1; background-position: 0 0, 0 1px, 35% 48%; }
-  66% { opacity: 0.88; background-position: 0 0, 0 2px, 68% 52%; }
-  100% { opacity: 0.96; background-position: 0 0, 0 0, 100% 50%; }
+  0% { opacity: 0.2; background-position: 0 0, 0% 50%; }
+  33% { opacity: 0.25; background-position: 0 1px, 35% 48%; }
+  66% { opacity: 0.19; background-position: 0 2px, 68% 52%; }
+  100% { opacity: 0.23; background-position: 0 0, 100% 50%; }
 }
 
 @keyframes tdEmberRise {

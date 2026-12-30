@@ -614,18 +614,21 @@ function initTimedoorTransition() {
     <span class="timedoor-stamp">TVA // TIMEDOOR ACTIVE</span>`;
   document.body.appendChild(overlay);
 
-  // Stage 6 Arrival: Hold clear open Timedoor framing the REAL destination page,
-  // then squash vertically -> horizontal laser line -> compress left/right -> center pinpoint flare -> vanish!
+  // Stage 6 Arrival: Seamless handoff from Frame-0 HTML bridge -> clear open Timedoor ->
+  // vertical squash into center horizontal line -> left/right compress into pinpoint flare -> vanish!
   try {
-    if (sessionStorage.getItem('tva_timedoor_arriving') === '1') {
+    if (sessionStorage.getItem('tva_timedoor_arriving') === '1' || document.documentElement.dataset.timedoor === 'arriving') {
       sessionStorage.removeItem('tva_timedoor_arriving');
+      // Mount pixel-identical hold overlay first, THEN remove Frame-0 bridge in the exact same tick (0ms gap!)
       overlay.classList.add('is-arriving-hold');
+      void overlay.offsetWidth;
+      delete document.documentElement.dataset.timedoor;
 
       let started = false;
       const runCollapse = () => {
         if (started) return;
         started = true;
-        // Let the live rendered destination screen sit framed inside the clear Timedoor for ~120ms so eye registers it
+        // Brief hold so the real destination screen sits visibly framed inside the open doorway before zipping shut
         setTimeout(() => {
           overlay.classList.remove('is-arriving-hold');
           void overlay.offsetWidth;
@@ -633,10 +636,10 @@ function initTimedoorTransition() {
           setTimeout(() => {
             overlay.classList.remove('is-arriving');
           }, 760);
-        }, 120);
+        }, 110);
       };
 
-      // Wait briefly until real destination content is painted (daily.html event, rs.html #dashboard unhide, or 450ms safety cap)
+      // Wait briefly until real destination content is painted (daily.html event, rs.html #dashboard unhide, or 450ms cap)
       const isDaily = Boolean(document.body.classList.contains('daily-body'));
       const rsDash = !isDaily ? document.getElementById('dashboard') : null;
       if (isDaily) {
@@ -656,13 +659,16 @@ function initTimedoorTransition() {
         mo.observe(rsDash, { attributes: true, attributeFilter: ['hidden'] });
         setTimeout(() => { mo.disconnect(); runCollapse(); }, 450);
       } else {
-        // Portal: wait 2 animation frames so layout is painted
         requestAnimationFrame(() => requestAnimationFrame(runCollapse));
       }
     }
   } catch (e) {}
 
-  window.addEventListener('pageshow', () => {
+  // Only clear Timedoor on BFCache back/forward restore (event.persisted === true),
+  // NEVER on initial normal page load where pageshow fires right after DOMContentLoaded!
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    delete document.documentElement.dataset.timedoor;
     overlay.classList.remove('is-opening', 'is-arriving-hold', 'is-arriving');
   });
 
@@ -684,12 +690,15 @@ function initTimedoorTransition() {
     event.preventDefault();
     navigating = true;
     try { sessionStorage.setItem('tva_timedoor_arriving', '1'); } catch (e) {}
+    // Warm destination HTML in browser cache during the 440ms opening animation for near-instant swap!
+    try { fetch(dest.href, { credentials: 'same-origin' }).catch(() => {}); } catch (e) {}
     overlay.classList.remove('is-arriving-hold', 'is-arriving');
     void overlay.offsetWidth;
     overlay.classList.add('is-opening');
+    // Navigate right as the opening Timedoor locks open at 100% — held seamlessly across page load by Frame-0 bridge!
     setTimeout(() => {
       window.location.href = dest.href;
-    }, 480);
+    }, 440);
   });
 }
 
