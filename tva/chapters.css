@@ -1,0 +1,348 @@
+/* PC dark edition, dispatches 01–08. Keep the artwork and motion out of the
+   layout of the financial panels, including when a panel expands. */
+[data-theme=light] .chapter-art { display: none; }
+[data-theme=dark] .illustrated {
+  --scene-h: clamp(134px, min(12cqw,18vh), 190px);
+  --dial: clamp(56px, 4.9cqw, 76px);
+  --atlas: url('./timeline-instruments.webp');
+  --rows: 300%;
+  --slice: 0%;
+  --zoom: 1.34;
+  --tint: #1b906d;
+  --map-y: 52%;
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding-bottom: clamp(24px, 2.2vw, 36px);
+}
+.illustrated#sec-mag9 {
+  --rows: 301%;
+  --slice: 50%;
+  --zoom: 1;
+  --tint: #b98736;
+  --map-y: 20%;
+}
+.illustrated#sec-heat {
+  --slice: 100%;
+  --zoom: 1.25;
+  --tint: #c17729;
+  --map-y: 70%;
+}
+.illustrated:is(#sec-sectors,#sec-movers) {
+  --atlas: url('./timeline-realms.webp');
+  --rows: 200%;
+  --zoom: 1;
+}
+.illustrated#sec-sectors { --tint: #1b9f91; --map-y: 12%; }
+.illustrated#sec-movers { --slice: 100%; --tint: #dc6530; --map-y: 82%; }
+
+/* The third image has unequal frame heights (300 / 354 / 370). Insets of
+   one or two source pixels keep the neighbouring scene out at high DPI. */
+.illustrated:is(#sec-rrg,#sec-news,#sec-upcoming) {
+  --atlas: url('./timeline-archive.webp');
+  --zoom: 1;
+}
+.illustrated#sec-rrg {
+  --frame: 1536 / 298;
+  --rows: 343.625%;
+  --tint: #15ae94;
+  --map-y: 47%;
+}
+.illustrated#sec-news {
+  --frame: 1536 / 350;
+  --rows: 292.571%;
+  --slice: 44.807%;
+  --tint: #b57b35;
+  --map-y: 16%;
+}
+.illustrated#sec-upcoming {
+  --frame: 1536 / 368;
+  --rows: 278.261%;
+  --slice: 100%;
+  --tint: #bc8b3d;
+  --map-y: 80%;
+}
+/* Leave the viewport fallback above the sticky navigation in embedded views. */
+[data-theme=dark] .illustrated#sec-rrg:has(#observatory.expanded) { z-index: 100; }
+
+/* A quiet map behind the glass. The chapter art never stretches with the data. */
+[data-theme=dark] .illustrated::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 var(--edge);
+  background:
+    radial-gradient(ellipse 67% 100% at 100% 0, color-mix(in srgb,var(--tint) 45%,transparent), transparent),
+    url('./celestial-map.webp') 50% var(--map-y) / cover no-repeat;
+  opacity: .52;
+  mask-image: linear-gradient(transparent, #000 28%, #000 86%, transparent);
+}
+[data-theme=dark] :is(#sec-mag9,#sec-sectors,#sec-news).illustrated::before { transform: scaleX(-1); }
+[data-theme=dark] .illustrated .daily-panel {
+  background: linear-gradient(115deg, #061e17e0, #03130fe6 49%, #041610c9);
+  border-color: #d4b2766b;
+  box-shadow: 0 7px 19px #0006, inset 0 1px #fff1c01a, inset 0 0 32px #00110966;
+}
+[data-theme=dark] .illustrated .daily-panel:hover { border-color: #ebcc8eaa; }
+[data-theme=dark] .illustrated .heat-card:not(.highlighted) { background: #031610ad; }
+[data-theme=dark] #sec-movers.illustrated .daily-panel {
+  background: linear-gradient(115deg, #221910e8, #071411e3 47%, #1e110fca);
+  border-inline-start: 3px double var(--dept);
+}
+[data-theme=dark] #sec-movers.illustrated .daily-panel:has(.is-variant) {
+  background: repeating-linear-gradient(135deg, #e8913a0b 0 2px, transparent 2px 10px), #130f0cdc;
+}
+
+/* Left-aligned archive dial, title and live section metadata. */
+[data-theme=dark] .illustrated .daily-sec-head {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: calc(var(--dial) + 17px) 21px 1fr;
+  grid-template-rows: auto auto;
+  gap: 6px 11px;
+  align-content: center;
+  align-items: center;
+  padding: 14px calc(var(--inset) * 1.62);
+  min-height: var(--scene-h);
+  margin: 0 var(--edge) clamp(14px, 1.25cqw, 21px);
+  overflow: hidden;
+  border-block: 1px solid #d2ad6496;
+  box-shadow: 0 6px 20px #0004;
+  background:
+    linear-gradient(90deg,#010c09ac,#020d0ae6 34%,#010a05 78%),
+    url('./celestial-map.webp') 55% 54% / 125% auto;
+}
+[data-theme=dark] .illustrated .daily-sec-head-left { display: contents; }
+[data-theme=dark] .illustrated .daily-sec-head h2 {
+  grid-area: 1 / 2 / 2 / -1;
+  font: 800 clamp(25px,2.22cqw,36px)/1.3 var(--serif);
+  letter-spacing: .045em;
+  color: #fff1d1;
+  text-shadow: 0 2px 6px #00130b, 0 0 16px #000;
+}
+[data-theme=dark] .illustrated .daily-sec-code {
+  grid-area: 2 / 3;
+  font: 500 clamp(10px,.76cqw,12px)/1.5 var(--mono);
+  letter-spacing: .17em;
+  text-shadow: 0 1px 4px #000;
+}
+[data-theme=dark] .illustrated .daily-sec-head-left > .dispatch-icon {
+  grid-area: 2 / 2;
+  height: 21px;
+  width: 21px;
+}
+[data-theme=dark] .illustrated .section-number {
+  grid-area: 1 / 1 / 3 / 2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--dial);
+  aspect-ratio: 1;
+  margin: 0;
+  font: 600 calc(var(--dial) * .44)/1 Georgia,serif;
+  font-variant-numeric: lining-nums;
+  color: #ffe0a4;
+  letter-spacing: .025em;
+  text-shadow: 0 0 10px #fcb44556;
+  border: 1px solid #c8a269;
+  outline: 1px solid #e3b97278;
+  outline-offset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0e241df5 48%, #040e0aec 70%);
+  box-shadow: 0 0 23px color-mix(in srgb,var(--tint) 38%,transparent);
+}
+[data-theme=dark] .illustrated .section-number::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: repeating-conic-gradient(#f4cc87 0 1.35deg, transparent 1.35deg 6deg);
+  mask-image: radial-gradient(circle closest-side, transparent 84%,black 86%);
+}
+[data-theme=dark] .illustrated .section-number::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--dept);
+  box-shadow: 0 0 7px var(--dept);
+}
+
+/* Keeping the complete artwork frame as the positioning
+   box locks the light effects to the optics, even when the banner crops it. */
+[data-theme=dark] .chapter-art {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: -1;
+  pointer-events: none;
+  height: calc(var(--scene-h) * var(--zoom));
+  aspect-ratio: var(--frame, 4.5);
+  background: var(--atlas) center var(--slice) / 100% var(--rows) no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 31%);
+}
+/* The tips reach almost to the edge of the original frame. Continue the
+   hall's soft green light just above them, leaving the helmet at full size. */
+#sec-mag9 .chapter-art { top: 54%; }
+#sec-mag9 .chapter-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  transform: translateY(-7%);
+  filter: blur(6px);
+  clip-path: inset(0 0 93% 0);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .chapter-art.in-view::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  #sec-overview .chapter-art.in-view::after {
+    inset: 27% 15% 26% 61%;
+    background: radial-gradient(ellipse, #fffbbf, #ffce4938 24%, transparent 68%);
+    animation: aperture-glow 3.4s ease-in-out infinite alternate;
+  }
+  #sec-mag9 .chapter-art.in-view::after {
+    inset: 0 8% 4% 50%;
+    background: radial-gradient(ellipse at 50% 32%, #59f4994d, transparent 59%);
+    animation: aperture-glow 5s ease-in-out infinite alternate;
+  }
+  #sec-heat .chapter-art.in-view::after {
+    left: 63.3%;
+    top: 14.1%;
+    width: 15%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(transparent 275deg, #ffa43f3b 348deg, #ffbe477a 357deg, #fff4ae 359deg, transparent);
+    animation: radar-sweep 7s linear infinite;
+  }
+  #sec-sectors .chapter-art.in-view::after {
+    width: 5%;
+    height: 14%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(ellipse, #fffde1 2%, #ffdd77ad 20%, transparent 70%);
+    animation: bridge-light 5.8s ease-in-out infinite;
+  }
+  #sec-movers .chapter-art.in-view::after {
+    inset: 9.5% 23.8% 21.2% 67.5%;
+    border-radius: 10%;
+    box-shadow: 0 0 18px #fc6703, inset 0 0 15px #ffd65d;
+    background: linear-gradient(135deg, #ffc54344, #f9741744);
+    animation: aperture-glow 2.9s ease-in-out infinite alternate;
+  }
+  #sec-rrg .chapter-art.in-view::after {
+    inset: 19% 21.5% 17% 66%;
+    background: radial-gradient(ellipse, #fffde6 3%, #68ffc0b0 19%, #17df8d36 46%, transparent 69%);
+    animation: aperture-glow 2.6s ease-in-out infinite alternate;
+  }
+  #sec-news .chapter-art.in-view::after {
+    width: 6%;
+    height: 15%;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(ellipse, #fffbcf, #fcd55793 10%, transparent 64%);
+    animation: wire-light 5.5s linear infinite;
+  }
+  #sec-upcoming .chapter-art.in-view::after {
+    inset: 44% 28.15% 30% 71.1%;
+    background: radial-gradient(ellipse, #fff 0 7%, #ffda5d95 20%, transparent 68%) center / 100% 35%;
+    mask-image: linear-gradient(transparent, black 24%, black 88%, transparent);
+    animation: falling-sand 1.9s linear infinite;
+  }
+}
+@keyframes wire-light {
+  0%,100% { opacity: 0; }
+  0% { left: 72%; top: 34%; }
+  16% { left: 63%; top: 21%; opacity: 1; }
+  38% { left: 54%; top: 38%; }
+  54% { left: 48%; top: 25%; }
+  76% { left: 43%; top: 52%; opacity: .88; }
+  100% { left: 31%; top: 56%; }
+}
+@keyframes falling-sand { to { background-position: 50% 265%; } }
+@keyframes aperture-glow { from { opacity: .14; } to { opacity: .98; } }
+@keyframes radar-sweep { to { transform: rotate(1turn); } }
+/* The centre of the spark follows the bend of the Bifrost. */
+@keyframes bridge-light {
+  0% { left: 44%; top: 100%; opacity: 0; }
+  22% { left: 53%; top: 84%; opacity: 1; }
+  47% { left: 65%; top: 76%; }
+  59% { left: 69.5%; top: 70.5%; }
+  68% { left: 69.5%; top: 68.5%; }
+  80% { left: 66.5%; top: 63%; opacity: .95; }
+  94%,100% { left: 60.75%; top: 61%; opacity: 0; }
+}
+
+/* Observatory controls stay on dark glass, with the painted sky below the canvas.
+   Only the chart's own coordinate transform controls data and the centre dial. */
+[data-theme=light] #rrgMagic { display: none; }
+[data-theme=dark] #observatory {
+  --rim: #c8ac6d8a;
+  padding: 14px 16px;
+  border: 1px solid var(--rim);
+  background: linear-gradient(118deg, #071f1bec, #020e0bf5 58%, #072820eb);
+  box-shadow: inset 0 0 0 3px #01100c, inset 0 0 0 4px #c9a85e38, 0 8px 22px #0008;
+}
+[data-theme=dark] #observatory:is(:fullscreen,.expanded) { background: #03140f; }
+[data-theme=dark] .rrg-toolbar { margin-bottom: 10px; }
+[data-theme=dark] .rrg-canvas-frame.illuminated {
+  background:
+    linear-gradient(90deg, #01100dd9, #01100d52 4%, transparent 11% 91%, #01100d55),
+    linear-gradient(#020e0c75, transparent 13% 84%, #020e0c80),
+    #010b0c url('./rrg-sky.webp') center / 100% 100% no-repeat;
+  border-color: var(--rim);
+  box-shadow: inset 0 0 0 3px #061c18b3, 0 0 14px #1afca414;
+}
+[data-theme=dark] .rrg-playback-bar {
+  padding: 7px 11px;
+  margin-top: 10px;
+  background: linear-gradient(90deg,#09221dd9,#04110dd9,#0b281fbd);
+  border-color: #c8ad684a;
+  gap: clamp(7px,.9cqw,16px);
+}
+[data-theme=dark] .rrg-slider { accent-color: #82e7b9; min-width: 80px; }
+[data-theme=dark] #rrgMagic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+[data-theme=dark] #rrgMagic[aria-pressed=true] {
+  border-color: #7ef5bc8a;
+  box-shadow: inset 0 0 12px #40e4ad23;
+  background: #12402c99;
+  color: #baffde;
+}
+#rrgMagic .dispatch-icon { color: inherit; width: 17px; height: 17px; }
+[data-theme=dark] .rrg-hover-tip { border-color: #bdecc1a8; box-shadow: 0 3px 22px #000c; }
+
+/* The news cards and the calendar use the same backing map as the market tables. */
+[data-theme=dark] .illustrated .news-card {
+  background: linear-gradient(105deg, #11231bec, #04150ff0 57%, #0b1912dd);
+  border-left-color: #ba9254;
+  box-shadow: 0 3px 12px #0005;
+}
+[data-theme=dark] .illustrated .news-card.open {
+  border-color: #dbb769a6;
+  border-left-color: #ffe4a6;
+  box-shadow: inset 0 0 22px #f5ae4810;
+}
+[data-theme=dark] #sec-news .filter-controls {
+  background: #02130ec4;
+  padding: 9px 12px;
+  border-block: 1px solid var(--border);
+}
+[data-theme=dark] .illustrated .cal-timeline {
+  border-image: linear-gradient(transparent, #ffda84 15%, #54dcad 72%, transparent) 1;
+}
+[data-theme=dark] .illustrated .catalyst-card {
+  background: linear-gradient(120deg,#101b12e0,#06130ead);
+  border-inline-start: 2px solid #cbac6394;
+}

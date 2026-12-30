@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, touchView } from '../tva/observatory.js';
+
+test('touch pan uses plot pixels and the RRG Y axis points up', () => {
+  const plot = { padL: 40, padT: 20, plotW: 300, plotH: 400 };
+  const bounds = { xLo: 92, xHi: 112, yLo: 75, yHi: 115, baseSpanX: 20, baseSpanY: 40 };
+  const start = [{ x: 190, y: 220 }];
+  assert.deepEqual(touchView(start, [{ x: 265, y: 320 }], plot, bounds, 2),
+    { zoom: 2, panX: -3, panY: 5 });
+});
+
+test('pinching around an off-centre stock preserves it under the moving midpoint and limits zoom', () => {
+  const plot = { padL: 40, padT: 20, plotW: 300, plotH: 400 };
+  const bounds = { xLo: 80, xHi: 120, yLo: 60, yHi: 140, baseSpanX: 20, baseSpanY: 40 };
+  const start = [{ x: 90, y: 120 }, { x: 140, y: 120 }];
+  const end = [{ x: 140, y: 220 }, { x: 240, y: 220 }];
+  assert.deepEqual(touchView(start, end, plot, bounds, 1), { zoom: 2, panX: -10, panY: 20 });
+  assert.equal(touchView(start, end, plot, bounds, 5).zoom, 6);
+  assert.equal(touchView(end, start, plot, bounds, .6).zoom, .5);
+});
+
+test('timeline shows the existing status independently from sector splits and calendar events', () => {
+  const report = (pct, vix) => ({ indices: [{ pct }, { inverted: true, close: vix, pct: -10 }] });
+  assert.equal(timelineFor(report(0, '14.99')).status, 'stable');
+  assert.equal(timelineFor(report(-1.49, '21.99')).status, 'monitored');
+  assert.equal(timelineFor(report(-1.5, '12')).status, 'warning');
+  assert.equal(timelineFor(report(1, '22')).status, 'warning');
+  assert.equal(timelineFor({}).status, 'monitored');
+  const result = timelineFor({
+    ...report(-0.61, '15.55'),
+    sectors: { items: [{ pct: 1.3 }, { pct: -.02 }] },
+    upcoming: { calendar: [{ impact: 'medium' }, { impact: 'high', event: 'FOMC' }] }
+  });
+  assert.equal(result.status, 'monitored');
+  assert.equal(result.split, true);
+  assert.deepEqual(result.events.map(e => e.event), ['FOMC']);
+});
+
+function checkLayout(nodes, bounds, previous) {
+  const original = nodes.map(n => [n.ax, n.ay]);
+  const output = arrangeLabels(nodes, bounds, previous);
+  assert.equal(output.length, nodes.length);
+  assert.deepEqual(nodes.map(n => [n.ax, n.ay]), original);
+  for (let i = 0; i < output.length; i++) {
+    const a = output[i];
+    assert.ok(a.x - a.w / 2 >= bounds.left && a.x + a.w / 2 <= bounds.right);
+    assert.ok(a.y - a.h / 2 >= bounds.top && a.y + a.h / 2 <= bounds.bottom);
+    for (const b of output.slice(i + 1)) {
+      assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2);
+    }
+    for (const b of nodes) {
+      assert.ok(Math.abs(a.x - b.ax) >= a.w / 2 + b.item.baseR || Math.abs(a.y - b.ay) >= a.h / 2 + b.item.baseR);
+    }
+  }
+}
+
+test('labels survive dense clusters, corner observations and playback', () => {
+  const previous = new Map();
+  const bounds = { left: 62, top: 69, right: 920, bottom: 334 };
+  for (let frame = 0; frame < 20; frame++) {
+    const nodes = Array.from({length: 20}, (_, i) => ({
+      ticker: 'T' + i, item: {baseR: 9}, w: 49, h: 18, isSel: i === 5,
+      ax: i === 0 ? 58 : 490 + Math.cos(i) * frame,
+      ay: i === 0 ? 34 : 217 + Math.sin(i) * frame
+    }));
+    checkLayout(nodes, bounds, previous);
+  }
+});
+
+test('desktop report references all local assets and eight chapter buttons', () => {
+  const html = readFileSync(new URL('../daily.html', import.meta.url), 'utf8');
+  for (const [, path] of html.matchAll(/(?:src|href)="\.\/((?:tva|assets)\/[^"?]+)/g)) {
+    assert.ok(readFileSync(new URL('../' + path, import.meta.url)).length > 0);
+  }
+  const nav = html.split('id="sectionNav"')[1].split('</nav>')[0];
+  assert.equal(new Set(nav.match(/data-jump="sec-[a-z0-9]+"/g)).size, 8);
+  const stylesheet = new URL('../tva/chapters.css', import.meta.url);
+  for (const [, path] of readFileSync(stylesheet, 'utf8').matchAll(/url\('(.+?\.webp)'\)/g)) {
+    assert.equal(readFileSync(new URL(path, stylesheet)).toString('ascii', 8, 12), 'WEBP');
+  }
+});
+
+test('light trails follow every spline sample, including short tails and reversals', () => {
+  for (const count of [1, 2, 17, 39, 201]) {
+    const points = Array.from({ length: count }, (_, i) => Object.freeze([Math.sin(i / 7), i]));
+    const drawn = [];
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, stroke() {},
+      moveTo(x, y) { assert.deepEqual([x, y], drawn.at(-1) ?? points[0]); },
+      lineTo(x, y) { drawn.push([x, y]); }
+    };
+    drawLightTrail(ctx, Object.freeze(points), 7, '#99eeff', .9, true, .75);
+    assert.deepEqual(drawn, points.slice(1));
+  }
+});
+
+test('the dial follows a panned benchmark and is deterministic at a given playback phase', () => {
+  const frame = phase => {
+    const rotations = [];
+    const ctx = {
+      save() {}, restore() {}, fillRect() {}, beginPath() {}, arc() {}, stroke() {},
+      moveTo() {}, lineTo() {}, closePath() {}, ellipse() {},
+      translate(x, y) { assert.deepEqual([x, y], [307, 185]); },
+      rotate(angle) { rotations.push(angle); },
+      createRadialGradient() { return { addColorStop() {} }; }
+    };
+    drawAstrolabe(ctx, 307, 185, 1090, 460, phase, [], 58, 30);
+    return rotations;
+  };
+  const paused = frame(.6);
+  assert.notDeepEqual(frame(.7), paused);
+  assert.deepEqual(frame(.6), paused);
+});

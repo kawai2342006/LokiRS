@@ -11,7 +11,11 @@
   <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
   <link rel="stylesheet" href="./assets/visuals.css?v=2.3.0">
-  <link rel="stylesheet" href="./tva/daily.css?v=2.9.2">
+  <link rel="preload" as="image" href="./tva/world-tree.webp?v=3.1.0">
+  <link rel="stylesheet" href="./tva/daily.css?v=3.4.0">
+  <link rel="stylesheet" href="./tva/desktop.css?v=3.1.0" media="screen">
+  <link rel="stylesheet" href="./tva/chapters.css?v=3.3.0" media="screen">
+  <link rel="stylesheet" href="./tva/mobile.css?v=3.4.0" media="screen and (width < 1024px)">
   <script>
     (function () {
       try {
@@ -28,10 +32,11 @@
     })();
   </script>
   <script type="module" src="./assets/motion.js?v=2.3.0"></script>
-  <script type="module" src="./tva/daily.js?v=2.9.2"></script>
+  <script type="module" src="./tva/daily.js?v=3.4.0"></script>
 </head>
 <body id="page-top" class="daily-body">
-  <!-- Floating Bottom-Right Glass Bookmarks Dock (matching LokiRS V1.8) -->
+  <div class="archive-sky" aria-hidden="true"></div>
+  <!-- Wide desktop screens have space for a timeline outside the reading area. -->
   <nav id="daily-bookmarks" class="section-bookmarks" aria-label="日報章節書籤">
     <button type="button" data-jump="page-top" title="回到最頂"><span class="bookmark-mark">↑</span><span class="bookmark-label">最頂</span></button>
     <button type="button" data-jump="sec-overview" title="01 大市"><span class="bookmark-mark">01</span><span class="bookmark-label">大市</span></button>
@@ -39,12 +44,40 @@
     <button type="button" data-jump="sec-heat" title="03 熱度榜"><span class="bookmark-mark">03</span><span class="bookmark-label">熱度</span></button>
     <button type="button" data-jump="sec-sectors" title="04 板塊"><span class="bookmark-mark">04</span><span class="bookmark-label">板塊</span></button>
     <button type="button" data-jump="sec-movers" title="05 異動"><span class="bookmark-mark">05</span><span class="bookmark-label">異動</span></button>
-    <button type="button" data-jump="sec-rrg" title="06 RRG輪動圖"><span class="bookmark-mark">RRG</span><span class="bookmark-label">輪動圖</span></button>
+    <button type="button" data-jump="sec-rrg" title="06 RRG輪動圖"><span class="bookmark-mark">06</span><span class="bookmark-label">RRG 輪動圖</span></button>
     <button type="button" data-jump="sec-news" title="07 新聞"><span class="bookmark-mark">07</span><span class="bookmark-label">新聞</span></button>
     <button type="button" data-jump="sec-upcoming" title="08 焦點日曆"><span class="bookmark-mark">08</span><span class="bookmark-label">日曆</span></button>
   </nav>
 
   <div class="archive-shell daily-shell">
+    <!-- The light paths share the artwork's coordinate system, even on short displays. -->
+    <div class="pc-only hero-tree" aria-hidden="true">
+      <div class="tree-plane">
+        <svg class="tree-currents" viewBox="0 0 1672 940" preserveAspectRatio="none" fill="none">
+          <g class="gold-threads">
+            <path pathLength="1000" style="--period:7s;--start:-3s" d="M1283 344C1227 306 1247 234 1195 217S1137 164 1064 143S999 111 944 109S905 89 849 85S772 41 710 45S568 73 496 1"/>
+            <path pathLength="1000" style="--period:5.9s;--start:-5.3s" d="M1210 344C1227 267 1158 240 1086 249S987 222 941 216S845 220 805 229S711 233 657 209S545 198 504 168"/>
+            <path pathLength="1000" style="--period:4.2s;--start:-1s" d="M1252 343C1271 293 1265 234 1318 205S1341 134 1404 109S1482 110 1552 22"/>
+            <path pathLength="1000" style="--period:4.6s;--start:-3.1s" d="M1303 349C1272 285 1344 242 1401 266S1508 317 1567 289S1631 260 1685 232"/>
+            <path pathLength="1000" style="--period:5.7s;--start:-.7s" d="M1249 284C1275 348 1324 391 1399 405S1529 419 1574 456S1640 504 1685 515"/>
+            <path pathLength="1000" style="--period:6.1s;--start:-3.9s" d="M1226 303C1225 386 1175 381 1113 406S1034 409 974 433S893 494 797 476S698 493 637 505"/>
+            <path pathLength="1000" style="--period:7.6s;--start:-2.8s" d="M1261 329C1310 417 1255 452 1190 494S1105 519 1040 552S985 667 934 734S834 829 750 934"/>
+            <path pathLength="1000" style="--period:5.4s;--start:-1.9s" d="M1270 358C1281 449 1203 475 1214 532S1302 582 1363 641S1388 753 1421 801"/>
+          </g>
+          <g class="jade-threads">
+            <path pathLength="1000" style="--period:5.6s;--start:-.3s" d="M1253 318C1200 234 1245 207 1166 169S1097 130 1046 87S1013 30 968 -10"/>
+            <path pathLength="1000" style="--period:4.6s;--start:-2s" d="M1250 309C1227 239 1299 199 1269 153S1220 81 1196 -8"/>
+            <path pathLength="1000" style="--period:6.4s;--start:-2.6s" d="M1236 321C1171 173 1086 270 1028 189S894 148 836 83S770 13 698 -10"/>
+            <path pathLength="1000" style="--period:5s;--start:-3.6s" d="M1275 299C1327 190 1386 243 1430 190S1527 153 1572 58S1596 11 1626 -10"/>
+            <path pathLength="1000" style="--period:3.7s;--start:-.6s" d="M1307 338C1289 260 1371 234 1430 257S1511 236 1559 255S1634 206 1681 197"/>
+            <path pathLength="1000" style="--period:6.3s;--start:-4.3s" d="M1274 309C1292 439 1457 379 1483 419S1606 411 1682 448"/>
+            <path pathLength="1000" style="--period:6.8s;--start:-1.4s" d="M1252 341C1286 414 1188 436 1135 477S1083 536 1049 596S1131 694 1073 784S1020 900 913 962"/>
+            <path pathLength="1000" style="--period:7.3s;--start:-5s" d="M1233 296C1247 398 1082 408 1048 483S906 546 846 563S734 569 669 610S523 674 439 656"/>
+            <path pathLength="1000" style="--period:5.2s;--start:-3.4s" d="M1273 344C1288 454 1371 451 1451 476S1513 537 1653 572"/>
+          </g>
+        </svg>
+      </div>
+    </div>
     <!-- Top Micro-Classification Bar -->
     <div class="archive-line">
       <span>
@@ -62,13 +95,26 @@
     <!-- LokiRS-Grade Masthead -->
     <header class="site-header daily-header">
       <a class="brand" href="./daily.html" aria-label="TVA 財經日報">
-        <img class="brand-symbol" src="./assets/crown.svg" width="58" height="76" alt="">
+        <span class="brand-symbol" aria-hidden="true">
+          <img src="./assets/crown.svg" alt="">
+          <svg class="pc-only" viewBox="20 0 95 99">
+            <clipPath id="helmet-cut">
+              <path d="M48 6C33 7 36 41 54 49Q67 37 81 49C98 38 102 8 87 6C89 -2 106 10 105 31Q105 50 88 59L89 73Q89 86 78 94L80 81L84 76L84 62L75 64L67 73L60 64L50 62L51 76L55 81L57 94Q46 87 46 73L47 59Q30 50 30 31C29 11 46 -2 48 6Z"/>
+            </clipPath>
+            <image href="./tva/helmet.png" width="137" height="99" clip-path="url(#helmet-cut)"/>
+          </svg>
+        </span>
         <span class="brand-copy">
-          <span class="brand-wordmark">TVA<span class="brand-rs">日報</span></span>
+          <span class="brand-wordmark">TVA<span class="brand-rs"><span class="pc-only">財經</span>日報</span></span>
+          <span class="pc-only archive-subtitle">THE VARIANT ARCHIVE</span>
           <span class="brand-caption">美股財經情報<span>TIME VARIANCE AUTHORITY / EST. 2026</span></span>
         </span>
       </a>
 
+      <nav class="pc-only division-links" aria-label="其他情報局">
+        <a href="./">總局分流</a>
+        <a href="./rs.html">相對強弱情報局 ↗</a>
+      </nav>
       <div class="header-actions">
         <div class="header-buttons daily-controls">
           <label class="date-select-wrap" aria-label="選擇報告日期">
@@ -76,17 +122,39 @@
             <select id="dateSelect" class="daily-select"></select>
           </label>
           <button type="button" class="button quiet" id="expandAllBtn" aria-pressed="false" title="切換展開或精簡點評">
-            <span aria-hidden="true">⊞</span>
+            <span class="mobile-action" aria-hidden="true">⊞</span>
+            <svg class="pc-only" aria-hidden="true" viewBox="0 0 28 26"><path d="M2 9 14 2 26 9 14 16Z M2 16 14 23 26 16"/></svg>
             <span class="btn-text">展開全部</span>
           </button>
           <button type="button" class="button quiet theme-button" id="themeToggle" aria-pressed="false" title="切換檔案暗黑／淺色報紙">
             <span class="theme-icon" aria-hidden="true">☀</span>
+            <svg class="pc-only" aria-hidden="true" viewBox="0 0 28 26"><path d="M2 3H22V22H3Q2 22 2 20ZM22 7H26V20Q26 22 24 22H21M6 7H12V12H6Z M15 7H19M15 12H19M6 17H19"/></svg>
             <span class="btn-text theme-label">淺色報紙</span>
           </button>
         </div>
       </div>
 
-      <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>TVA</b></span></div>
+      <div class="seal">
+        <span>VARIANT<br>ARCHIVE<br><b>TVA</b></span>
+        <svg class="pc-only" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
+          <defs>
+            <path id="seal-top" d="M10 51A40 40 0 0 1 90 51"/>
+            <path id="seal-foot" d="M6 49A44 44 0 0 0 94 49"/>
+            <g id="laurel">
+              <path d="M31 81Q11 68 13 42" fill="none" stroke="currentColor" stroke-width=".8"/>
+              <path d="M14 55Q9 53 8 45Q14 48 14 55Q14 48 19 45Q19 52 14 55M16 64Q10 61 8 55Q14 57 16 64Q15 57 20 54Q21 61 16 64M21 72Q14 71 11 65Q18 66 21 72Q18 65 22 62Q25 67 21 72M28 79Q21 79 17 74Q24 74 28 79Q24 72 26 70Q31 74 28 79"/>
+            </g>
+          </defs>
+          <use href="#laurel"/><use href="#laurel" transform="translate(100 0) scale(-1 1)"/>
+          <g text-anchor="middle" font-family="Georgia,serif" font-size="8" font-weight="bold" letter-spacing="1">
+            <text><textPath href="#seal-top" startOffset="50%">TIME VARIANCE AUTHORITY</textPath></text>
+            <text font-size="16"><tspan x="50" y="37">TVA</tspan></text>
+            <text font-size="10"><textPath href="#seal-foot" startOffset="50%">ARCHIVE</textPath></text>
+          </g>
+          <path fill="none" stroke="currentColor" d="M41 44H59L43 76H57ZM44 47H56M46 73H54"/>
+          <path d="M47 50H53L50 57ZM50 63L53 71H47Z"/>
+        </svg>
+      </div>
     </header>
 
     <!-- Primary Division Navigation -->
@@ -113,9 +181,21 @@
           <button type="button" class="jump-btn jump-btn-accent" data-jump="sec-rrg"><span class="jump-idx">06</span>RRG 輪動圖</button>
           <button type="button" class="jump-btn" data-jump="sec-news"><span class="jump-idx">07</span>新聞</button>
           <button type="button" class="jump-btn" data-jump="sec-upcoming"><span class="jump-idx">08</span>焦點日曆</button>
+          <button type="button" class="pc-only jump-top" data-jump="page-top" aria-label="回到頁首" title="回到頁首">↑</button>
         </div>
+        <button type="button" id="chapterToggle" class="mobile-only" aria-label="全部章節" aria-haspopup="dialog" aria-controls="chapterMenu">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M8 5h14M8 12h14M8 19h14M2 5h3M2 12h3M2 19h3"/>
+          </svg>
+        </button>
       </nav>
     </div>
+
+    <dialog id="chapterMenu" aria-labelledby="chapterMenuTitle">
+      <form method="dialog"><h2 id="chapterMenuTitle">日報目錄</h2><button aria-label="關閉目錄">×</button></form>
+      <nav aria-label="全部章節"></nav>
+      <footer><a href="./">總局分流</a><a href="./rs.html">相對強弱情報局 ↗</a><button type="button" data-jump="page-top">↑ 頁首</button></footer>
+    </dialog>
 
     <main id="dashboard">
       <div class="loading-state" id="loadingState">

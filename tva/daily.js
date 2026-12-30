@@ -6,6 +6,28 @@
    - Default panoramic overview (rrgSelected = null) + auto-looping playback
    ========================================================================== */
 
+import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, touchView } from './observatory.js?v=3.4.0';
+
+const desktop = matchMedia('(min-width: 1024px)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const glyphs = {
+  cup: 'M3 10h14v4a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 11h2a3 3 0 1 1-2 5M2 22h18M7 7c2-2-2-3 0-5m5 5c2-2-2-3 0-5',
+  pulse: 'M2 12h5l3-8 4 16 3-8h5M4 5h2m12 14h2',
+  file: 'M3 6h7l2 2h9v12H3zM6 6V3h11v5M7 12h6m-6 4h10',
+  radar: 'M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-3 0h3v3',
+  flow: 'M2 12h20M5 9l-3 3 3 3m14-6 3 3-3 3M8 7h7l3-3M6 20l3-3h7',
+  nexus: 'M12 2 22 12 12 22 2 12zM12 7v6m0 3v1',
+  orbit: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM2 19C-2 13 20 1 22 5S5 23 2 19ZM12 11v2',
+  wire: 'M3 4h15v16H5a2 2 0 0 1-2-2zM18 9h3v9a2 2 0 0 1-2 2H8M7 8h7m-7 4h7m-7 4h4',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l4 2M12 3v1m0 16v1M3 12h1m16 0h1',
+  focus: 'M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  screen: 'M3 9V4h6m6 0h6v5m0 6v5h-6M9 20H3v-5',
+  note: 'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5'
+};
+function icon(key) {
+  return `<svg class="dispatch-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[key]}"/></svg>`;
+}
+
 const Q_ZH = { Leading: '領先', Weakening: '轉弱', Improving: '改善', Lagging: '落後' };
 const GROUP_META = {
   strong:   { label: '01 有力',     en: 'STRONG LEADING', color: 'var(--positive)' },
@@ -52,6 +74,7 @@ const state = {
   rrgPanY: 0,            // Pan offset in RRG data Y units
   rrgPhase: 5.0,         // continuous float [0 .. N-1]
   rrgHoldTimer: 0,       // pause cleanly at final day before looping
+  rrgDirection: 1,
   rrgPlaying: true,      // DEFAULT: auto-looping smooth animation!
   rrgSpeed: 2.0,         // DEFAULT: 2x crisp fluid loop speed
   rrgRaf: 0,
@@ -61,11 +84,14 @@ const state = {
 
 // Runtime cache for pre-sampled splines & smooth damped labels
 const rrgEngine = {
+  illuminated: true,
   splines: new Map(),    // ticker -> [{x, y}, ...] (40 samples per day)
   samplesPerDay: 40,
-  labelPos: new Map(),   // ticker -> {x, y} damped screen coords
+  labelPos: new Map(),   // ticker -> last screen position and offset from observation
   hitTargets: [],        // [{ticker, x, y, r, lx, ly, lw, lh}]
-  stars: Array.from({ length: 38 }, (_, i) => {
+  observer: null,
+  onScreen: false,
+  stars: Array.from({ length: 112 }, (_, i) => {
     const s1 = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
     const s2 = Math.sin(i * 78.233 + 1.618) * 24634.6345;
     const s3 = Math.sin(i * 39.425 + 9.21) * 15731.743;
@@ -172,7 +198,10 @@ function renderSparklineSvg(values, isPositive) {
     <svg class="sparkline" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
       <polygon points="${areaPts}" fill="${fill}"/>
       <polyline class="${cls}" points="${linePts}" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="2.4" fill="${stroke}"/>
+      <g class="spark-end" transform="translate(${last[0].toFixed(2)} ${last[1].toFixed(2)})" style="color:${stroke}">
+        <circle class="pc-only spark-halo" r=".1" stroke="currentColor" stroke-width="13"/>
+        <circle class="spark-price" r="2.4" fill="currentColor"/>
+      </g>
     </svg>`;
 }
 
@@ -183,10 +212,12 @@ let jumpbarTouching = false;
 
 function setActiveJump(id, forceCenter = false) {
   const nav = document.getElementById('sectionNav');
-  document.querySelectorAll('#sectionNav .jump-btn, #daily-bookmarks button').forEach((btn) => {
+  document.querySelectorAll('[data-jump]').forEach((btn) => {
     const match = btn.getAttribute('data-jump') === id;
     btn.classList.toggle('active', match);
-    if (match && nav && !jumpbarTouching && btn.closest('#sectionNav')) {
+    if (match) btn.setAttribute('aria-current', 'location');
+    else btn.removeAttribute('aria-current');
+    if (match && nav && !jumpbarTouching && btn.closest('#sectionNav') && btn.offsetWidth) {
       const btnL = btn.offsetLeft;
       const btnR = btnL + btn.offsetWidth;
       const viewL = nav.scrollLeft;
@@ -240,8 +271,9 @@ function jumpToSection(targetId) {
   if (!targetId) return;
   jumpLockUntil = Date.now() + 850;
   if (targetId === 'page-top') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setActiveJump('page-top', true);
+    window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+    setActiveJump('sec-overview', true);
+    try { window.history.replaceState(null, '', location.href.split('#')[0]); } catch {}
     return;
   }
   const target = document.getElementById(targetId);
@@ -250,7 +282,7 @@ function jumpToSection(targetId) {
   const offset = (bar ? bar.getBoundingClientRect().height : 50) + 14;
   const top = target.getBoundingClientRect().top + window.scrollY - offset;
   setActiveJump(targetId, true);
-  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  window.scrollTo({ top: Math.max(0, top), behavior: reduced.matches ? 'instant' : 'smooth' });
   try { window.history.replaceState(null, '', `#${targetId}`); } catch (e) {}
 }
 
@@ -279,10 +311,41 @@ function syncThemeUI() {
   btn.setAttribute('aria-pressed', String(cur === 'light'));
 }
 
+function initChapterMenu() {
+  const menu = document.getElementById('chapterMenu');
+  const list = menu.querySelector('nav');
+  for (const link of document.querySelectorAll('#sectionNav .jump-btn[data-jump]')) {
+    const item = link.cloneNode(true);
+    item.classList.remove('jump-btn', 'jump-btn-accent');
+    list.append(item);
+  }
+  document.getElementById('chapterToggle').addEventListener('click', () => menu.showModal());
+  menu.addEventListener('click', e => {
+    if (e.target === menu || e.target.closest('[data-jump]')) menu.close();
+  }, true);
+  desktop.addEventListener('change', () => menu.close());
+}
+
 function initHeaderControls() {
   syncThemeUI();
+  initChapterMenu();
   bindJumpControls();
   setupPinnedJumpbar();
+  document.addEventListener('fullscreenchange', syncObservatory);
+  window.addEventListener('resize', () => {
+    if (rrgEngine.canvas?.isConnected) {
+      resizeRrgCanvas();
+      drawRrgFrame();
+    }
+  }, { passive: true });
+  document.addEventListener('keydown', e => {
+    const panel = document.querySelector('.rrg-full-chart-panel.expanded');
+    if (e.key === 'Escape' && panel) {
+      panel.classList.remove('expanded');
+      syncObservatory();
+    }
+  });
+  initArchiveDepth();
 
   document.getElementById('themeToggle')?.addEventListener('click', () => {
     const cur = document.documentElement.dataset.theme || 'dark';
@@ -290,6 +353,7 @@ function initHeaderControls() {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('tva_theme_mode', next); } catch (e) {}
     syncThemeUI();
+    resizeRrgCanvas();
     drawRrgFrame();
   });
 
@@ -386,6 +450,7 @@ async function loadReport(date) {
 }
 
 function applyReport(report) {
+  const dateChanged = state.report && state.report.report_date !== report.report_date;
   state.report = report;
   state.magSelected = report.mag9?.stocks?.[0]?.ticker || null;
   state.heatTheme = null;
@@ -403,6 +468,7 @@ function applyReport(report) {
   const maxStep = Math.max(1, (report.rrg?.dates?.length || 6) - 1);
   // Start smoothly playing from the start of the week, looping continuously
   state.rrgPhase = 0.0;
+  state.rrgDirection = 1;
   state.rrgHoldTimer = 0;
   state.rrgPlaying = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!state.rrgPlaying) state.rrgPhase = maxStep;
@@ -418,6 +484,7 @@ function applyReport(report) {
     precomputeRrgSplines(report.rrg);
   }
   renderAll(report);
+  if (dateChanged) document.querySelector('.dispatch-hero')?.classList.add('is-rewinding');
 }
 
 /* --------------------------------------------------------------------------
@@ -436,11 +503,54 @@ function renderAll(r) {
     ${renderSectionNews(r)}
     ${renderSectionUpcoming(r)}
   `;
+  const marks = { overview: 'pulse', mag9: 'file', heat: 'radar', sectors: 'flow',
+    movers: 'nexus', rrg: 'orbit', news: 'wire', upcoming: 'clock' };
+  for (const [id, mark] of Object.entries(marks)) {
+    const section = root.querySelector(`#sec-${id}`);
+    section?.querySelector('.daily-sec-head-left')?.insertAdjacentHTML('afterbegin', icon(mark));
+    if (section) {
+      section.classList.add('illustrated');
+      section.querySelector('.daily-sec-head').insertAdjacentHTML('afterbegin',
+        '<span class="pc-only chapter-art" aria-hidden="true"></span>');
+    }
+  }
   enhanceTimelineRule();
+  bindJumpControls();
   bindSectionEvents();
   setupScrollSpy();
   window.__TVA_PAGE_READY__ = true;
   window.dispatchEvent(new CustomEvent('tva:page-ready'));
+}
+
+function initArchiveDepth() {
+  const sky = document.querySelector('.archive-sky');
+  const tree = document.querySelector('.hero-tree');
+  const plane = tree.querySelector('.tree-plane');
+  // The illustration persists when changing reports. Stop painting its moving
+  // threads as soon as the reader leaves the masthead.
+  if ('IntersectionObserver' in window) {
+    const visibility = new IntersectionObserver(([entry]) => {
+      tree.classList.toggle('offscreen', !entry.isIntersecting);
+    });
+    visibility.observe(tree);
+  }
+  let frame = 0, pointer = 0;
+  const update = () => {
+    frame = 0;
+    if (!desktop.matches || reduced.matches || document.documentElement.dataset.theme === 'light') return;
+    const progress = window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    sky.style.transform = `translate3d(${pointer * 14}px,${-progress * 24}vh,0)`;
+    if (!tree.classList.contains('offscreen')) {
+      plane.style.transform = `translate3d(${-pointer * 7}px,${Math.min(14, window.scrollY * 0.07)}px,0)`;
+    }
+  };
+  const queue = () => {
+    if (!desktop.matches || reduced.matches || document.documentElement.dataset.theme === 'light') return;
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  window.addEventListener('pointermove', (e) => { pointer = e.clientX / innerWidth - 0.5; queue(); }, { passive: true });
+  window.addEventListener('scroll', queue, { passive: true });
+  queue();
 }
 
 function enhanceTimelineRule() {
@@ -462,21 +572,13 @@ function enhanceTimelineRule() {
     em.setAttribute('class', 'timeline-energy-main');
     mainP.insertAdjacentElement('afterend', em);
   }
-  svg.querySelectorAll('circle').forEach((node) => {
-    const ring = document.createElementNS(ns, 'circle');
-    ring.setAttribute('cx', node.getAttribute('cx') || '0');
-    ring.setAttribute('cy', node.getAttribute('cy') || '0');
-    ring.setAttribute('r', '3.2');
-    ring.setAttribute('class', 'timeline-pulse-ring');
-    svg.appendChild(ring);
-  });
 }
 
 /* --------------------------------------------------------------------------
    Hero + LokiRS-Style Sparkline Index Tiles
    -------------------------------------------------------------------------- */
 function renderHero(r) {
-  const kpis = (r.indices || []).map((idx) => {
+  const kpis = (r.indices || []).map((idx, index) => {
     const isGood1d = idx.inverted ? idx.pct < 0 : idx.pct >= 0;
     const cls1d = isGood1d ? 'positive' : 'negative';
     const has5d = idx.pct_5d !== null && idx.pct_5d !== undefined;
@@ -489,6 +591,11 @@ function renderHero(r) {
 
     return `
       <div class="daily-kpi-tile tilt-card">
+        <svg class="pc-only monitor-frame" aria-hidden="true" viewBox="0 0 360 250" preserveAspectRatio="none" fill="none">
+          <path class="monitor-rim" d="M19 5H341L355 19V231L341 245H19L5 231V19Z"/>
+          <path class="monitor-current" pathLength="1000" d="M17 2H343L358 17V233L343 248H17L2 233V17Z"/>
+        </svg>
+        <span class="pc-only monitor-scale" aria-hidden="true">TVA · MONITOR ${String(index + 1).padStart(2, '0')}</span>
         <span class="kpi-tile-label">${esc(idx.name)} <b>${esc(idx.symbol)}</b></span>
         <strong class="kpi-big-num">${esc(idx.close)}</strong>
         <div class="kpi-returns-row">
@@ -500,56 +607,48 @@ function renderHero(r) {
       </div>`;
   }).join('');
 
-  const pulse = (r.macro_pulse || []).map((p) => {
-    const cls = p.tone === 'up' ? 'positive' : p.tone === 'down' ? 'negative' : '';
-    return `
-      <span class="macro-chip">
-        <span class="mc-lb">${esc(p.label)}</span>
-        <span class="mc-val">${esc(p.value)}</span>
-        <span class="mc-dt ${cls}">${esc(p.delta)}</span>
-      </span>`;
+  const { status, split, amplitude, events } = timelineFor(r);
+  const statusText = { warning: 'NEXUS WARNING', stable: 'TIMELINE STABLE', monitored: 'BRANCH MONITORED' };
+  const chapters = [...document.querySelectorAll('#sectionNav .jump-btn[data-jump]')];
+  const nodes = chapters.map((button) => {
+    const id = button.dataset.jump;
+    const nexus = id === 'sec-upcoming' && events.length;
+    const title = button.textContent.trim().replace(/^(\d{2})\s*/, '$1 ') + (nexus ? ` · ${events.map(e => e.event).join('、')}` : '');
+    return `<button type="button" class="line-node${nexus ? ' nexus' : ''}" data-jump="${esc(id)}" aria-label="${esc(title)}" data-label="${esc(title)}"></button>`;
   }).join('');
-
-  // Dynamic TVA Timeline Beacon (based strictly on official indices + VIX, independent of NQ100 breadth reference)
-  const vixObj = (r.indices || []).find((x) => x.inverted || String(x.symbol).includes('VIX'));
-  const vixVal = vixObj ? parseFloat(String(vixObj.close).replace(/,/g, '')) : NaN;
-  const eqPcts = (r.indices || []).filter((x) => !x.inverted).map((x) => Number(x.pct)).filter(Number.isFinite);
-  const minEqPct = eqPcts.length ? Math.min(...eqPcts) : 0;
-  const timelineBadge = (vixVal >= 22 || minEqPct <= -1.5)
-    ? { cls: 'is-warning', text: 'NEXUS WARNING' }
-    : (Number.isFinite(vixVal) && vixVal < 15 && minEqPct >= 0)
-      ? { cls: 'is-stable', text: 'TIMELINE STABLE' }
-      : { cls: 'is-monitored', text: 'BRANCH MONITORED' };
-
+  const wave = 22 - amplitude;
   return `
-    <div class="page-heading">
-      <div>
-        <p class="eyebrow">
-          <span class="file-tab">LEAD / № ${esc(r.issue_no || '—')}</span>
-          <span>${esc(r.kicker || '時間線審判 · THE SACRED TIMELINE')}</span>
-        </p>
-        <h1>${esc(r.headline || '每日美股走勢分析')} <span>· ${esc(r.report_date_hk || r.report_date)}</span></h1>
+    <div class="dispatch-hero is-${status}">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">
+            <span class="file-tab">№ ${esc(r.issue_no || '—')}</span>
+            <span>${esc(r.kicker || '時間線審判 · THE SACRED TIMELINE')}</span>
+          </p>
+          <h1>${esc(r.headline || '每日美股走勢分析')} <span>· ${esc(r.report_date_hk || r.report_date)}</span></h1>
+        </div>
+        <div class="snapshot-meta">
+          <span class="meta-kicker">EDITION TELEMETRY</span>
+          <span>${esc(r.report_date_hk || r.report_date)}</span>
+          <span class="timeline-status-chip is-${status}"><i></i>${statusText[status]}</span>
+        </div>
       </div>
-      <div class="snapshot-meta">
-        <span class="meta-kicker">EDITION TELEMETRY</span>
-        <span>${esc(r.report_date_hk || r.report_date)}</span>
-        <span class="timeline-status-chip ${timelineBadge.cls}"><i></i>${timelineBadge.text}</span>
+      <div class="timeline-rule">
+        <div class="timeline-track">
+          <svg viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">
+            <path class="timeline-grid" d="M0 8h1200M0 22h1200M0 36h1200"/>
+            <path class="timeline-main" d="M0 22H745C805 22 810 ${wave} 872 ${wave}S952 22 1056 22H1200"/>
+            ${split ? `<path class="timeline-branch" d="M0 22H220C280 22 300 ${wave} 350 ${wave}H475C560 ${wave} 580 ${44 - wave} 680 ${44 - wave}H790C880 ${44 - wave} 915 22 1010 22H1200"/>` : ''}
+          </svg>
+          <nav class="pc-only timeline-nodes" aria-label="時間線章節">${nodes}</nav>
+        </div>
+        <span>MOBIUS DAILY DISPATCH</span>
       </div>
-    </div>
-
-    <div class="timeline-rule" aria-hidden="true">
-      <svg viewBox="0 0 1200 38" preserveAspectRatio="none">
-        <path class="timeline-grid" d="M0 8h1200M0 19h1200M0 30h1200M150 0v38M450 0v38M750 0v38M1050 0v38"/>
-        <path class="timeline-branch" d="M0 24h250c50 0 50-14 100-14h185c50 0 50 20 100 20h215c45 0 45-12 90-12h260"/>
-        <path class="timeline-main" d="M0 24h620c55 0 55-17 110-17h180c50 0 50 17 100 17h190"/>
-        <circle cx="250" cy="24" r="2.8"/><circle cx="730" cy="7" r="2.8"/><circle cx="1010" cy="24" r="2.8"/>
-      </svg>
-      <span>MOBIUS DAILY DISPATCH / SACRED TIMELINE</span>
     </div>
 
     <div class="daily-hero-verdict">
       <div class="verdict-meta">
-        <span>☕ MOBIUS 一句總結 · EXECUTIVE VERDICT</span>
+        <span>${icon('cup')} MOBIUS 一句總結</span>
         <span>30-SEC BRIEF</span>
       </div>
       <p class="verdict-text">${esc(r.summary_one_liner)}</p>
@@ -610,7 +709,7 @@ function renderSectionOverview(r) {
         <article class="panel daily-panel">
           <p class="panel-code">EDITORIAL / MOBIUS OBSERVATIONS</p>
           <div class="panel-heading">
-            <h3>💬 大市情緒與核心拆解</h3>
+            <h3>${icon('note')} 大市情緒與核心拆解</h3>
             <span class="source-tag">點擊標題展開理據</span>
           </div>
           <div class="lead-copy-box">${esc(r.market_sentiment)}</div>
@@ -620,7 +719,7 @@ function renderSectionOverview(r) {
         <aside class="panel daily-panel breadth-panel-box">
           <p class="panel-code">TELEMETRY / BREADTH MONITOR</p>
           <div class="panel-heading">
-            <h3>🌐 市場寬度與動能</h3>
+            <h3>${icon('pulse')} 市場寬度與動能</h3>
             <span class="source-tag">${esc(b.index_name || 'NQ100')} · ${esc(b.source || 'StreetStats')}</span>
           </div>
           ${b.stale ? `<div class="stale-alert">⚠ ${esc(b.stale_note || '數據過期')}</div>` : ''}
@@ -678,7 +777,7 @@ function renderSectionMag9(r) {
         <article class="panel daily-panel">
           <p class="panel-code">MOBIUS NOTES / MAG9 COHORT</p>
           <div class="panel-heading">
-            <h3>💬 MAG9 整體觀察（${(m.commentary || []).length} 點）</h3>
+            <h3>${icon('note')} MAG9 整體觀察（${(m.commentary || []).length} 點）</h3>
             <span class="source-tag">按需展開</span>
           </div>
           <div class="acc-stack">${commItems}</div>
@@ -760,10 +859,38 @@ function updateMag9UI() {
     });
   });
 
+  // Keep the note next to the tapped quote on small screens. The desktop
+  // spotlight remains available when the window crosses the breakpoint.
   wrap.querySelectorAll('[data-mag-row]').forEach((tr) => {
+    const ticker = tr.dataset.magRow;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mobile-only mag-details';
+    button.setAttribute('aria-label', `${ticker} 單股點評`);
+    button.setAttribute('aria-expanded', 'false');
+    tr.cells[0].append(button);
     tr.addEventListener('click', () => {
-      state.magSelected = tr.getAttribute('data-mag-row');
+      if (!desktop.matches && tr.nextElementSibling?.classList.contains('mag-comment')) {
+        tr.nextElementSibling.remove();
+        button.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      state.magSelected = ticker;
       updateMag9UI();
+      if (desktop.matches) return;
+      const row = wrap.querySelector('tr.selected');
+      const detail = document.createElement('tr');
+      detail.className = 'mobile-only mag-comment';
+      const note = detail.insertCell();
+      note.colSpan = 4;
+      note.textContent = list.find(s => s.ticker === ticker)?.note || '暫無單股點評。';
+      row.after(detail);
+      const control = row.querySelector('.mag-details');
+      control.setAttribute('aria-expanded', 'true');
+      control.focus({ preventScroll: true });
+      if (detail.getBoundingClientRect().bottom > innerHeight || row.getBoundingClientRect().top < 60) {
+        row.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
+      }
     });
   });
 }
@@ -793,7 +920,7 @@ function renderSectionHeat(r) {
 
       <article class="panel daily-panel no-panel-glow">
         <div class="panel-heading">
-          <h3>🔥 熱度主題標籤</h3>
+          <h3>${icon('radar')} 熱度主題標籤</h3>
           <span class="source-tag">再點取消篩選</span>
         </div>
         <div class="theme-bar">${themes}</div>
@@ -809,7 +936,7 @@ function renderSectionHeat(r) {
           </div>
           <div class="ctrl-group" style="align-items:center;">
             <button type="button" class="f-btn active" id="heatSortBtn">排序：熱度 ↓</button>
-            <input type="search" id="heatSearch" class="daily-search" placeholder="搜尋代號或名稱…">
+            <input type="search" id="heatSearch" class="daily-search" aria-label="搜尋代號或名稱" placeholder="搜尋代號或名稱…">
           </div>
         </div>
         <div class="heat-grid" id="heatGrid"></div>
@@ -1114,7 +1241,7 @@ function renderSectionRRG(r) {
         </div>
         <article class="panel daily-panel" style="text-align:center;padding:42px 20px;">
           <p class="panel-code">AWAITING ROTATION TELEMETRY</p>
-          <h3 style="color:var(--accent);margin-bottom:8px;">🔄 等待 Job C（05:55 HKT）自動合併 RRG 數據</h3>
+          <h3 style="color:var(--accent);margin-bottom:8px;">${icon('clock')} 等待 Job C（05:55 HKT）自動合併 RRG 數據</h3>
           <p class="muted" style="font-size:13px;">運算完成後會自動更新至同一網址，無需更換連結。</p>
         </article>
       </section>`;
@@ -1135,8 +1262,13 @@ function renderSectionRRG(r) {
       </div>
 
       <!-- FULL-WIDTH LUMINOUS METEOR RRG CANVAS -->
-      <article class="panel rrg-full-chart-panel">
+      <article class="panel rrg-full-chart-panel" id="observatory" aria-label="RRG 觀測室">
         <div class="rrg-toolbar">
+          <div class="mobile-only rrg-filters">
+            <select id="rrgGroup" aria-label="按分組篩選"></select>
+            <select id="rrgQuadrant" aria-label="按象限篩選"></select>
+            <select id="rrgPicker" aria-label="鎖定股票"></select>
+          </div>
           <div class="ctrl-group" id="rrgGroupFilters">
             <button type="button" class="f-btn active" data-rrg-grp="all">全部 (${rrg.n_valid})</button>
             <button type="button" class="f-btn" data-rrg-grp="strong">有力 (${(grps.strong || []).length})</button>
@@ -1155,18 +1287,21 @@ function renderSectionRRG(r) {
               <button type="button" class="rrg-zoom-btn rrg-zoom-readout" id="rrgZoomReset" title="點擊還原 100% 視角">100%</button>
               <button type="button" class="rrg-zoom-btn" id="rrgZoomIn" title="放大">+</button>
             </div>
-            <button type="button" class="f-btn" id="rrgZoomBtn" title="一鍵放大核心叢集區域">🔍 聚焦中心</button>
-            <button type="button" class="f-btn" id="rrgClearSel">重設選取</button>
+            <button type="button" class="f-btn" id="rrgZoomBtn" title="一鍵放大核心叢集區域">${icon('focus')} 聚焦中心</button>
+            <button type="button" class="f-btn" id="rrgClearSel">重設<span class="pc-only">選取</span></button>
+            <button type="button" class="f-btn pc-only" id="rrgScreen" aria-pressed="false">${icon('screen')} 全螢幕</button>
           </div>
         </div>
 
         <div class="rrg-canvas-frame" id="rrgCanvasWrap">
-          <canvas id="rrgCanvas" class="rrg-canvas" aria-label="RRG 流星相對強弱輪動雷達"></canvas>
+          <canvas id="rrgCanvas" class="rrg-canvas" aria-label="RRG 流星相對強弱輪動雷達" aria-describedby="rrgReadout"></canvas>
           <div id="rrgHoverTip" class="rrg-hover-tip" aria-hidden="true"></div>
         </div>
+        <p id="rrgReadout" class="mobile-only"></p>
 
         <div class="rrg-playback-bar">
           <button type="button" class="button" id="rrgPlayBtn" style="min-height:32px;padding:4px 13px;">${state.rrgPlaying ? '⏸ 暫停循環' : '▶ 播放輪動'}</button>
+          <button type="button" class="f-btn pc-only" id="rrgReverse" aria-pressed="false" title="切換時間方向">↶ 倒播</button>
           <div class="rrg-speed-group" role="group" aria-label="播放速度">
             <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 1 ? 'active' : ''}" data-rrg-speed="1">1×</button>
             <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 1.5 ? 'active' : ''}" data-rrg-speed="1.5">1.5×</button>
@@ -1174,11 +1309,12 @@ function renderSectionRRG(r) {
           </div>
           <input type="range" id="rrgSlider" class="rrg-slider" min="0" max="${maxSlider}" value="${Math.round(state.rrgPhase * 100)}" aria-label="6 日輪動平滑時間軸">
           <span class="rrg-date-readout" id="rrgDateLabel">${esc(rrg.dates[Math.min(rrg.dates.length - 1, Math.round(state.rrgPhase))] || rrg.as_of)}</span>
+          <button type="button" class="f-btn pc-only" id="rrgMagic" aria-pressed="${rrgEngine.illuminated}" aria-label="星盤光效" title="開關星盤、星雲同軌跡光絲">${icon('orbit')} 星盤光效</button>
         </div>
 
         ${rrg.mobius_note ? `
           <div class="theme-callout" style="margin:14px 0 0;">
-            <strong style="color:var(--accent);">🧭 Mobius 跨組點評：</strong>${esc(rrg.mobius_note)}
+            <strong style="color:var(--accent);">${icon('orbit')} Mobius 跨組點評：</strong>${esc(rrg.mobius_note)}
           </div>` : ''}
       </article>
 
@@ -1187,8 +1323,8 @@ function renderSectionRRG(r) {
         <article class="panel daily-panel">
           <p class="panel-code">SELECTED VARIANT / LIVE TELEMETRY</p>
           <div class="panel-heading">
-            <h3>🎯 單股遙測讀數</h3>
-            <span class="source-tag">點擊流星或右方卡片鎖定</span>
+            <h3>${icon('focus')} 單股遙測讀數</h3>
+            <span class="source-tag">點選流星或股票卡片鎖定</span>
           </div>
           <div id="rrgTelemetryWrap"></div>
           <div id="rrgDownwardWrap"></div>
@@ -1201,7 +1337,7 @@ function renderSectionRRG(r) {
         <article class="panel daily-panel no-panel-glow">
           <p class="panel-code">ONE-GLANCE CONTROL DECK / CLICK TO SPOTLIGHT</p>
           <div class="panel-heading">
-            <h3>🧭 一圖流三組控制台</h3>
+            <h3>${icon('orbit')} 一圖流三組控制台</h3>
             <span class="source-tag">${esc(rrg.headline)}</span>
           </div>
           <div id="rrgOneGlanceWrap"></div>
@@ -1210,27 +1346,127 @@ function renderSectionRRG(r) {
     </section>`;
 }
 
+async function toggleObservatory() {
+  const panel = document.getElementById('observatory');
+  if (document.fullscreenElement === panel) return document.exitFullscreen();
+  if (!panel.classList.contains('expanded') && document.fullscreenEnabled) {
+    try { await panel.requestFullscreen(); return; } catch { /* Embedded preview: use the viewport. */ }
+  }
+  panel.classList.toggle('expanded');
+  syncObservatory();
+}
+
+function syncObservatory() {
+  const panel = document.getElementById('observatory');
+  if (!panel) return;
+  const open = document.fullscreenElement === panel || panel.classList.contains('expanded');
+  const toggle = document.getElementById('rrgScreen');
+  toggle.setAttribute('aria-pressed', String(open));
+  toggle.innerHTML = `${icon('screen')} ${open ? '退出全螢幕' : '全螢幕'}`;
+  rrgEngine.labelPos.clear();
+  resizeRrgCanvas();
+  drawRrgFrame();
+}
+
+// Build the native menus from the same labels and counts as the desktop buttons.
+function initRrgMenus(rrg) {
+  for (const [id, attr] of [['rrgGroup', 'data-rrg-grp'], ['rrgQuadrant', 'data-rrg-quad']]) {
+    const select = document.getElementById(id);
+    const buttons = [...document.querySelectorAll(`[${attr}]`)];
+    for (const btn of buttons) select.add(new Option(btn.textContent, btn.getAttribute(attr)));
+    select.addEventListener('change', () => buttons[select.selectedIndex].click());
+  }
+  const picker = document.getElementById('rrgPicker');
+  picker.addEventListener('change', () => {
+    state.rrgSelected = picker.value || null;
+    if (state.rrgSelected) stopRrgLoop();
+    renderRrgDeck(rrg);
+    drawRrgFrame();
+  });
+}
+
+function syncRrgMenus(rrg) {
+  const group = document.getElementById('rrgGroup');
+  if (!group) return;
+  group.value = state.rrgFilterGroup;
+  document.getElementById('rrgQuadrant').value = state.rrgFilterQuad;
+  const picker = document.getElementById('rrgPicker');
+  const stocks = getVisibleRrgStocks(rrg).sort((a,b) => a.ticker.localeCompare(b.ticker));
+  picker.replaceChildren(new Option(stocks.length ? '揀股票' : '無符合', ''),
+    ...stocks.map(s => new Option(s.ticker, s.ticker)));
+  picker.disabled = !stocks.length;
+  picker.value = state.rrgSelected || '';
+}
+
 function initRrgCanvas() {
+  rrgEngine.observer?.disconnect();
+  rrgEngine.onScreen = false;
+  rrgEngine.ctx = null;
   const rrg = state.report?.rrg;
   if (!rrg || rrg.status !== 'ready') return;
   const canvas = document.getElementById('rrgCanvas');
   if (!canvas) return;
   rrgEngine.canvas = canvas;
   rrgEngine.ctx = canvas.getContext('2d');
+  const frame = document.getElementById('rrgCanvasWrap');
+  const magic = document.getElementById('rrgMagic');
+  frame.classList.toggle('illuminated', rrgEngine.illuminated);
+  magic.addEventListener('click', () => {
+    rrgEngine.illuminated = !rrgEngine.illuminated;
+    frame.classList.toggle('illuminated', rrgEngine.illuminated);
+    magic.setAttribute('aria-pressed', String(rrgEngine.illuminated));
+    drawRrgFrame();
+  });
+  initRrgMenus(rrg);
   resizeRrgCanvas();
   bindCanvasPointerEvents(canvas, rrg);
   renderRrgDeck(rrg);
   drawRrgFrame();
-  if (state.rrgPlaying) startRrgLoop();
+  document.getElementById('rrgScreen').addEventListener('click', toggleObservatory);
+  document.getElementById('rrgReverse').addEventListener('click', (event) => {
+    const button = event.currentTarget;
+    state.rrgDirection *= -1;
+    state.rrgHoldTimer = 0;
+    const reverse = state.rrgDirection < 0;
+    button.setAttribute('aria-pressed', String(reverse));
+    button.classList.toggle('active', reverse);
+    button.textContent = reverse ? '↷ 順播' : '↶ 倒播';
+    if (reverse && state.rrgPhase <= 0) state.rrgPhase = rrg.dates.length - 1;
+    if (!reverse && state.rrgPhase >= rrg.dates.length - 1) state.rrgPhase = 0;
+    startRrgLoop();
+  });
+  if ('IntersectionObserver' in window) {
+    rrgEngine.observer = new IntersectionObserver(([entry]) => {
+      if (entry.target !== rrgEngine.canvas) return;
+      rrgEngine.onScreen = entry.isIntersecting;
+      if (!entry.isIntersecting) stopRrgLoop(false);
+      else if (state.rrgPlaying) startRrgLoop();
+    });
+    rrgEngine.observer.observe(canvas);
+  } else {
+    rrgEngine.onScreen = true;
+    if (state.rrgPlaying) startRrgLoop();
+  }
 }
 
 function resizeRrgCanvas() {
   const canvas = rrgEngine.canvas;
   const wrap = document.getElementById('rrgCanvasWrap');
   if (!canvas || !wrap) return;
-  const cssW = Math.max(300, Math.round(wrap.clientWidth));
+  const cssW = Math.max(1, Math.round(wrap.clientWidth));
   const isMobile = cssW < 640;
-  const cssH = isMobile ? Math.round(cssW * 0.96) : Math.max(540, Math.min(680, Math.round(cssW * 0.52)));
+  const expanded = wrap.closest('#observatory:is(:fullscreen, .expanded)');
+  let cssH = expanded ? wrap.clientHeight
+    : isMobile ? Math.round(Math.min(500, Math.max(335, cssW * 1.13)))
+    : Math.max(400, Math.min(680, Math.round(cssW * 0.52), window.innerHeight - (innerWidth < 1311 ? 343 : 305)));
+  if (desktop.matches && !expanded && document.documentElement.dataset.theme === 'dark') {
+    // Keep the scrubber visible after a chapter jump, including when the toolbar wraps.
+    const section = wrap.closest('.report-section');
+    const above = wrap.getBoundingClientRect().top - section.getBoundingClientRect().top;
+    const bar = document.getElementById('dailyJumpbar').offsetHeight;
+    const controls = section.querySelector('.rrg-playback-bar').offsetHeight;
+    cssH = Math.max(350, Math.min(cssH, Math.floor(innerHeight - above - bar - controls - 44)));
+  }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   rrgEngine.w = cssW;
   rrgEngine.h = cssH;
@@ -1319,6 +1555,8 @@ function drawRrgFrame() {
   const W = rrgEngine.w, H = rrgEngine.h;
   const isLight = document.documentElement.dataset.theme === 'light';
   const isMob = W < 560;
+  const illuminated = !isLight && rrgEngine.illuminated;
+  const phase = reduced.matches ? 0 : state.rrgPhase / Math.max(1, rrg.dates.length - 1);
   const padL = isMob ? 40 : 58;
   const padR = isMob ? 16 : 28;
   const padT = isMob ? 24 : 30;
@@ -1339,7 +1577,10 @@ function drawRrgFrame() {
 
   // 1. Deep Astronomical / Archival Background
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = isLight ? '#fbf8f0' : '#040d09';
+  // The fixed sky is painted by CSS under the transparent chart, never resampled per frame.
+  // Fade the corner colours to neutral as panning moves the benchmark offscreen.
+  const drift = Math.max(Math.abs(cx - padL - plotW / 2) / plotW, Math.abs(cy - padT - plotH / 2) / plotH);
+  ctx.fillStyle = isLight ? '#fbf8f0' : illuminated ? `rgba(1,11,12,${Math.min(1, .25 + drift * 1.5)})` : '#040d09';
   ctx.fillRect(0, 0, W, H);
 
   // 2 & 3. Quadrant Atmospheric Tints + Watermarks (clipped to plot frame when zoomed/panned)
@@ -1375,8 +1616,30 @@ function drawRrgFrame() {
   }
 
   // 3b. TVA Holo-Radar Layer (Subtle Cosmic Starfield + Nexus Core Pulse Ripples + Faint Sweep)
-  if (!isLight) {
-    const holoT = performance.now() * 0.001;
+  if (illuminated) {
+    drawAstrolabe(ctx, cx, cy, plotW, plotH, phase, rrgEngine.stars, padL, padT);
+  } else if (!isLight) {
+    const holoT = reduced.matches ? 0 : performance.now() * 0.001;
+    const radius = Math.min(plotW, plotH) * .435;
+    const mist = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8);
+    mist.addColorStop(0, '#29895e30');
+    mist.addColorStop(.6, '#18797013');
+    mist.addColorStop(1, '#10354a00');
+    ctx.fillStyle = mist;
+    ctx.fillRect(padL, padT, plotW, plotH);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(holoT * .036);
+    ctx.beginPath();
+    for (let i = 0; i < 120; i++) {
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(radius + (i % 10 === 0 ? 12 : 4), 0);
+      ctx.rotate(Math.PI / 60);
+    }
+    ctx.strokeStyle = '#e8cc8840';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
     // Micro starfield specks
     for (const st of rrgEngine.stars) {
       const sxStar = padL + st.u * plotW;
@@ -1432,7 +1695,7 @@ function drawRrgFrame() {
 
   // 4. Fine Coordinate Gridlines & Tick Labels (Adaptive Step for Deep Zoom)
   const gridCol = isLight ? 'rgba(140,106,34,0.13)' : 'rgba(205,180,119,0.09)';
-  const tickCol = isLight ? '#5c6e62' : '#7f9385';
+  const tickCol = isLight ? '#5c6e62' : illuminated ? '#d1dac9' : '#7f9385';
   const pickStep = (span) => (span > 16 ? 5 : span > 7 ? 2 : span > 3 ? 1 : 0.5);
   const stepX = pickStep(b.spanX);
   const stepY = pickStep(b.spanY);
@@ -1489,24 +1752,31 @@ function drawRrgFrame() {
   ctx.strokeRect(padL, padT, plotW, plotH);
 
   // 6. Corner Quadrant Headers
+  ctx.save();
+  if (illuminated) {
+    ctx.shadowColor = '#00090b';
+    ctx.shadowBlur = 4;
+  }
   const qFont = `700 ${isMob ? 11 : 13}px "Noto Sans TC", sans-serif`;
   ctx.font = qFont;
   const qPad = isMob ? 8 : 12;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'right';
   ctx.fillStyle = isLight ? '#187943' : '#8ddd9b';
-  ctx.fillText(isMob ? '領先' : 'LEADING 領先', W - padR - qPad, padT + 10);
+  const fitsCorner = q => !illuminated || (q.minW > (isMob ? 46 : 138) && q.minH > 34);
+  if (fitsCorner(qCenters[0])) ctx.fillText(isMob ? '領先' : 'LEADING 領先', W - padR - qPad, padT + 10);
   ctx.textAlign = 'left';
   ctx.fillStyle = isLight ? '#0e7490' : '#6be0e8';
-  ctx.fillText(isMob ? '改善' : 'IMPROVING 改善', padL + qPad, padT + 10);
+  if (fitsCorner(qCenters[1])) ctx.fillText(isMob ? '改善' : 'IMPROVING 改善', padL + qPad, padT + 10);
 
   ctx.textBaseline = 'bottom';
   ctx.textAlign = 'left';
   ctx.fillStyle = isLight ? '#7c3aed' : '#c79dff';
-  ctx.fillText(isMob ? '落後' : 'LAGGING 落後', padL + qPad, H - padB - 10);
+  if (fitsCorner(qCenters[2])) ctx.fillText(isMob ? '落後' : 'LAGGING 落後', padL + qPad, H - padB - 10);
   ctx.textAlign = 'right';
   ctx.fillStyle = isLight ? '#b45309' : '#f2be63';
-  ctx.fillText(isMob ? '轉弱' : 'WEAKENING 轉弱', W - padR - qPad, H - padB - 10);
+  if (fitsCorner(qCenters[3])) ctx.fillText(isMob ? '轉弱' : 'WEAKENING 轉弱', W - padR - qPad, H - padB - 10);
+  ctx.restore();
 
   // Axis Titles
   ctx.fillStyle = tickCol;
@@ -1552,7 +1822,7 @@ function drawRrgFrame() {
     const curY = pA.y + (pB.y - pA.y) * frac;
     const hx = sx(curX), hy = sy(curY);
     const inView = hx >= padL - 6 && hx <= W - padR + 6 && hy >= padT - 6 && hy <= H - padB + 6;
-    if (!inView && st.ticker !== state.rrgSelected) continue;
+    if (!inView) continue;
 
     // Slice smooth tail points from startIdx -> headIdx + interpolated head
     const startIdx = Math.max(0, Math.floor((tNow - tailDays) * S));
@@ -1591,7 +1861,9 @@ function drawRrgFrame() {
     const orbR = isSel ? baseR + 2.5 : isHov ? baseR + 1.6 : baseR;
 
     // 8a. Luminous Tapered Comet Tail (quadratic width & opacity ramp)
-    if (tailPts.length >= 2) {
+    if (illuminated && tailPts.length >= 2) {
+      drawLightTrail(ctx, tailPts, orbR, color, alphaMul, isSel || isHov, phase);
+    } else if (tailPts.length >= 2) {
       const m = tailPts.length;
       const stepStride = m > 80 ? 2 : 1;
 
@@ -1676,6 +1948,17 @@ function drawRrgFrame() {
     ctx.arc(hx, hy, orbR, 0, Math.PI * 2);
     ctx.fill();
 
+    if (isSel || isHov) {
+      ctx.strokeStyle = brass;
+      ctx.lineWidth = 1.5;
+      const angle = illuminated ? phase * Math.PI : reduced.matches ? 0 : performance.now() * .0007;
+      for (let i = 0; i < 4; i++) {
+        const a = angle + i * Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(hx, hy, orbR + 6, a, a + 1.1);
+        ctx.stroke();
+      }
+    }
     // Crisp hot core
     ctx.fillStyle = isLight ? 'rgba(255,255,255,0.82)' : 'rgba(255,253,242,0.92)';
     ctx.beginPath();
@@ -1684,64 +1967,22 @@ function drawRrgFrame() {
     ctx.restore();
   }
 
-  // 9. Smooth Velocity-Damped De-Collided Labels
-  const labelNodes = activeItems.map((it, idx) => {
+  // 9. Keep dynamic ticker labels off the actual observations.
+  const labelNodes = activeItems.map(it => {
     const isSel = state.rrgSelected === it.st.ticker;
     const isHov = state.rrgHovered === it.st.ticker;
-    const fontSize = isSel ? (isMob ? 11.5 : 13) : (isMob ? 9.5 : 11.2);
-    const w = it.st.ticker.length * (fontSize * 0.65) + 10;
-    const h = fontSize + 5;
-    const prev = rrgEngine.labelPos.get(it.st.ticker);
-    const ang = ((idx * 137.5) % 360) * Math.PI / 180;
-    const targetX = it.hx + Math.cos(ang) * (it.baseR + 14);
-    const targetY = it.hy + Math.sin(ang) * (it.baseR + 11);
+    const fontSize = isMob ? (isSel ? 14 : 11) : isSel ? 14 : 12;
     return {
-      item: it,
-      ticker: it.st.ticker,
-      ax: it.hx, ay: it.hy,
-      x: prev ? prev.x + (targetX - prev.x) * 0.25 : targetX,
-      y: prev ? prev.y + (targetY - prev.y) * 0.25 : targetY,
-      w, h, fontSize, isSel, isHov
+      item: it, ticker: it.st.ticker, ax: it.hx, ay: it.hy,
+      w: it.st.ticker.length * fontSize * .64 + 10,
+      h: fontSize + 6, fontSize, isSel, isHov
     };
   });
-
-  // Fast 14-iteration box repulsion so labels never pile on top of each other
-  for (let iter = 0; iter < 14; iter++) {
-    for (let i = 0; i < labelNodes.length; i++) {
-      const a = labelNodes[i];
-      a.x += (a.ax - a.x) * 0.05;
-      a.y += (a.ay - a.y) * 0.05;
-      const dxa = a.x - a.ax, dya = a.y - a.ay;
-      const da = Math.hypot(dxa, dya) || 0.1;
-      const minRad = a.item.baseR + 13;
-      if (da < minRad) {
-        a.x += (dxa / da) * (minRad - da) * 0.55;
-        a.y += (dya / da) * (minRad - da) * 0.55;
-      }
-      for (let j = i + 1; j < labelNodes.length; j++) {
-        const bNode = labelNodes[j];
-        const ox = (a.w + bNode.w) * 0.54 - Math.abs(a.x - bNode.x);
-        const oy = (a.h + bNode.h) * 0.58 - Math.abs(a.y - bNode.y);
-        if (ox > 0 && oy > 0) {
-          if (ox < oy) {
-            const push = ox * 0.45;
-            const dir = a.x < bNode.x ? -1 : 1;
-            a.x += dir * push; bNode.x -= dir * push;
-          } else {
-            const push = oy * 0.45;
-            const dir = a.y < bNode.y ? -1 : 1;
-            a.y += dir * push; bNode.y -= dir * push;
-          }
-        }
-      }
-      a.x = Math.max(padL + a.w / 2 + 5, Math.min(W - padR - a.w / 2 - 5, a.x));
-      a.y = Math.max(padT + 30, Math.min(H - padB - 24, a.y));
-    }
-  }
-
+  const labels = arrangeLabels(labelNodes, {
+    left: padL + 4, right: W - padR - 4, top: padT + 39, bottom: H - padB - 27
+  }, rrgEngine.labelPos);
   rrgEngine.hitTargets = [];
-  for (const n of labelNodes) {
-    rrgEngine.labelPos.set(n.ticker, { x: n.x, y: n.y });
+  for (const n of labels.reverse()) {
     const isDim = Boolean(state.rrgSelected) && !n.isSel;
     const op = isDim ? 0.18 : (n.isSel || n.isHov ? 1 : 0.94);
 
@@ -1773,7 +2014,7 @@ function drawRrgFrame() {
       ctx.fillStyle = isLight ? '#15261d' : '#f6ecd2';
       ctx.fillText(n.ticker, n.x, n.y + 0.5);
     } else {
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = illuminated ? 4.5 : 3.2;
       ctx.strokeStyle = isLight ? 'rgba(251,248,240,0.9)' : 'rgba(4,13,9,0.88)';
       ctx.strokeText(n.ticker, n.x, n.y + 0.5);
       ctx.fillStyle = n.item.color;
@@ -1782,7 +2023,7 @@ function drawRrgFrame() {
     ctx.restore();
 
     // Start & End date callouts for spotlighted comet
-    if (n.isSel) {
+    if (n.isSel && tNow >= .5) {
       const sPts = n.item.st;
       const sx0 = sx(sPts.x6[0]), sy0 = sy(sPts.y6[0]);
       const dStart = (rrg.dates[0] || '').slice(5);
@@ -1840,15 +2081,20 @@ function drawRrgFrame() {
   ctx.restore();
 
   // Desktop zoom / pan hint & zoom clipped indicator
-  if (!isMob) {
+  if (!isMob && desktop.matches) {
     ctx.save();
     ctx.font = `500 10.5px "IBM Plex Mono", "Noto Sans TC", sans-serif`;
-    ctx.fillStyle = isLight ? 'rgba(82,100,88,0.72)' : 'rgba(165,177,161,0.58)';
+    ctx.fillStyle = isLight ? 'rgba(82,100,88,0.72)' : illuminated ? '#d6d9d8' : 'rgba(165,177,161,0.58)';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
     const zoomNote = Math.abs((state.rrgZoom || 1) - 1) > 0.02 || Math.abs(state.rrgPanX) > 0.05 || Math.abs(state.rrgPanY) > 0.05
       ? `縮放 ${Math.round((state.rrgZoom || 1) * 100)}% · 滾輪縮放 · 拖曳平移 · 雙擊還原`
       : '滾輪縮放 · 拖曳平移 · 雙擊還原';
+    if (illuminated) {
+      ctx.strokeStyle = '#010b0ed9';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(zoomNote, padL + 12, H - padB - 28);
+    }
     ctx.fillText(zoomNote, padL + 12, H - padB - 28);
     ctx.restore();
   }
@@ -1863,11 +2109,23 @@ function drawRrgFrame() {
     ctx.restore();
   }
 
+  if (!desktop.matches) {
+    const readout = document.getElementById('rrgReadout');
+    const selected = activeItems.find(it => it.st.ticker === state.rrgSelected);
+    const open = document.getElementById('rrgScreen').getAttribute('aria-pressed') === 'true';
+    const info = !visible.length ? '呢個組合暫時冇股票，請更改篩選或重設'
+      : selected ? `${selected.st.ticker}   ·   強度 ${selected.curX.toFixed(1)}   ·   動能 ${selected.curY.toFixed(1)}`
+      : state.rrgSelected ? `${state.rrgSelected} 已超出畫面，點百分比還原視角`
+      : open ? '單指拖動畫面  ·  雙指縮放  ·  點選流星鎖定'
+      : '點選流星鎖定  ·  開啟全螢幕後可拖動及雙指縮放';
+    if (readout.textContent !== info) readout.textContent = info;
+  }
+
   // Sync slider & date label cleanly
   const slider = document.getElementById('rrgSlider');
   const lbl = document.getElementById('rrgDateLabel');
-  if (slider && document.activeElement !== slider) slider.value = String(Math.round(tNow * 100));
-  if (lbl) lbl.textContent = curDate;
+  if (slider && (state.rrgPlaying || document.activeElement !== slider)) slider.value = String(Math.round(tNow * 100));
+  if (lbl && lbl.textContent !== curDate) lbl.textContent = curDate;
 }
 
 function tickRrgLoop(ts) {
@@ -1886,14 +2144,16 @@ function tickRrgLoop(ts) {
 
   const maxPhase = Math.max(1, rrg.dates.length - 1);
   // 1x speed: ~0.55 trading days / sec (~9s per week) + 2.4s calm hold at final day
-  if (state.rrgPhase >= maxPhase) {
+  const reverse = state.rrgDirection === -1;
+  if (reverse ? state.rrgPhase <= 0 : state.rrgPhase >= maxPhase) {
     state.rrgHoldTimer += dt;
     if (state.rrgHoldTimer >= 2.4) {
       state.rrgHoldTimer = 0;
-      state.rrgPhase = 0.0;
+      state.rrgPhase = reverse ? maxPhase : 0;
     }
   } else {
-    state.rrgPhase = Math.min(maxPhase, state.rrgPhase + dt * 0.56 * state.rrgSpeed);
+    const next = state.rrgPhase + state.rrgDirection * dt * .56 * state.rrgSpeed;
+    state.rrgPhase = Math.max(0, Math.min(maxPhase, next));
   }
 
   drawRrgFrame();
@@ -1906,6 +2166,7 @@ function startRrgLoop() {
   state.rrgLastTs = 0;
   const btn = document.getElementById('rrgPlayBtn');
   if (btn) btn.textContent = '⏸ 暫停循環';
+  if (document.hidden || !rrgEngine.onScreen) return;
   state.rrgRaf = requestAnimationFrame(tickRrgLoop);
 }
 
@@ -1921,7 +2182,18 @@ function stopRrgLoop(updateState = true) {
   }
 }
 
-function hitTestRrg(canvasX, canvasY) {
+function hitTestRrg(canvasX, canvasY, touch = false) {
+  // Give a direct tap on a label priority over the halo of a nearby stock.
+  if (touch) {
+    let nearest = null, best = 21;
+    for (const t of rrgEngine.hitTargets) {
+      const dx = Math.max(0, t.lx - canvasX, canvasX - t.lx - t.lw);
+      const dy = Math.max(0, t.ly - canvasY, canvasY - t.ly - t.lh);
+      const dist = Math.min(Math.hypot(canvasX - t.x, canvasY - t.y), 2 * Math.hypot(dx, dy));
+      if (dist < best) { best = dist; nearest = t; }
+    }
+    return nearest;
+  }
   // Check top-most targets first
   for (let i = rrgEngine.hitTargets.length - 1; i >= 0; i--) {
     const t = rrgEngine.hitTargets[i];
@@ -1941,8 +2213,55 @@ function bindCanvasPointerEvents(canvas, rrg) {
   let dragStartX = 0, dragStartY = 0;
   let panStartX = 0, panStartY = 0;
 
+  // Inline, leave swipes to the page. In the expanded view the canvas owns
+  // the gesture. Rebase when a finger lifts so the next drag never jumps.
+  const fingers = new Map();
+  let gesture = null;
+  const position = e => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+  const rebase = () => {
+    gesture = fingers.size ? {
+      start: [...fingers.values()], bounds: rrgEngine.bounds, zoom: state.rrgZoom || 1
+    } : null;
+  };
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    if (!fingers.size) suppressClick = false;
+    tip.classList.remove('visible');
+    state.rrgHovered = null;
+    if (!canvas.closest('#observatory:is(:fullscreen,.expanded)') || fingers.size === 2) return;
+    fingers.set(e.pointerId, position(e));
+    if (fingers.size > 1) suppressClick = true;
+    canvas.setPointerCapture(e.pointerId);
+    rebase();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!gesture || !fingers.has(e.pointerId)) return;
+    const p = position(e);
+    const first = gesture.start[0];
+    if (!suppressClick && Math.hypot(p.x - first.x, p.y - first.y) < 6) return;
+    suppressClick = true;
+    fingers.set(e.pointerId, p);
+    const view = touchView(gesture.start, [...fingers.values()], rrgEngine.plotRect, gesture.bounds, gesture.zoom);
+    state.rrgZoom = view.zoom;
+    state.rrgPanX = view.panX;
+    state.rrgPanY = view.panY;
+    rrgEngine.labelPos.clear();
+    syncRrgZoomUI();
+    drawRrgFrame();
+  });
+  const releaseFinger = e => {
+    if (fingers.delete(e.pointerId)) rebase();
+  };
+  canvas.addEventListener('pointerup', releaseFinger);
+  canvas.addEventListener('pointercancel', releaseFinger);
+  canvas.addEventListener('lostpointercapture', releaseFinger);
+
   // PC Mouse Wheel Zoom centered smoothly on cursor position
   canvas.addEventListener('wheel', (e) => {
+    if (!desktop.matches && !canvas.closest('#observatory:is(:fullscreen,.expanded)')) return;
     e.preventDefault();
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
@@ -1966,6 +2285,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
   // Mouse click-and-drag panning
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    suppressClick = false;
     dragging = true;
     moved = false;
     dragStartX = e.clientX;
@@ -1976,6 +2296,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
     if (dragging && rrgEngine.bounds && rrgEngine.plotRect) {
       const dxPx = e.clientX - dragStartX;
       const dyPx = e.clientY - dragStartY;
@@ -2047,9 +2368,11 @@ function bindCanvasPointerEvents(canvas, rrg) {
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    const hit = hitTestRrg(x, y);
+    const touch = !desktop.matches || e.pointerType === 'touch';
+    const hit = hitTestRrg(x, y, touch);
     if (hit) {
       state.rrgSelected = state.rrgSelected === hit.ticker ? null : hit.ticker;
+      if (touch && state.rrgSelected) stopRrgLoop();
     } else if (state.rrgSelected) {
       state.rrgSelected = null;
     }
@@ -2059,6 +2382,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
 }
 
 function renderRrgDeck(rrg) {
+  syncRrgMenus(rrg);
   const teleWrap = document.getElementById('rrgTelemetryWrap');
   const downWrap = document.getElementById('rrgDownwardWrap');
   const ogWrap = document.getElementById('rrgOneGlanceWrap');
@@ -2094,7 +2418,7 @@ function renderRrgDeck(rrg) {
     const qc = rrg.quadrant_counts || {};
     teleWrap.innerHTML = `
       <div class="tele-box" style="border-style:dashed;">
-        <strong style="color:var(--accent);font-size:13.5px;">🌌 全局全景模式（${rrg.n_valid} 隻流星同步輪動中）</strong>
+        <strong style="color:var(--accent);font-size:13.5px;">${icon('orbit')} 全局全景模式（${rrg.n_valid} 隻流星同步輪動中）</strong>
         <div class="tele-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0;">
           <div class="tele-cell"><small>領先</small><strong class="positive">${qc.Leading || 0}</strong></div>
           <div class="tele-cell"><small>轉弱</small><strong>${qc.Weakening || 0}</strong></div>
@@ -2150,12 +2474,11 @@ function renderRrgDeck(rrg) {
       const st = byTicker[t];
       if (st && state.rrgFilterGroup !== 'all' && state.rrgFilterGroup !== st.group) {
         state.rrgFilterGroup = 'all';
-        syncRrgFilterButtons();
       }
       if (st && state.rrgFilterQuad !== 'all' && state.rrgFilterQuad !== st.q1) {
         state.rrgFilterQuad = 'all';
-        syncRrgFilterButtons();
       }
+      syncRrgFilterButtons();
       renderRrgDeck(rrg);
       drawRrgFrame();
     });
@@ -2163,6 +2486,13 @@ function renderRrgDeck(rrg) {
 }
 
 function syncRrgFilterButtons() {
+  const rrg = state.report.rrg;
+  if (state.rrgSelected && !getVisibleRrgStocks(rrg).some(s => s.ticker === state.rrgSelected)) {
+    state.rrgSelected = null;
+    renderRrgDeck(rrg);
+  } else {
+    syncRrgMenus(rrg);
+  }
   document.querySelectorAll('[data-rrg-grp]').forEach((b) => {
     b.classList.toggle('active', b.getAttribute('data-rrg-grp') === state.rrgFilterGroup);
   });
@@ -2282,7 +2612,7 @@ function renderSectionUpcoming(r) {
         <article class="panel daily-panel">
           <p class="panel-code">CALENDAR / ECONOMIC TELEMETRY</p>
           <div class="panel-heading">
-            <h3>🏦 經濟日曆</h3>
+            <h3>${icon('clock')} 經濟日曆</h3>
             <span class="source-tag">HKT / ET 雙時間</span>
           </div>
           <div class="cal-timeline">${calHtml}</div>
@@ -2291,7 +2621,7 @@ function renderSectionUpcoming(r) {
         <article class="panel daily-panel no-panel-glow">
           <p class="panel-code">NEXUS EVENTS / EARNINGS &amp; CATALYSTS</p>
           <div class="panel-heading">
-            <h3>💰 財報與關鍵催化劑</h3>
+            <h3>${icon('file')} 財報與關鍵催化劑</h3>
             <span class="source-tag">${esc(u.earnings?.status || '—')}</span>
           </div>
           <div class="funnel-box" style="margin-bottom:14px;border-color:var(--border);">
@@ -2381,7 +2711,7 @@ function bindSectionEvents() {
     state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
     zoomBtn.classList.toggle('active', state.rrgZoomCore);
-    zoomBtn.textContent = state.rrgZoomCore ? '🌐 全景視圖' : '🔍 聚焦中心';
+    zoomBtn.innerHTML = state.rrgZoomCore ? `${icon('orbit')} 全景視圖` : `${icon('focus')} 聚焦中心`;
     syncRrgZoomUI();
     drawRrgFrame();
   });
@@ -2410,7 +2740,7 @@ function bindSectionEvents() {
     rrgEngine.labelPos.clear();
     if (zoomBtn) {
       zoomBtn.classList.remove('active');
-      zoomBtn.textContent = '🔍 聚焦中心';
+      zoomBtn.innerHTML = `${icon('focus')} 聚焦中心`;
     }
     syncRrgFilterButtons();
     syncRrgZoomUI();
@@ -2447,11 +2777,12 @@ function bindSectionEvents() {
     }
     const wrap = document.getElementById('rrgCanvasWrap');
     if (wrap) {
-      let lastW = Math.round(wrap.clientWidth);
+      let lastW = Math.round(wrap.clientWidth), lastH = wrap.clientHeight;
       let roRaf = 0;
       const ro = new ResizeObserver(() => {
         const w = Math.round(wrap.clientWidth);
-        if (w && Math.abs(w - lastW) > 4) {
+        if (w && (w !== lastW || wrap.clientHeight !== lastH)) {
+          lastH = wrap.clientHeight;
           lastW = w;
           if (roRaf) cancelAnimationFrame(roRaf);
           roRaf = requestAnimationFrame(() => {
@@ -2478,21 +2809,41 @@ function bindSectionEvents() {
   updateNewsUI();
 }
 
+let scrollSpy;
 function setupScrollSpy() {
-  const ids = ['sec-overview', 'sec-mag9', 'sec-heat', 'sec-sectors', 'sec-movers', 'sec-rrg', 'sec-news', 'sec-upcoming'];
-  const sections = ids.map((id) => document.getElementById(id)).filter(Boolean);
-  if (!sections.length || !('IntersectionObserver' in window)) return;
-
-  const io = new IntersectionObserver((entries) => {
-    if (Date.now() < jumpLockUntil) return;
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        setActiveJump(entry.target.id);
-      }
+  scrollSpy?.abort();
+  scrollSpy = new AbortController();
+  const sections = [...document.querySelectorAll('#dashboard .report-section')];
+  // Observe the artwork itself. Opening a long commentary should not keep
+  // the effects running once the reader has scrolled past its heading.
+  if ('IntersectionObserver' in window) {
+    const scenes = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.classList.toggle('in-view', entry.isIntersecting);
     });
-  }, { rootMargin: '-90px 0px -60% 0px', threshold: 0.04 });
-
-  sections.forEach((sec) => io.observe(sec));
+    document.querySelectorAll('#dashboard .chapter-art').forEach(art => scenes.observe(art));
+    scrollSpy.signal.addEventListener('abort', () => scenes.disconnect(), { once: true });
+  }
+  const bar = document.getElementById('dailyJumpbar');
+  let queued = false;
+  const sync = () => {
+    queued = false;
+    if (Date.now() < jumpLockUntil || !sections.length) return;
+    const edge = Math.max(bar.offsetHeight + 60, Math.min(240, innerHeight * .32));
+    const end = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+    const current = end ? sections.at(-1) :
+      sections.findLast(section => section.getBoundingClientRect().top <= edge) || sections[0];
+    if (!document.querySelector(`#sectionNav .active[data-jump="${current.id}"]`)) setActiveJump(current.id);
+  };
+  const queue = () => {
+    if (!queued) requestAnimationFrame(sync);
+    queued = true;
+  };
+  for (const type of ['scroll', 'resize']) {
+    window.addEventListener(type, queue, { passive: true, signal: scrollSpy.signal });
+  }
+  window.addEventListener('scrollend', () => { jumpLockUntil = 0; queue(); }, { signal: scrollSpy.signal });
+  setActiveJump(sections[0]?.id);
+  sync();
 }
 
 boot();
