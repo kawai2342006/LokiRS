@@ -411,12 +411,6 @@ function applyReport(report) {
   document.title = `TVA 財經日報 · ${report.report_date}`;
   const topDate = document.getElementById('daily-archive-date');
   if (topDate) topDate.textContent = `${report.report_date.replace(/-/g, '.')} · № ${report.issue_no || '—'}`;
-  const syncLbl = document.getElementById('daily-sync-label');
-  if (syncLbl) {
-    syncLbl.textContent = report.rrg?.status === 'ready'
-      ? `JOB A + JOB C RRG 已合併 · ${report.updated_at_hkt || ''}`
-      : 'JOB A 日報已發布 · 等待 05:55 RRG 更新';
-  }
   const footStamp = document.getElementById('daily-footer-stamp');
   if (footStamp) footStamp.textContent = `ARCHIVE № ${report.issue_no || '—'} · UPDATED ${report.updated_at_hkt || report.report_date}`;
 
@@ -516,8 +510,6 @@ function renderHero(r) {
       </span>`;
   }).join('');
 
-  const rrgReady = r.rrg?.status === 'ready';
-
   // Dynamic TVA Timeline Beacon (based strictly on official indices + VIX, independent of NQ100 breadth reference)
   const vixObj = (r.indices || []).find((x) => x.inverted || String(x.symbol).includes('VIX'));
   const vixVal = vixObj ? parseFloat(String(vixObj.close).replace(/,/g, '')) : NaN;
@@ -537,15 +529,10 @@ function renderHero(r) {
           <span>${esc(r.kicker || '時間線審判 · THE SACRED TIMELINE')}</span>
         </p>
         <h1>${esc(r.headline || '每日美股走勢分析')} <span>· ${esc(r.report_date_hk || r.report_date)}</span></h1>
-        <p class="page-subtitle">由 Mobius 財經組每日自動整理收市結構、板塊流向、富途熱度與流星式互動 RRG 輪動軌跡。</p>
       </div>
       <div class="snapshot-meta">
         <span class="meta-kicker">EDITION TELEMETRY</span>
         <span>${esc(r.report_date_hk || r.report_date)}</span>
-        <div>
-          <span class="status-dot ${rrgReady ? '' : 'warning'}"></span>
-          <span>${rrgReady ? `RRG ${r.rrg.n_valid}/${r.rrg.n_list} 已合併` : '待 05:55 RRG 合併'}</span>
-        </div>
         <span class="timeline-status-chip ${timelineBadge.cls}"><i></i>${timelineBadge.text}</span>
       </div>
     </div>
@@ -806,7 +793,7 @@ function renderSectionHeat(r) {
 
       <article class="panel daily-panel no-panel-glow">
         <div class="panel-heading">
-          <h3>🔥 熱度主題標籤（點選自動亮燈對應標的）</h3>
+          <h3>🔥 熱度主題標籤</h3>
           <span class="source-tag">再點取消篩選</span>
         </div>
         <div class="theme-bar">${themes}</div>
@@ -2108,7 +2095,6 @@ function renderRrgDeck(rrg) {
     teleWrap.innerHTML = `
       <div class="tele-box" style="border-style:dashed;">
         <strong style="color:var(--accent);font-size:13.5px;">🌌 全局全景模式（${rrg.n_valid} 隻流星同步輪動中）</strong>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:5px;">目前展示全部標的 6 日流星軌跡。點擊上方圖中任何流星光點、或右方一圖流卡片，即可鎖定追蹤該股完整路徑與遙測數值。</p>
         <div class="tele-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0;">
           <div class="tele-cell"><small>領先</small><strong class="positive">${qc.Leading || 0}</strong></div>
           <div class="tele-cell"><small>轉弱</small><strong>${qc.Weakening || 0}</strong></div>
