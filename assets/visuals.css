@@ -1962,7 +1962,7 @@ body::after {
   display: none !important;
 }
 
-/* --- 3. Cinema-Grade 6-Stage Full-Screen TVA Amber-Orange Timedoor --- */
+/* --- 3. Cinema-Grade 6-Stage Full-Screen TVA Amber-Orange Timedoor (Lighter Translucent + Horizontal-Slit -> Pinpoint Close) --- */
 .tva-timedoor {
   position: fixed;
   inset: 0;
@@ -1975,105 +1975,106 @@ body::after {
   overflow: hidden;
 }
 
-/* Environmental Warm Amber Floodlight Rim Reflection across cold obsidian room */
+/* Lighter, refined warm amber environmental rim wash across cold obsidian room */
 .timedoor-ambient {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 85% 92% at 50% 50%, rgba(255, 138, 28, 0.44) 0%, rgba(214, 82, 10, 0.36) 54%, rgba(28, 12, 4, 0.92) 100%);
+    radial-gradient(ellipse 84% 88% at 50% 50%, rgba(255, 166, 68, 0.22) 0%, rgba(214, 96, 20, 0.18) 58%, rgba(18, 10, 5, 0.74) 100%);
   opacity: 0;
 }
 
-/* Stage 1 & Stage 6: Razor-sharp white-yellow core laser slit cutting space open */
+/* Razor-sharp HORIZONTAL white-amber laser line across exact middle of viewport
+   - Opening: slices horizontally from center (scaleX: 0 -> 1) before frame expands vertically
+   - Arrival Close: appears after frame squashes vertically, then compresses left & right (scaleX: 1 -> 0) into a single center point! */
 .timedoor-slit {
   position: absolute;
-  left: 50%;
+  left: 12px;
+  right: 12px;
   top: 50%;
-  width: 3px;
-  height: 94vh;
-  margin-left: -1.5px;
-  margin-top: -47vh;
-  background: linear-gradient(180deg, rgba(255, 184, 72, 0.25) 0%, #fffef2 14%, #ffffff 50%, #fffef2 86%, rgba(255, 184, 72, 0.25) 100%);
+  height: 2.5px;
+  margin-top: -1.25px;
+  background: linear-gradient(90deg, rgba(255, 188, 86, 0.35) 0%, #fffef4 14%, #ffffff 50%, #fffef4 86%, rgba(255, 188, 86, 0.35) 100%);
   box-shadow:
-    0 0 10px 2px #fff7cf,
-    0 0 28px 6px rgba(255, 152, 28, 0.96),
-    0 0 76px 18px rgba(235, 92, 10, 0.72);
-  transform: scaleY(0);
+    0 0 8px 2px #fff8d6,
+    0 0 24px 5px rgba(255, 162, 48, 0.9),
+    0 0 60px 14px rgba(235, 102, 18, 0.56);
+  transform: scaleX(0);
   opacity: 0;
-  z-index: 5;
+  z-index: 6;
 }
 
-/* Stage 6 Final Crisp White-Amber Point Optical Flare on Close */
+/* Final Crisp White-Amber Pinpoint Optical Flare at Exact Center */
 .timedoor-flare {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 240px;
-  height: 240px;
-  margin-left: -120px;
-  margin-top: -120px;
+  width: 220px;
+  height: 220px;
+  margin-left: -110px;
+  margin-top: -110px;
   border-radius: 50%;
   background:
-    radial-gradient(circle, #ffffff 0%, #ffefad 16%, rgba(255, 146, 26, 0.78) 40%, rgba(235, 82, 8, 0) 72%);
-  transform: scale(0.05);
+    radial-gradient(circle, #ffffff 0%, #fff2be 15%, rgba(255, 164, 52, 0.72) 38%, rgba(235, 96, 14, 0) 70%);
+  transform: scale(0.04);
   opacity: 0;
-  z-index: 6;
+  z-index: 7;
 }
 
 .timedoor-flare::after {
   content: "";
   position: absolute;
-  left: -40%;
-  right: -40%;
+  left: -45%;
+  right: -45%;
   top: 50%;
   height: 2px;
   margin-top: -1px;
-  background: linear-gradient(90deg, transparent, #fff8d4 45%, #ffffff 50%, #fff8d4 55%, transparent);
-  box-shadow: 0 0 14px #ff9b26;
+  background: linear-gradient(90deg, transparent, #fff7d4 44%, #ffffff 50%, #fff7d4 56%, transparent);
+  box-shadow: 0 0 12px rgba(255, 168, 56, 0.95);
 }
 
-/* Full-Viewport Towering Rectangular Timedoor Frame (PC & Mobile Full Coverage!) */
+/* Full-Viewport Towering Rectangular Timedoor Frame — Lighter, Translucent Warm Amber Glass */
 .timedoor-frame {
   position: relative;
   width: calc(100vw - 24px);
   height: calc(100vh - 24px);
-  transform: scaleX(0.002);
+  transform: scaleY(0.003);
   opacity: 0;
   overflow: hidden;
   z-index: 4;
   background:
-    radial-gradient(ellipse 68% 66% at 50% 50%, rgba(255, 194, 96, 0.86) 0%, rgba(235, 128, 24, 0.76) 56%, rgba(168, 66, 8, 0.9) 88%, rgba(44, 16, 4, 0.96) 100%);
+    radial-gradient(ellipse 68% 66% at 50% 50%, rgba(255, 206, 124, 0.34) 0%, rgba(242, 148, 46, 0.44) 60%, rgba(204, 92, 16, 0.64) 90%, rgba(62, 24, 6, 0.78) 100%);
   box-shadow:
-    0 0 32px rgba(255, 144, 24, 0.9),
-    0 0 110px rgba(236, 88, 10, 0.65);
+    0 0 26px rgba(255, 156, 44, 0.72),
+    0 0 82px rgba(236, 100, 16, 0.44);
 }
 
-/* Heat-Haze & Chromatic Dispersion Edge Sweep */
+/* Subtle Heat-Haze & Chromatic Edge Sweep */
 .timedoor-haze {
   position: absolute;
   inset: -4px;
-  backdrop-filter: blur(2px) saturate(1.25);
-  -webkit-backdrop-filter: blur(2px) saturate(1.25);
+  backdrop-filter: blur(1.5px) saturate(1.16);
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.16);
   box-shadow:
-    inset 4px 0 16px rgba(255, 92, 16, 0.55),
-    inset -4px 0 16px rgba(255, 210, 120, 0.48);
+    inset 0 4px 16px rgba(255, 118, 28, 0.42),
+    inset 0 -4px 16px rgba(255, 214, 134, 0.38);
   pointer-events: none;
 }
 
-/* Living Retro Analog Plasma Wave + Micro Flicker */
+/* Living Retro Analog Plasma Wave + Fine CRT Scanlines */
 .timedoor-plasma {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 74% 58% at 48% 46%, rgba(255, 232, 168, 0.34) 0%, transparent 66%),
+    radial-gradient(ellipse 72% 58% at 48% 46%, rgba(255, 236, 184, 0.22) 0%, transparent 66%),
     repeating-linear-gradient(
       0deg,
-      rgba(255, 244, 206, 0.13) 0px,
-      rgba(255, 244, 206, 0.13) 1px,
+      rgba(255, 244, 210, 0.09) 0px,
+      rgba(255, 244, 210, 0.09) 1px,
       transparent 1px,
       transparent 3px
     ),
-    linear-gradient(125deg, rgba(255, 178, 64, 0.18) 0%, transparent 38%, rgba(255, 120, 18, 0.24) 72%, rgba(255, 224, 148, 0.16) 100%);
+    linear-gradient(125deg, rgba(255, 184, 82, 0.12) 0%, transparent 40%, rgba(255, 136, 32, 0.16) 72%, rgba(255, 226, 158, 0.12) 100%);
   background-size: 100% 100%, 100% 3px, 220% 220%;
   animation: tdPlasmaFlicker 0.34s steps(4, end) infinite;
 }
@@ -2083,26 +2084,26 @@ body::after {
   position: absolute;
   left: 0;
   right: 0;
-  height: 22%;
-  background: linear-gradient(180deg, transparent, rgba(255, 248, 218, 0.32), transparent);
-  animation: timedoorSweep 0.46s linear infinite;
+  height: 20%;
+  background: linear-gradient(180deg, transparent, rgba(255, 248, 220, 0.24), transparent);
+  animation: timedoorSweep 0.48s linear infinite;
 }
 
-/* 3-Layer Razor-Sharp Optical Rim: White-Gold Inner -> Saturated Amber -> Orange-Red Volumetric Mist */
+/* 3-Layer Razor-Sharp Optical Rim: Blazing White-Gold Inner -> Lighter Saturated Amber -> Soft Orange Volumetric Glow */
 .timedoor-rim {
   position: absolute;
   inset: 0;
-  border: 3px solid #ff941e;
+  border: 2.5px solid #ffa43b;
   box-shadow:
-    inset 0 0 0 1.5px #fffbe0,
-    inset 0 0 22px rgba(255, 224, 138, 0.85),
-    inset 0 0 74px rgba(255, 122, 18, 0.72),
-    0 0 24px rgba(255, 142, 22, 0.92);
+    inset 0 0 0 1.5px #fffce4,
+    inset 0 0 18px rgba(255, 226, 152, 0.72),
+    inset 0 0 58px rgba(255, 140, 34, 0.52),
+    0 0 22px rgba(255, 152, 38, 0.82);
   pointer-events: none;
   z-index: 3;
 }
 
-/* Restrained High-Heat Edge Dust Motes (10 tiny rising specks strictly near vertical rails) */
+/* Restrained High-Heat Edge Dust Motes */
 .timedoor-embers {
   position: absolute;
   inset: 0;
@@ -2115,8 +2116,8 @@ body::after {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #fff5c8;
-  box-shadow: 0 0 7px 1px #ff9a24;
+  background: #fff6d0;
+  box-shadow: 0 0 7px 1px #ffa336;
   opacity: 0;
   animation: tdEmberRise 0.55s ease-out infinite;
 }
@@ -2135,20 +2136,26 @@ body::after {
 .timedoor-stamp {
   position: absolute;
   left: 50%;
-  bottom: 24px;
+  bottom: 34px;
   transform: translateX(-50%);
-  z-index: 5;
+  z-index: 8;
   padding: 5px 14px;
-  border: 1px solid rgba(255, 246, 212, 0.8);
-  background: rgba(24, 10, 3, 0.72);
+  border: 1px solid rgba(255, 246, 214, 0.78);
+  background: rgba(24, 12, 4, 0.72);
   color: #fff4d4;
   font: 600 10px/1.4 var(--mono);
   letter-spacing: 2.6px;
-  text-shadow: 0 0 10px rgba(255, 174, 58, 0.92);
+  text-shadow: 0 0 10px rgba(255, 178, 66, 0.9);
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.16s ease 0.14s;
 }
 
-/* === OPENING SEQUENCE (0ms -> 500ms): Laser Slit -> Mechanical Damped Full-Screen Expand -> Step-Through === */
+.tva-timedoor.is-opening .timedoor-stamp {
+  opacity: 1;
+}
+
+/* === OPENING SEQUENCE (0ms -> 480ms): Center Point -> Horizontal Laser Line -> Mechanical Vertical Full-Screen Expand === */
 .tva-timedoor.is-opening {
   opacity: 1;
   visibility: visible;
@@ -2156,37 +2163,74 @@ body::after {
 }
 
 .tva-timedoor.is-opening .timedoor-ambient {
-  animation: tdAmbientOpen 0.5s ease-out forwards;
+  animation: tdAmbientOpen 0.48s ease-out forwards;
 }
 
 .tva-timedoor.is-opening .timedoor-slit {
-  animation: tdSlitIgnite 0.22s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+  animation: tdSlitIgniteH 0.2s cubic-bezier(0.18, 0.9, 0.22, 1) forwards;
 }
 
 .tva-timedoor.is-opening .timedoor-frame {
-  animation: tdFrameExpand 0.42s cubic-bezier(0.11, 0.92, 0.18, 1) 0.085s forwards;
+  animation: tdFrameExpandV 0.39s cubic-bezier(0.11, 0.92, 0.18, 1) 0.085s forwards;
 }
 
-/* === ARRIVAL SEQUENCE (0ms -> 520ms): Clear Look-Through Destination -> Suction Collapse -> Center Flare Vanish === */
+/* === ARRIVAL HOLD: Crystal-clear open Timedoor framing the REAL destination page while content settles === */
+.tva-timedoor.is-arriving-hold {
+  opacity: 1;
+  visibility: visible;
+}
+
+.tva-timedoor.is-arriving-hold .timedoor-ambient {
+  opacity: 0.32;
+}
+
+.tva-timedoor.is-arriving-hold .timedoor-frame {
+  transform: scaleY(1) scaleX(1);
+  opacity: 1;
+  background:
+    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 190, 96, 0.0) 0%, rgba(255, 162, 54, 0.06) 72%, rgba(255, 134, 28, 0.32) 100%);
+}
+
+.tva-timedoor.is-arriving-hold .timedoor-haze {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.tva-timedoor.is-arriving-hold .timedoor-plasma {
+  opacity: 0.22;
+}
+
+.tva-timedoor.is-arriving-hold .timedoor-stamp {
+  opacity: 0;
+}
+
+/* === ARRIVAL COLLAPSE SEQUENCE (740ms):
+   1. Frame squashes vertically -> razor horizontal center line (0ms -> 320ms)
+   2. Horizontal laser line compresses left & right -> single bright center point (300ms -> 560ms)
+   3. Crisp center pinpoint optical flare & instant extinguish -> EXACT destination page! (530ms -> 720ms) === */
 .tva-timedoor.is-arriving {
   opacity: 1;
   visibility: visible;
-  animation: tdArriveContainer 0.52s linear forwards;
+  animation: tdArriveContainer 0.74s linear forwards;
 }
 
 .tva-timedoor.is-arriving .timedoor-ambient {
-  animation: tdAmbientClose 0.5s ease-in forwards;
+  animation: tdAmbientClose 0.68s ease-out forwards;
 }
 
 .tva-timedoor.is-arriving .timedoor-frame {
-  /* Optical clear interior so destination page shows directly through the open Timedoor with perimeter orange bleed! */
   background:
-    radial-gradient(ellipse 64% 68% at 50% 50%, rgba(255, 168, 56, 0.02) 0%, rgba(255, 134, 24, 0.14) 72%, rgba(255, 108, 14, 0.48) 100%);
-  animation: tdFrameCollapse 0.34s cubic-bezier(0.68, 0.04, 0.86, 0.42) 0.04s forwards;
+    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 190, 96, 0.0) 0%, rgba(255, 162, 54, 0.06) 72%, rgba(255, 134, 28, 0.32) 100%);
+  animation: tdFrameSquashToLine 0.32s cubic-bezier(0.62, 0.04, 0.84, 0.34) forwards;
+}
+
+.tva-timedoor.is-arriving .timedoor-haze {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .tva-timedoor.is-arriving .timedoor-plasma {
-  opacity: 0.34;
+  opacity: 0.2;
 }
 
 .tva-timedoor.is-arriving .timedoor-stamp {
@@ -2194,61 +2238,63 @@ body::after {
 }
 
 .tva-timedoor.is-arriving .timedoor-slit {
-  animation: tdSlitCollapse 0.2s cubic-bezier(0.55, 0.06, 0.88, 0.34) 0.31s forwards;
+  animation: tdLineShrinkToPoint 0.27s cubic-bezier(0.56, 0.06, 0.88, 0.3) 0.29s forwards;
 }
 
 .tva-timedoor.is-arriving .timedoor-flare {
-  animation: tdCenterFlare 0.16s ease-out 0.37s forwards;
+  animation: tdCenterFlare 0.2s ease-out 0.51s forwards;
 }
 
 @keyframes tdAmbientOpen {
   0% { opacity: 0; }
-  22% { opacity: 0.72; }
-  100% { opacity: 1; }
+  25% { opacity: 0.65; }
+  100% { opacity: 0.92; }
 }
 
 @keyframes tdAmbientClose {
-  0% { opacity: 0.78; }
-  74% { opacity: 0.52; }
-  92% { opacity: 0.12; }
+  0% { opacity: 0.34; }
+  45% { opacity: 0.22; }
+  78% { opacity: 0.1; }
+  92% { opacity: 0; }
   100% { opacity: 0; }
 }
 
-@keyframes tdSlitIgnite {
-  0% { transform: scaleY(0.08); opacity: 0.2; }
-  36% { transform: scaleY(1); opacity: 1; }
-  66% { transform: scaleY(1); opacity: 1; }
-  100% { transform: scaleY(1) scaleX(2.4); opacity: 0; }
+@keyframes tdSlitIgniteH {
+  0% { transform: scaleX(0.02); opacity: 0.3; }
+  38% { transform: scaleX(1); opacity: 1; }
+  68% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1) scaleY(2.2); opacity: 0; }
 }
 
-@keyframes tdFrameExpand {
-  0% { transform: scaleX(0.004) scaleY(0.98); opacity: 0.92; }
-  74% { transform: scaleX(1.006) scaleY(1); opacity: 1; }
-  88% { transform: scaleX(1) scaleY(1); opacity: 1; }
-  100% { transform: scaleX(1.03) scaleY(1.03); opacity: 1; }
+@keyframes tdFrameExpandV {
+  0% { transform: scaleY(0.004) scaleX(0.99); opacity: 0.9; }
+  76% { transform: scaleY(1.005) scaleX(1); opacity: 1; }
+  90% { transform: scaleY(1) scaleX(1); opacity: 1; }
+  100% { transform: scaleY(1.025) scaleX(1.025); opacity: 1; }
 }
 
-@keyframes tdFrameCollapse {
-  0% { transform: scaleX(1.02) scaleY(1.02); opacity: 1; }
-  20% { transform: scaleX(1) scaleY(1); opacity: 1; }
-  92% { transform: scaleX(0.004) scaleY(0.98); opacity: 0.96; }
-  100% { transform: scaleX(0.002) scaleY(0.96); opacity: 0; }
+@keyframes tdFrameSquashToLine {
+  0% { transform: scaleY(1) scaleX(1); opacity: 1; }
+  16% { transform: scaleY(0.96) scaleX(1); opacity: 1; }
+  90% { transform: scaleY(0.004) scaleX(1); opacity: 1; }
+  100% { transform: scaleY(0.002) scaleX(1); opacity: 0; }
 }
 
-@keyframes tdSlitCollapse {
-  0% { transform: scaleY(1); opacity: 1; }
-  78% { transform: scaleY(0.04); opacity: 1; }
-  100% { transform: scaleY(0); opacity: 0; }
+@keyframes tdLineShrinkToPoint {
+  0% { transform: scaleX(1) scaleY(1.15); opacity: 1; }
+  18% { transform: scaleX(0.94) scaleY(1); opacity: 1; }
+  88% { transform: scaleX(0.015) scaleY(1.6); opacity: 1; }
+  100% { transform: scaleX(0.002) scaleY(1.2); opacity: 0; }
 }
 
 @keyframes tdCenterFlare {
-  0% { transform: scale(0.08); opacity: 0.95; }
-  45% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(1.75); opacity: 0; }
+  0% { transform: scale(0.08); opacity: 0.96; }
+  38% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1.65); opacity: 0; }
 }
 
 @keyframes tdArriveContainer {
-  0%, 92% { opacity: 1; visibility: visible; }
+  0%, 96% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
 

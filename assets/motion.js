@@ -100,7 +100,7 @@ const TILT_SELECTOR = [
 
 /* Specular brass cursor halo without 3D tilt (keeps wide tables & interactive canvases crisp) */
 const GLOW_ONLY_SELECTOR = [
-  '.daily-panel',
+  '.daily-panel:not(.no-panel-glow)',
   '.rrg-full-chart-panel',
   '.news-card'
 ].join(',');
@@ -180,6 +180,8 @@ function initCardTilt() {
   };
 
   document.addEventListener('pointermove', event => {
+    if (activeCard && !activeCard.isConnected) activeCard = null;
+    if (activeGlow && !activeGlow.isConnected) activeGlow = null;
     if (isCalmMode() || !finePointer.matches) {
       if (activeCard) { resetCard(activeCard); activeCard = null; }
       if (activeGlow) { resetGlow(activeGlow); activeGlow = null; }
@@ -192,7 +194,6 @@ function initCardTilt() {
       if (activeCard) activeCard.classList.add('is-tilting');
     }
     // Never illuminate an enclosing .glow-surface panel while hovering a child .tilt-card
-    // (prevents wide parent spotlight from bleeding onto neighboring cards in grids like Heat Top 20)
     const glow = activeCard ? null : event.target.closest?.('.glow-surface');
     if (glow !== activeGlow) {
       if (activeGlow) resetGlow(activeGlow);
@@ -609,21 +610,60 @@ function initTimedoorTransition() {
         <i></i><i></i><i></i><i></i><i></i>
         <i></i><i></i><i></i><i></i><i></i>
       </div>
-      <span class="timedoor-stamp">TVA // TIMEDOOR ACTIVE</span>
-    </div>`;
+    </div>
+    <span class="timedoor-stamp">TVA // TIMEDOOR ACTIVE</span>`;
   document.body.appendChild(overlay);
 
-  // Stage 6 Arrival: Open Timedoor framing the live destination page -> reverse suction collapse -> center flare vanish
+  // Stage 6 Arrival: Hold clear open Timedoor framing the REAL destination page,
+  // then squash vertically -> horizontal laser line -> compress left/right -> center pinpoint flare -> vanish!
   try {
     if (sessionStorage.getItem('tva_timedoor_arriving') === '1') {
       sessionStorage.removeItem('tva_timedoor_arriving');
-      overlay.classList.add('is-arriving');
-      setTimeout(() => overlay.classList.remove('is-arriving'), 540);
+      overlay.classList.add('is-arriving-hold');
+
+      let started = false;
+      const runCollapse = () => {
+        if (started) return;
+        started = true;
+        // Let the live rendered destination screen sit framed inside the clear Timedoor for ~120ms so eye registers it
+        setTimeout(() => {
+          overlay.classList.remove('is-arriving-hold');
+          void overlay.offsetWidth;
+          overlay.classList.add('is-arriving');
+          setTimeout(() => {
+            overlay.classList.remove('is-arriving');
+          }, 760);
+        }, 120);
+      };
+
+      // Wait briefly until real destination content is painted (daily.html event, rs.html #dashboard unhide, or 450ms safety cap)
+      const isDaily = Boolean(document.body.classList.contains('daily-body'));
+      const rsDash = !isDaily ? document.getElementById('dashboard') : null;
+      if (isDaily) {
+        if (window.__TVA_PAGE_READY__) {
+          requestAnimationFrame(runCollapse);
+        } else {
+          window.addEventListener('tva:page-ready', () => requestAnimationFrame(runCollapse), { once: true });
+          setTimeout(runCollapse, 450);
+        }
+      } else if (rsDash && rsDash.hidden) {
+        const mo = new MutationObserver(() => {
+          if (!rsDash.hidden) {
+            mo.disconnect();
+            requestAnimationFrame(runCollapse);
+          }
+        });
+        mo.observe(rsDash, { attributes: true, attributeFilter: ['hidden'] });
+        setTimeout(() => { mo.disconnect(); runCollapse(); }, 450);
+      } else {
+        // Portal: wait 2 animation frames so layout is painted
+        requestAnimationFrame(() => requestAnimationFrame(runCollapse));
+      }
     }
   } catch (e) {}
 
   window.addEventListener('pageshow', () => {
-    overlay.classList.remove('is-opening', 'is-arriving');
+    overlay.classList.remove('is-opening', 'is-arriving-hold', 'is-arriving');
   });
 
   let navigating = false;
@@ -644,12 +684,12 @@ function initTimedoorTransition() {
     event.preventDefault();
     navigating = true;
     try { sessionStorage.setItem('tva_timedoor_arriving', '1'); } catch (e) {}
-    overlay.classList.remove('is-arriving');
+    overlay.classList.remove('is-arriving-hold', 'is-arriving');
     void overlay.offsetWidth;
     overlay.classList.add('is-opening');
     setTimeout(() => {
       window.location.href = dest.href;
-    }, 485);
+    }, 480);
   });
 }
 

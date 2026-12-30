@@ -1038,7 +1038,7 @@ body.daily-body {
   gap: 11px;
   padding: 10px 13px;
   border: 1px solid var(--border-soft);
-  background: rgba(7, 20, 15, 0.76);
+  background: #071510;
   transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
 

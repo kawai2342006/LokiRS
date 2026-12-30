@@ -445,6 +445,8 @@ function renderAll(r) {
   enhanceTimelineRule();
   bindSectionEvents();
   setupScrollSpy();
+  window.__TVA_PAGE_READY__ = true;
+  window.dispatchEvent(new CustomEvent('tva:page-ready'));
 }
 
 function enhanceTimelineRule() {
@@ -802,7 +804,7 @@ function renderSectionHeat(r) {
         <span class="daily-sec-code">FUTU HEAT 03 / INTERACTIVE THEME RADAR</span>
       </div>
 
-      <article class="panel daily-panel">
+      <article class="panel daily-panel no-panel-glow">
         <div class="panel-heading">
           <h3>🔥 熱度主題標籤（點選自動亮燈對應標的）</h3>
           <span class="source-tag">再點取消篩選</span>
