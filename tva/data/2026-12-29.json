@@ -1,0 +1,1857 @@
+{
+  "schema_version": "1.0",
+  "report_date": "2026-12-29",
+  "report_date_hk": "2026年12月29日（二）",
+  "issue_no": "4,447",
+  "updated_at_hkt": "2026-12-30 05:55 HKT",
+  "kicker": "時間線審判 · THE SACRED TIMELINE",
+  "headline": "利率壓估值，資金轉守現金流",
+  "summary_one_liner": "指數連跌兩日但跌幅只 0.05%–0.61%，真正嘅訊號在內部 —— 錢由半導體、加密、AI 故事搬去能源、原材料、醫療同現金；10 年債息 5.064% 係估值天花板，VIX 15.55 只係「未恐慌」，唔係「冇事」。",
+  "macro_pulse": [
+    {
+      "label": "10Y 債息",
+      "value": "5.064%",
+      "delta": "+2.8bp",
+      "tone": "down"
+    },
+    {
+      "label": "30Y 債息",
+      "value": "5.46%",
+      "delta": "長端上行",
+      "tone": "down"
+    },
+    {
+      "label": "美元指數 DXY",
+      "value": "106.78",
+      "delta": "+0.36%",
+      "tone": "neutral"
+    },
+    {
+      "label": "WTI 原油 CL",
+      "value": "$78.73",
+      "delta": "-1.45%",
+      "tone": "down"
+    },
+    {
+      "label": "黃金",
+      "value": "走弱",
+      "delta": "-1.40%",
+      "tone": "down"
+    },
+    {
+      "label": "Bitcoin BTC",
+      "value": "$47,982",
+      "delta": "-2.01%",
+      "tone": "down"
+    },
+    {
+      "label": "13 板塊廣度",
+      "value": "3 升 / 10 跌",
+      "delta": "能源領升",
+      "tone": "neutral"
+    }
+  ],
+  "indices": [
+    {
+      "name": "S&P 500",
+      "symbol": "^GSPC",
+      "close": "7,393.40",
+      "points": "-25.57",
+      "pct": -0.34,
+      "up": false,
+      "note": "距 10 月高位 7,818.93 差 5.44%"
+    },
+    {
+      "name": "道瓊斯",
+      "symbol": "^DJI",
+      "close": "50,455.94",
+      "points": "-25.98",
+      "pct": -0.05,
+      "up": false,
+      "note": "距 8 月高位 54,349 差 7.16%"
+    },
+    {
+      "name": "納斯達克",
+      "symbol": "^IXIC",
+      "close": "24,936.33",
+      "points": "-154.30",
+      "pct": -0.61,
+      "up": false,
+      "note": "距高位 27,599.79 差 9.65%"
+    },
+    {
+      "name": "VIX 恐慌指數",
+      "symbol": "^VIX",
+      "close": "15.55",
+      "points": "+0.12",
+      "pct": 0.78,
+      "up": false,
+      "inverted": true,
+      "note": "處低位區間，屬「悶跌」格局"
+    }
+  ],
+  "breadth": {
+    "index_name": "Nasdaq 100",
+    "source": "StreetStats",
+    "data_date": "12/28",
+    "stale": true,
+    "stale_note": "12/28 讀數，過期一個交易日",
+    "disclaimer": "此欄僅供參考，不計入下文任何投資判斷。",
+    "gauges": [
+      {
+        "label": "NQ100 RSI",
+        "value": 55.96,
+        "light": "neutral",
+        "rule": "≤30 綠 / ≥70 紅"
+      },
+      {
+        "label": "NQ100 中期動能",
+        "value": 33.74,
+        "light": "neutral",
+        "rule": "≥80 綠 / ≤20 紅"
+      },
+      {
+        "label": "NQ100 長期趨勢",
+        "value": 34.75,
+        "light": "neutral",
+        "rule": "≥80 綠 / ≤20 紅"
+      },
+      {
+        "label": "NQ100 創新高",
+        "value": 32.06,
+        "light": "neutral",
+        "rule": "≥80 綠 / ≤20 紅"
+      }
+    ],
+    "regime": {
+      "mode": "RISK_OFF",
+      "mode_zh": "風險規避",
+      "b": "33.72",
+      "delta5b": "+5.59",
+      "suggested_pos": "0-30%"
+    }
+  },
+  "market_sentiment": "三大指數連續第二日小幅收低，跌幅 0.05%–0.61%，其中納指最弱。10 年期債息升上 5.064%，30 年期 5.46%；長端債息上升壓住估值，令長久期資產先受壓。13 個板塊 3 升 10 跌：XLE 能源 +1.30%、XLB 原材料 +0.22%、XLV 醫療 +0.20% 收紅；SMH 半導體 −1.74%、BITW 加密 −1.82% 包尾。VIX 15.55，只升 0.78%。",
+  "market_commentary": [
+    {
+      "title": "今日下跌源自利率，唔係盈利問題",
+      "tag": "利率壓估值",
+      "body": "10 年息升約 2.8bp 至 5.064%、30 年 5.46%、5 年 4.90%，納指 −0.61% 明顯差過道指 −0.05%；喺利率差之下，長久期資產必然先被賣。"
+    },
+    {
+      "title": "資金流向現金流穩定股，唔係輪動",
+      "tag": "資金取向",
+      "body": "XLE、XLB、XLV 係今日全部收紅嘅三個板塊 —— 能源、原材料、醫療嘅共同點係「唔靠未來貼現」。相反，靠故事嘅半導體、加密、量子全部向下；呢個係資金取向，唔係輪動。"
+    },
+    {
+      "title": "奇怪背離：XLE 升 +1.30%，但油價同日跌 −1.45%",
+      "tag": "板塊背離",
+      "body": "CL 原油收 78.73（−1.45%）。能源股升唔係因為睇好油價，更似係資金搬入現金流穩定標的；如果係睇好油，唔會咁走。"
+    },
+    {
+      "title": "商品與加密齊跌，反映美元現金成本上升",
+      "tag": "美元現金",
+      "body": "金 −1.40%、BTC −2.01%（47,982）、美元指數 +0.36%（106.78）：四樣商品同加密一齊跌，唔係避險，而係美元現金成本上升 —— VIX 只有 15.55，反映市場只係「悶跌」。"
+    },
+    {
+      "title": "三大指數距年內高位仍有一段距離",
+      "tag": "技術位置",
+      "body": "S&P 收 7,393.40，距 10 月高位 7,818.93 差 5.44%；納指距 27,599.79 差 9.65%；道指距 8 月高位 54,349 差 7.16%。"
+    }
+  ],
+  "mag9": {
+    "summary_stat": "9 隻 8 跌 · 平均 −0.80% · 冇一隻跌超 3%",
+    "stocks": [
+      {
+        "ticker": "SPCX",
+        "name": "SpaceX",
+        "close": 154.5,
+        "chg_1d": 0.02,
+        "chg_5d": 1.8,
+        "note": "唯一唔跌（平收 154.50），嚴格嚟講係零變化，但五日累計 +1.80% 係全組最好。"
+      },
+      {
+        "ticker": "AMZN",
+        "name": "亞馬遜",
+        "close": 273.99,
+        "chg_1d": -0.02,
+        "chg_5d": 1.62,
+        "note": "幾乎平收，五日累計 +1.62% 表現僅次於 SpaceX，防守力相對較佳。"
+      },
+      {
+        "ticker": "AAPL",
+        "name": "蘋果",
+        "close": 343.4,
+        "chg_1d": -0.1,
+        "chg_5d": 0.41,
+        "note": "小幅微跌 −0.10%，五日維持正數 +0.41%，屬於大盤悶跌中嘅穩陣位。"
+      },
+      {
+        "ticker": "MSFT",
+        "name": "微軟",
+        "close": 461.84,
+        "chg_1d": -0.41,
+        "chg_5d": 0.67,
+        "note": "單日隨科技板塊小跌 −0.41%，五日累計仍有 +0.67% 進帳。"
+      },
+      {
+        "ticker": "TSLA",
+        "name": "特斯拉",
+        "close": 384.24,
+        "chg_1d": -0.41,
+        "chg_5d": -1.86,
+        "note": "單日 −0.41%，但五日 −1.86% 係全組最差 —— 同 GOOGL 一樣，今年嘅「故事股」年結前都係被減倉對象。"
+      },
+      {
+        "ticker": "META",
+        "name": "Meta",
+        "close": 722.07,
+        "chg_1d": -0.97,
+        "chg_5d": -0.06,
+        "note": "跌幅近 1%，五日接近平收 −0.06%；市場對 2 月國會傳召作證反應暫不大。"
+      },
+      {
+        "ticker": "NVDA",
+        "name": "輝達",
+        "close": 140.11,
+        "chg_1d": -1.23,
+        "chg_5d": -0.94,
+        "note": "收 140.11 買盤唧唔起，五日 −0.94%；雖排富途熱度榜首（98 分），但熱度與股價脫鈎。"
+      },
+      {
+        "ticker": "GOOGL",
+        "name": "谷歌",
+        "close": 285.55,
+        "chg_1d": -1.59,
+        "chg_5d": -1.59,
+        "note": "Gemini 模型代碼被竊披露直接壓住股價，單日 −1.59% 係 MAG9 第二弱，五日 −1.59% 緊隨 TSLA 之後。"
+      },
+      {
+        "ticker": "ANT",
+        "name": "Anthropic",
+        "close": 150.34,
+        "chg_1d": -2.48,
+        "chg_5d": 1.24,
+        "note": "今日最弱（−2.48%），但五日仍然 +1.24%；新上市股票冇歷史價格錨，波動係常態，唔好將單日 −2.5% 當成趨勢訊號。"
+      }
+    ],
+    "commentary": [
+      {
+        "title": "九隻八跌，唯獨 SpaceX 平收並領跑五日",
+        "body": "唯一唔跌嘅係 SpaceX +0.02%（平收 154.50）—— 嚴格嚟講係零變化，但五日累計 +1.80% 係全組最好。"
+      },
+      {
+        "title": "ANT 單日最弱 −2.48%，新股波動勿過度解讀",
+        "body": "ANT 收 150.34，五日仍然 +1.24%；新上市股票冇歷史價格錨，波動係常態，唔好將單日 −2.5% 當成趨勢訊號。"
+      },
+      {
+        "title": "GOOGL 受代碼被竊拖累，NVDA 買盤乏力",
+        "body": "GOOGL −1.59%（Gemini 模型代碼被竊披露直接壓住股價），係 MAG9 第二弱；NVDA −1.23% 收 140.11 買盤唧唔起，五日 −0.94%。"
+      },
+      {
+        "title": "年結減倉故事股：TSLA、GOOGL 五日墊底",
+        "body": "TSLA −0.41% 但五日 −1.86% 係全組最差（GOOGL 五日 −1.59% 緊隨）—— 兩隻今年嘅「故事股」年結前都係被減倉對象。"
+      },
+      {
+        "title": "齊齊緩慢下跌，整體進入休息狀態",
+        "body": "九隻平均 −0.80%，冇一隻跌超過 3%：呢種係「齊齊緩慢下跌」，同 12/29 之前幾日嘅反彈對比，MAG9 明顯進入休息狀態。"
+      }
+    ]
+  },
+  "futu_heat": {
+    "stocks": [
+      {
+        "rank": 1,
+        "ticker": "NVDA",
+        "name": "英偉達",
+        "price": 140.11,
+        "pct": -1.23,
+        "heat": 98,
+        "type": "stock",
+        "themes": [
+          "decouple"
+        ]
+      },
+      {
+        "rank": 2,
+        "ticker": "ANT",
+        "name": "Anthropic",
+        "price": 150.34,
+        "pct": -2.48,
+        "heat": 90,
+        "type": "stock",
+        "themes": [
+          "decouple"
+        ]
+      },
+      {
+        "rank": 3,
+        "ticker": "MU",
+        "name": "美光科技",
+        "price": 712.35,
+        "pct": -4.54,
+        "heat": 71,
+        "type": "stock",
+        "themes": [
+          "memory"
+        ]
+      },
+      {
+        "rank": 4,
+        "ticker": "SPCX",
+        "name": "SpaceX",
+        "price": 154.5,
+        "pct": 0.02,
+        "heat": 68,
+        "type": "stock",
+        "themes": [
+          "passive"
+        ]
+      },
+      {
+        "rank": 5,
+        "ticker": "SOXL",
+        "name": "三倍做多半導體",
+        "price": 37.2,
+        "pct": -5.79,
+        "heat": 41,
+        "type": "etf",
+        "themes": [
+          "leverage",
+          "memory"
+        ]
+      },
+      {
+        "rank": 6,
+        "ticker": "QQQ",
+        "name": "納指100ETF",
+        "price": 674.72,
+        "pct": -0.58,
+        "heat": 41,
+        "type": "etf",
+        "themes": [
+          "passive"
+        ]
+      },
+      {
+        "rank": 7,
+        "ticker": "TSLA",
+        "name": "特斯拉",
+        "price": 384.24,
+        "pct": -0.41,
+        "heat": 34,
+        "type": "stock",
+        "themes": [
+          "decouple"
+        ]
+      },
+      {
+        "rank": 8,
+        "ticker": "TSM",
+        "name": "台積電",
+        "price": 342.59,
+        "pct": -1.56,
+        "heat": 30,
+        "type": "stock",
+        "themes": [
+          "memory"
+        ]
+      },
+      {
+        "rank": 9,
+        "ticker": "VOO",
+        "name": "標普500ETF",
+        "price": 676.87,
+        "pct": -0.35,
+        "heat": 27,
+        "type": "etf",
+        "themes": [
+          "passive"
+        ]
+      },
+      {
+        "rank": 10,
+        "ticker": "GOOG",
+        "name": "谷歌-C",
+        "price": 281.75,
+        "pct": -1.4,
+        "heat": 27,
+        "type": "stock",
+        "themes": [
+          "decouple"
+        ]
+      },
+      {
+        "rank": 11,
+        "ticker": "AVGO",
+        "name": "博通",
+        "price": 397.98,
+        "pct": -1.52,
+        "heat": 27,
+        "type": "stock",
+        "themes": []
+      },
+      {
+        "rank": 12,
+        "ticker": "SNDK",
+        "name": "閃迪",
+        "price": 86.52,
+        "pct": -1.35,
+        "heat": 26,
+        "type": "stock",
+        "themes": [
+          "memory"
+        ]
+      },
+      {
+        "rank": 13,
+        "ticker": "SKHY",
+        "name": "SK海力士",
+        "price": 117.32,
+        "pct": -3.42,
+        "heat": 24,
+        "type": "stock",
+        "themes": [
+          "memory"
+        ]
+      },
+      {
+        "rank": 14,
+        "ticker": "IONQ",
+        "name": "IonQ",
+        "price": 32.05,
+        "pct": 8.39,
+        "heat": 24,
+        "type": "stock",
+        "themes": [
+          "event"
+        ]
+      },
+      {
+        "rank": 15,
+        "ticker": "SOXS",
+        "name": "三倍做空半導體",
+        "price": 38.06,
+        "pct": 5.99,
+        "heat": 21,
+        "type": "etf",
+        "themes": [
+          "leverage"
+        ]
+      },
+      {
+        "rank": 16,
+        "ticker": "GOOGL",
+        "name": "谷歌-A",
+        "price": 285.55,
+        "pct": -1.59,
+        "heat": 19,
+        "type": "stock",
+        "themes": [
+          "decouple"
+        ]
+      },
+      {
+        "rank": 17,
+        "ticker": "TQQQ",
+        "name": "三倍做多納指",
+        "price": 53.01,
+        "pct": -1.85,
+        "heat": 19,
+        "type": "etf",
+        "themes": [
+          "leverage",
+          "passive"
+        ]
+      },
+      {
+        "rank": 18,
+        "ticker": "MRNA",
+        "name": "Moderna",
+        "price": 251.0,
+        "pct": 6.89,
+        "heat": 18,
+        "type": "stock",
+        "themes": [
+          "event"
+        ]
+      },
+      {
+        "rank": 19,
+        "ticker": "PANW",
+        "name": "Palo Alto",
+        "price": 507.71,
+        "pct": 1.52,
+        "heat": 17,
+        "type": "stock",
+        "themes": []
+      },
+      {
+        "rank": 20,
+        "ticker": "AMD",
+        "name": "美國超微",
+        "price": 476.95,
+        "pct": -1.48,
+        "heat": 17,
+        "type": "stock",
+        "themes": []
+      }
+    ],
+    "themes": [
+      {
+        "id": "decouple",
+        "title": "熱度與股價脫鈎",
+        "tone": "amber",
+        "tickers": [
+          "NVDA",
+          "ANT",
+          "TSLA",
+          "GOOG",
+          "GOOGL"
+        ],
+        "body": "20 隻之中 15 隻收跌，只 5 隻收升；榜首 NVDA 98 分但股價 −1.23% —— 多人睇唔等於多人買，年尾熱度榜變成「新聞榜」。"
+      },
+      {
+        "id": "memory",
+        "title": "記憶體線最痛",
+        "tone": "down",
+        "tickers": [
+          "MU",
+          "SKHY",
+          "SNDK",
+          "TSM",
+          "SOXL"
+        ],
+        "body": "MU 71 分 −4.54%、SKHY 24 分 −3.42%、SNDK 26 分 −1.35%；新一輪記憶體價格預測出爐，儲存線即刻被賣。半導體嘅弱點今日唔喺 GPU，喺記憶體。"
+      },
+      {
+        "id": "leverage",
+        "title": "槓桿工具多空分歧",
+        "tone": "gold",
+        "tickers": [
+          "SOXL",
+          "SOXS",
+          "TQQQ"
+        ],
+        "body": "SOXL 41 分 −5.79% 對 SOXS 21 分 +5.99%，TQQQ 19 分 −1.85%。兩邊都有人落注，代表冇人夠膽 outright 睇半導體。"
+      },
+      {
+        "id": "event",
+        "title": "事件驅動逆市急升",
+        "tone": "up",
+        "tickers": [
+          "IONQ",
+          "MRNA"
+        ],
+        "body": "量子 IONQ 24 分 +8.39%、Moderna 18 分 +6.89% 係全榜唯一兩隻大升正股 —— 兩隻都係事件驅動（MRNA 上訴得直、IONQ 情緒炒作），但 IONQ 收市位置只 17.8%（從高位回落 82%），唔好當係有上升動力。"
+      },
+      {
+        "id": "passive",
+        "title": "假期週偏愛指數 ETF",
+        "tone": "neutral",
+        "tickers": [
+          "QQQ",
+          "VOO",
+          "TQQQ",
+          "SPCX"
+        ],
+        "body": "QQQ 41、VOO 27、TQQQ 19 —— 假期週冇人想揀股，散戶照買指數；SPCX 68 分（第 4 位）係全榜少數熱度高嘅非財報股。"
+      }
+    ]
+  },
+  "sectors": {
+    "items": [
+      {
+        "ticker": "XLE",
+        "name": "能源",
+        "pct": 1.3
+      },
+      {
+        "ticker": "XLB",
+        "name": "原材料",
+        "pct": 0.22
+      },
+      {
+        "ticker": "XLV",
+        "name": "醫療",
+        "pct": 0.2
+      },
+      {
+        "ticker": "XLF",
+        "name": "金融",
+        "pct": -0.02
+      },
+      {
+        "ticker": "XLP",
+        "name": "必需消費",
+        "pct": -0.06
+      },
+      {
+        "ticker": "XLY",
+        "name": "非必需消費",
+        "pct": -0.08
+      },
+      {
+        "ticker": "XLU",
+        "name": "公用事業",
+        "pct": -0.09
+      },
+      {
+        "ticker": "XLI",
+        "name": "工業",
+        "pct": -0.31
+      },
+      {
+        "ticker": "XLK",
+        "name": "科技",
+        "pct": -0.62
+      },
+      {
+        "ticker": "XLRE",
+        "name": "地產",
+        "pct": -0.69
+      },
+      {
+        "ticker": "XLC",
+        "name": "通訊服務",
+        "pct": -0.84
+      },
+      {
+        "ticker": "SMH",
+        "name": "半導體",
+        "pct": -1.74
+      },
+      {
+        "ticker": "BITW",
+        "name": "加密",
+        "pct": -1.82
+      }
+    ],
+    "highlights": [
+      "3 升 10 跌，升幅與跌幅性質完全不同",
+      "XLE +1.30% 但油價同日 −1.45%：資金搬入現金流，非睇好油價",
+      "10 個跌板塊中 6 個跌幅唔夠 0.1%：唔係恐慌拋售，係冇人肯出價"
+    ],
+    "commentary": "13 個板塊 3 升 10 跌，而且升幅同跌幅嘅性質完全不同。XLE +1.30% 排第一，但油價同日 −1.45% 收 78.73 —— 呢對組合唔尋常，反映係資金搬入能源股，唔係睇好油價；XLB +0.22%、XLV +0.20%（Moderna +6.89% 上訴得直帶動）同樣係「唔靠貼現」嘅錢。另一邊，BITW −1.82%（BTC −2.01%）、SMH −1.74%（MU −4.54%、TSM −1.56%、SOXL −5.79%）、XLC −0.84%（GOOGL 代碼被竊）三條線同時崩，再加 XLK −0.62%、XLRE −0.69%。唯一接近平收嘅係 XLF −0.02%、XLP −0.06%、XLY −0.08%、XLU −0.09% —— 十個跌板塊中六個跌幅唔夠 0.1%，即係唔係恐慌拋售，係冇人肯出價。"
+  },
+  "unusual_volume": {
+    "stage_label": "stage 2 最低門檻：Chg > +5% ＋ RVOL > 1.5, 價格 ≥ $10, 市值 ≥ $10B, 收位 > 50%",
+    "matched_count": 0,
+    "streak_zero_days": 5,
+    "streak_dates": [
+      "12/22",
+      "12/23",
+      "12/24",
+      "12/28",
+      "12/29"
+    ],
+    "movers": [],
+    "funnel_steps": [
+      {
+        "stage": "Stage 1",
+        "rule": "RVOL ≥ 2.0 · Chg > +5% → +2%",
+        "result": "0 命中",
+        "status": "empty"
+      },
+      {
+        "stage": "Stage 2",
+        "rule": "Chg > +5% · RVOL 1.9 → 1.5",
+        "result": "Server 端 1 隻入圍（IONQ）",
+        "status": "partial"
+      },
+      {
+        "stage": "收位過濾",
+        "rule": "(Close−Low)/(High−Low) > 50%",
+        "result": "IONQ 收位 17.8% 被擋 → 最終 0 隻",
+        "status": "blocked"
+      }
+    ],
+    "rejected_spotlight": {
+      "ticker": "IONQ",
+      "chg": "+8.39%",
+      "rvol": "2.74x",
+      "mcap": "$14B",
+      "close_pos": 17.8,
+      "reason": "睇落爆量大升，但收市位置僅 17.8%，日內升幅差唔多全部喺高位回吐，並非買盤主導收市。"
+    },
+    "near_misses": [
+      {
+        "ticker": "MRNA",
+        "chg": "+6.89%",
+        "rvol": "0.73x",
+        "note": "RVOL 唔夠"
+      },
+      {
+        "ticker": "S",
+        "chg": "+5.02%",
+        "rvol": "1.09x",
+        "note": "RVOL 唔夠"
+      },
+      {
+        "ticker": "OKTA",
+        "chg": "+4.99%",
+        "rvol": "1.08x",
+        "note": "RVOL 唔夠"
+      }
+    ],
+    "commentary": [
+      "連續第五日零命中（12/22、12/23、12/24、12/28、12/29）。假期週成交薄，RVOL 分母係 10 日均量（包含正常成交日），所以數學上容易跌難升。",
+      "唯一入圍嘅 IONQ 正好示範咗收位 filter 有咩用：+8.39%、爆量 2.74 倍睇落好靚，但 (Close−Low)/(High−Low) = 17.8%，即係日內升幅差唔多全部喺高位回吐 —— 買盤主導收市？唔係。",
+      "其餘大升股 RVOL 唔夠：MRNA +6.89% 只 RVOL 0.73、S +5.02% RVOL 1.09、OKTA +4.99% RVOL 1.08 —— 日子太靜，冇「爆量」呢回事。",
+      "所以今日唔應該喺 Section 5 搵交易機會，睇板塊（Section 4）同熱度（Section 3）更有資訊量。強行湊夠 10 隻只會誤導。"
+    ]
+  },
+  "rrg": {
+    "status": "ready",
+    "as_of": "2026-12-29",
+    "benchmark": "SPY",
+    "list_name": "Futu Top20",
+    "dates": [
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-28",
+      "2026-12-29"
+    ],
+    "n_valid": 19,
+    "n_list": 20,
+    "quadrant_counts": {
+      "Leading": 8,
+      "Weakening": 4,
+      "Improving": 4,
+      "Lagging": 3
+    },
+    "headline": "多數標的力度放慢或折返，動能未齊，等訊號確認好過追。",
+    "groups": {
+      "strong": [],
+      "momentum": [
+        "NVDA",
+        "SOXS"
+      ],
+      "weak": [
+        "IONQ",
+        "PANW",
+        "MRNA"
+      ],
+      "downward": [
+        "MU",
+        "SPCX",
+        "SOXL",
+        "QQQ",
+        "TSLA",
+        "TSM",
+        "VOO",
+        "GOOG",
+        "AVGO",
+        "SNDK",
+        "SKHY",
+        "GOOGL",
+        "TQQQ",
+        "AMD"
+      ]
+    },
+    "skipped": [
+      {
+        "ticker": "ANT",
+        "reason": "incomplete history (27/50 common days)"
+      }
+    ],
+    "stocks": [
+      {
+        "ticker": "PANW",
+        "heat": 17,
+        "x6": [
+          111.209,
+          110.969,
+          110.531,
+          110.017,
+          109.464,
+          109.324
+        ],
+        "y6": [
+          98.968,
+          99.21,
+          99.051,
+          98.651,
+          98.024,
+          98.029
+        ],
+        "x": 109.32,
+        "y": 98.03,
+        "q0": "Weakening",
+        "q1": "Weakening",
+        "q1_zh": "轉弱",
+        "qs": [
+          "Weakening",
+          "Weakening",
+          "Weakening",
+          "Weakening",
+          "Weakening",
+          "Weakening"
+        ],
+        "dx1": -0.14,
+        "dy1": 0.0,
+        "dx5": -1.89,
+        "dy5": -0.94,
+        "speed": 0.24,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": true,
+        "dir_arrow": "↖",
+        "rk_c": 8.0,
+        "group": "weak",
+        "summary": "強度回落，動能企穩",
+        "note": "轉弱連續 6+ 個交易日 · 強度 -0.1／動能 +0.0"
+      },
+      {
+        "ticker": "AVGO",
+        "heat": 27,
+        "x6": [
+          109.889,
+          109.353,
+          109.252,
+          108.697,
+          108.535,
+          107.94
+        ],
+        "y6": [
+          111.613,
+          108.835,
+          106.759,
+          104.375,
+          102.901,
+          101.047
+        ],
+        "x": 107.94,
+        "y": 101.05,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.59,
+        "dy1": -1.85,
+        "dx5": -1.95,
+        "dy5": -10.57,
+        "speed": 0.88,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 4.5,
+        "group": "downward",
+        "summary": "站穩領先，走勢平緩",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.6／動能 -1.9"
+      },
+      {
+        "ticker": "SPCX",
+        "heat": 68,
+        "x6": [
+          105.921,
+          105.174,
+          105.105,
+          104.804,
+          104.466,
+          104.238
+        ],
+        "y6": [
+          105.124,
+          102.462,
+          101.17,
+          99.906,
+          98.985,
+          98.662
+        ],
+        "x": 104.24,
+        "y": 98.66,
+        "q0": "Leading",
+        "q1": "Weakening",
+        "q1_zh": "轉弱",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Weakening",
+          "Weakening",
+          "Weakening"
+        ],
+        "dx1": -0.23,
+        "dy1": -0.32,
+        "dx5": -1.68,
+        "dy5": -6.46,
+        "speed": 0.25,
+        "consec": 3,
+        "cross": "12-24",
+        "diag": false,
+        "crossed_any": true,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 8.5,
+        "group": "downward",
+        "summary": "強度回落，動能企穩",
+        "note": "轉弱連續 3 個交易日 · 強度 -0.2／動能 -0.3"
+      },
+      {
+        "ticker": "TQQQ",
+        "heat": 19,
+        "x6": [
+          101.372,
+          101.482,
+          102.136,
+          102.646,
+          102.761,
+          102.432
+        ],
+        "y6": [
+          112.731,
+          112.455,
+          112.549,
+          112.097,
+          110.588,
+          108.002
+        ],
+        "x": 102.43,
+        "y": 108.0,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.33,
+        "dy1": -2.59,
+        "dx5": 1.06,
+        "dy5": -4.73,
+        "speed": 3.31,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 3.5,
+        "group": "downward",
+        "summary": "強度橫行，動能仍升",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.3／動能 -2.6"
+      },
+      {
+        "ticker": "IONQ",
+        "heat": 24,
+        "x6": [
+          111.087,
+          109.066,
+          106.403,
+          104.317,
+          101.969,
+          102.304
+        ],
+        "y6": [
+          109.053,
+          105.732,
+          101.172,
+          97.271,
+          92.858,
+          92.985
+        ],
+        "x": 102.3,
+        "y": 92.98,
+        "q0": "Leading",
+        "q1": "Weakening",
+        "q1_zh": "轉弱",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Weakening",
+          "Weakening",
+          "Weakening"
+        ],
+        "dx1": 0.34,
+        "dy1": 0.13,
+        "dx5": -8.78,
+        "dy5": -16.07,
+        "speed": 0.08,
+        "consec": 3,
+        "cross": "12-24",
+        "diag": false,
+        "crossed_any": true,
+        "up_right": true,
+        "dir_arrow": "↗",
+        "rk_c": 10.5,
+        "group": "weak",
+        "summary": "強度回落，動能企穩",
+        "note": "轉弱連續 3 個交易日 · 強度 +0.3／動能 +0.1"
+      },
+      {
+        "ticker": "MRNA",
+        "heat": 18,
+        "x6": [
+          102.447,
+          102.979,
+          103.324,
+          103.178,
+          101.631,
+          102.187
+        ],
+        "y6": [
+          96.827,
+          98.74,
+          100.259,
+          100.77,
+          98.685,
+          99.731
+        ],
+        "x": 102.19,
+        "y": 99.73,
+        "q0": "Weakening",
+        "q1": "Weakening",
+        "q1_zh": "轉弱",
+        "qs": [
+          "Weakening",
+          "Weakening",
+          "Leading",
+          "Leading",
+          "Weakening",
+          "Weakening"
+        ],
+        "dx1": 0.56,
+        "dy1": 1.05,
+        "dx5": -0.26,
+        "dy5": 2.9,
+        "speed": 0.71,
+        "consec": 2,
+        "cross": "12-28",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": true,
+        "dir_arrow": "↗",
+        "rk_c": 9.5,
+        "group": "weak",
+        "summary": "強度回落，動能企穩",
+        "note": "轉弱連續 2 個交易日 · 強度 +0.6／動能 +1.1"
+      },
+      {
+        "ticker": "AMD",
+        "heat": 17,
+        "x6": [
+          104.839,
+          103.789,
+          103.446,
+          102.693,
+          102.368,
+          101.866
+        ],
+        "y6": [
+          114.516,
+          111.52,
+          109.308,
+          106.302,
+          103.918,
+          101.369
+        ],
+        "x": 101.87,
+        "y": 101.37,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.5,
+        "dy1": -2.55,
+        "dx5": -2.97,
+        "dy5": -13.15,
+        "speed": 0.95,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 6.5,
+        "group": "downward",
+        "summary": "站穩領先，走勢平緩",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.5／動能 -2.5"
+      },
+      {
+        "ticker": "QQQ",
+        "heat": 41,
+        "x6": [
+          101.905,
+          101.697,
+          101.637,
+          101.52,
+          101.407,
+          101.261
+        ],
+        "y6": [
+          102.964,
+          102.353,
+          101.95,
+          101.483,
+          101.036,
+          100.571
+        ],
+        "x": 101.26,
+        "y": 100.57,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.15,
+        "dy1": -0.47,
+        "dx5": -0.64,
+        "dy5": -2.39,
+        "speed": 0.98,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 9.0,
+        "group": "downward",
+        "summary": "站穩領先，走勢平緩",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.1／動能 -0.5"
+      },
+      {
+        "ticker": "TSLA",
+        "heat": 34,
+        "x6": [
+          101.498,
+          101.762,
+          101.829,
+          101.641,
+          101.118,
+          100.763
+        ],
+        "y6": [
+          103.362,
+          103.856,
+          103.671,
+          102.797,
+          101.402,
+          100.448
+        ],
+        "x": 100.76,
+        "y": 100.45,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.35,
+        "dy1": -0.95,
+        "dx5": -0.73,
+        "dy5": -2.91,
+        "speed": 1.3,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 10.0,
+        "group": "downward",
+        "summary": "站穩領先，走勢平緩",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.3／動能 -0.9"
+      },
+      {
+        "ticker": "VOO",
+        "heat": 27,
+        "x6": [
+          100.729,
+          100.73,
+          100.737,
+          100.74,
+          100.743,
+          100.738
+        ],
+        "y6": [
+          100.795,
+          100.796,
+          100.808,
+          100.814,
+          100.82,
+          100.811
+        ],
+        "x": 100.74,
+        "y": 100.81,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.0,
+        "dy1": -0.01,
+        "dx5": 0.01,
+        "dy5": 0.02,
+        "speed": 1.43,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 9.0,
+        "group": "downward",
+        "summary": "站穩領先，走勢平緩",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.0／動能 -0.0"
+      },
+      {
+        "ticker": "GOOGL",
+        "heat": 19,
+        "x6": [
+          100.366,
+          100.812,
+          100.872,
+          100.997,
+          100.909,
+          100.569
+        ],
+        "y6": [
+          101.92,
+          102.868,
+          103.04,
+          103.146,
+          102.77,
+          101.867
+        ],
+        "x": 100.57,
+        "y": 101.87,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.34,
+        "dy1": -0.9,
+        "dx5": 0.2,
+        "dy5": -0.05,
+        "speed": 2.17,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 8.0,
+        "group": "downward",
+        "summary": "強度橫行，動能仍升",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.3／動能 -0.9"
+      },
+      {
+        "ticker": "GOOG",
+        "heat": 27,
+        "x6": [
+          100.175,
+          100.662,
+          100.749,
+          100.914,
+          100.796,
+          100.482
+        ],
+        "y6": [
+          101.95,
+          102.968,
+          103.185,
+          103.348,
+          102.911,
+          102.038
+        ],
+        "x": 100.48,
+        "y": 102.04,
+        "q0": "Leading",
+        "q1": "Leading",
+        "q1_zh": "領先",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading",
+          "Leading"
+        ],
+        "dx1": -0.31,
+        "dy1": -0.87,
+        "dx5": 0.31,
+        "dy5": 0.09,
+        "speed": 1.81,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 8.0,
+        "group": "downward",
+        "summary": "強度橫行，動能仍升",
+        "note": "領先連續 6+ 個交易日 · 強度 -0.3／動能 -0.9"
+      },
+      {
+        "ticker": "MU",
+        "heat": 71,
+        "x6": [
+          105.958,
+          104.555,
+          103.34,
+          102.047,
+          100.871,
+          99.225
+        ],
+        "y6": [
+          108.814,
+          104.682,
+          101.041,
+          97.773,
+          95.061,
+          91.997
+        ],
+        "x": 99.22,
+        "y": 92.0,
+        "q0": "Leading",
+        "q1": "Lagging",
+        "q1_zh": "落後",
+        "qs": [
+          "Leading",
+          "Leading",
+          "Leading",
+          "Weakening",
+          "Weakening",
+          "Lagging"
+        ],
+        "dx1": -1.65,
+        "dy1": -3.06,
+        "dx5": -6.73,
+        "dy5": -16.82,
+        "speed": 0.95,
+        "consec": 1,
+        "cross": "12-29",
+        "diag": false,
+        "crossed_any": true,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 15.5,
+        "group": "downward",
+        "summary": "跌勢放緩，仍在弱區",
+        "note": "落後首日 · 強度 -1.6／動能 -3.1"
+      },
+      {
+        "ticker": "TSM",
+        "heat": 30,
+        "x6": [
+          99.75,
+          99.421,
+          99.251,
+          98.905,
+          98.777,
+          98.474
+        ],
+        "y6": [
+          105.41,
+          104.593,
+          103.811,
+          102.666,
+          101.83,
+          100.657
+        ],
+        "x": 98.47,
+        "y": 100.66,
+        "q0": "Improving",
+        "q1": "Improving",
+        "q1_zh": "改善",
+        "qs": [
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving"
+        ],
+        "dx1": -0.3,
+        "dy1": -1.17,
+        "dx5": -1.28,
+        "dy5": -4.75,
+        "speed": 1.3,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 11.5,
+        "group": "downward",
+        "summary": "動能已過，強度待追",
+        "note": "改善連續 6+ 個交易日 · 強度 -0.3／動能 -1.2"
+      },
+      {
+        "ticker": "NVDA",
+        "heat": 98,
+        "x6": [
+          95.51,
+          95.446,
+          96.264,
+          96.864,
+          97.381,
+          97.583
+        ],
+        "y6": [
+          110.352,
+          109.737,
+          110.38,
+          110.403,
+          110.008,
+          108.743
+        ],
+        "x": 97.58,
+        "y": 108.74,
+        "q0": "Improving",
+        "q1": "Improving",
+        "q1_zh": "改善",
+        "qs": [
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving"
+        ],
+        "dx1": 0.2,
+        "dy1": -1.27,
+        "dx5": 2.07,
+        "dy5": -1.61,
+        "speed": 1.76,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": true,
+        "dir_arrow": "↘",
+        "rk_c": 8.5,
+        "group": "momentum",
+        "summary": "動能已過，強度待追",
+        "note": "改善連續 6+ 個交易日 · 強度 +0.2／動能 -1.3"
+      },
+      {
+        "ticker": "SKHY",
+        "heat": 24,
+        "x6": [
+          102.061,
+          100.759,
+          100.147,
+          99.098,
+          98.029,
+          96.772
+        ],
+        "y6": [
+          101.741,
+          99.456,
+          98.286,
+          96.575,
+          94.886,
+          92.798
+        ],
+        "x": 96.77,
+        "y": 92.8,
+        "q0": "Leading",
+        "q1": "Lagging",
+        "q1_zh": "落後",
+        "qs": [
+          "Leading",
+          "Weakening",
+          "Weakening",
+          "Lagging",
+          "Lagging",
+          "Lagging"
+        ],
+        "dx1": -1.26,
+        "dy1": -2.09,
+        "dx5": -5.29,
+        "dy5": -8.94,
+        "speed": 1.23,
+        "consec": 3,
+        "cross": "12-24",
+        "diag": false,
+        "crossed_any": true,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 16.5,
+        "group": "downward",
+        "summary": "跌勢放緩，仍在弱區",
+        "note": "落後連續 3 個交易日 · 強度 -1.3／動能 -2.1"
+      },
+      {
+        "ticker": "SNDK",
+        "heat": 26,
+        "x6": [
+          96.142,
+          94.975,
+          94.437,
+          94.114,
+          94.162,
+          94.127
+        ],
+        "y6": [
+          108.592,
+          105.547,
+          103.51,
+          101.867,
+          101.061,
+          100.125
+        ],
+        "x": 94.13,
+        "y": 100.12,
+        "q0": "Improving",
+        "q1": "Improving",
+        "q1_zh": "改善",
+        "qs": [
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving"
+        ],
+        "dx1": -0.04,
+        "dy1": -0.94,
+        "dx5": -2.02,
+        "dy5": -8.47,
+        "speed": 0.48,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 14.5,
+        "group": "downward",
+        "summary": "動能已過，強度待追",
+        "note": "改善連續 6+ 個交易日 · 強度 -0.0／動能 -0.9"
+      },
+      {
+        "ticker": "SOXL",
+        "heat": 41,
+        "x6": [
+          96.456,
+          94.849,
+          94.789,
+          94.067,
+          94.259,
+          93.383
+        ],
+        "y6": [
+          134.64,
+          128.489,
+          124.466,
+          118.974,
+          114.956,
+          108.76
+        ],
+        "x": 93.38,
+        "y": 108.76,
+        "q0": "Improving",
+        "q1": "Improving",
+        "q1_zh": "改善",
+        "qs": [
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving",
+          "Improving"
+        ],
+        "dx1": -0.88,
+        "dy1": -6.2,
+        "dx5": -3.07,
+        "dy5": -25.88,
+        "speed": 1.26,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": false,
+        "dir_arrow": "↙",
+        "rk_c": 9.5,
+        "group": "downward",
+        "summary": "動能已過，強度待追",
+        "note": "改善連續 6+ 個交易日 · 強度 -0.9／動能 -6.2"
+      },
+      {
+        "ticker": "SOXS",
+        "heat": 21,
+        "x6": [
+          83.402,
+          84.107,
+          83.828,
+          84.362,
+          84.654,
+          86.331
+        ],
+        "y6": [
+          73.274,
+          74.768,
+          76.033,
+          79.426,
+          83.498,
+          91.359
+        ],
+        "x": 86.33,
+        "y": 91.36,
+        "q0": "Lagging",
+        "q1": "Lagging",
+        "q1_zh": "落後",
+        "qs": [
+          "Lagging",
+          "Lagging",
+          "Lagging",
+          "Lagging",
+          "Lagging",
+          "Lagging"
+        ],
+        "dx1": 1.68,
+        "dy1": 7.86,
+        "dx5": 2.93,
+        "dy5": 18.08,
+        "speed": 3.07,
+        "consec": 6,
+        "cross": "",
+        "diag": false,
+        "crossed_any": false,
+        "up_right": true,
+        "dir_arrow": "↗",
+        "rk_c": 19.0,
+        "group": "momentum",
+        "summary": "動能急升，靜待過線",
+        "note": "落後連續 6+ 個交易日 · 強度 +1.7／動能 +7.9"
+      }
+    ],
+    "mobius_note": "領先區雖佔 8 隻但多數向下折返，僅 NVDA 與 SOXS 動能先行；整體未見共振突破，先等方向確認。"
+  },
+  "news": [
+    {
+      "category": "宏觀利率",
+      "headline": "標普連跌兩日，長債息帶頭向上（10 年 5.064%、30 年 5.46%、5 年 4.90%）",
+      "tickers": [
+        {
+          "sym": "IXIC",
+          "chg": "-0.61%"
+        },
+        {
+          "sym": "SMH",
+          "chg": "-1.74%"
+        },
+        {
+          "sym": "BTC",
+          "chg": "-2.01%"
+        }
+      ],
+      "summary": "長端債息上行壓住長久期估值，四樣商品與加密齊跌反映現金成本上升，而非避險。",
+      "detail": "投資者準備收尾 2026 最後一週，長端債息偏偏向上走。",
+      "impact": "納指 −0.61% 差過道指 −0.05%，SMH −1.74% 包尾；同時美元指數 +0.36% 到 106.78、金 −1.40%、油 −1.45%、BTC −2.01% —— 四樣商品同加密一齊跌，係現金成本上升而唔係避險（VIX 只 15.55）。"
+    },
+    {
+      "category": "AI / 科技",
+      "headline": "Google 披露 Gemini 模型代碼被竊：攻擊者用員工憑證入侵測試環境",
+      "tickers": [
+        {
+          "sym": "GOOGL",
+          "chg": "-1.59%"
+        },
+        {
+          "sym": "XLC",
+          "chg": "-0.84%"
+        }
+      ],
+      "summary": "AI 模型知識產權保護首次轉化為估值問題，直接壓抑 GOOGL 與通訊板塊。",
+      "detail": "Alphabet 喺申報文件講明，上週有人用一組員工憑證由測試環境偷走兩個 Gemini 模型嘅代碼。",
+      "impact": "GOOGL −1.59% 係 MAG9 第二弱，XLC −0.84%。AI 模型嘅知識產權保護第一次變成估值問題，而唔止係技術問題 —— 呢條線 2027 年仲有得跟。"
+    },
+    {
+      "category": "醫藥生科",
+      "headline": "Moderna 上訴得直，免付 13 億美元 Arbutus 專利和解金",
+      "tickers": [
+        {
+          "sym": "MRNA",
+          "chg": "+6.89%"
+        },
+        {
+          "sym": "XLV",
+          "chg": "+0.20%"
+        }
+      ],
+      "summary": "生科逆市突圍，帶動 XLV 醫療成為當日僅有三個收紅板塊之一。",
+      "detail": "聯邦巡迴上訴法院推翻特拉華州判決。",
+      "impact": "MRNA +6.89% 收 251.00 美元（熱度榜第 18）；同日 XLV 醫療 +0.20% 逆市收紅，係今日三個收紅板塊之一 —— 生科今日係防守資金嘅落腳點。"
+    },
+    {
+      "category": "半導體",
+      "headline": "美光 −4.54%，新一輪記憶體價格預測轉弱",
+      "tickers": [
+        {
+          "sym": "MU",
+          "chg": "-4.54%"
+        },
+        {
+          "sym": "SKHY",
+          "chg": "-3.42%"
+        },
+        {
+          "sym": "SNDK",
+          "chg": "-1.35%"
+        }
+      ],
+      "summary": "記憶體三兄弟齊跌拖累 SMH，再次確認儲存線定價權係半導體最弱一環。",
+      "detail": "Investing Club 提到新價格預測，MU 收 712.35 美元、熱度 71 排第三；SKHY −3.42%、SNDK −1.35%。",
+      "impact": "記憶體三兄弟齊跌，帶住 SMH −1.74%。儲存線嘅定價權問題係 2026 下半年半導體最弱一環，今日再確認一次。"
+    },
+    {
+      "category": "AI / 科技",
+      "headline": "眾議院民主黨傳召 Musk、Amodei、Altman、Zuckerberg 2 月作證",
+      "tickers": [
+        {
+          "sym": "META",
+          "chg": "-0.97%"
+        },
+        {
+          "sym": "TSLA",
+          "chg": "-0.41%"
+        }
+      ],
+      "summary": "AI 監管由行政命令走入立法程序，為 2027 年科技股埋下政策變數。",
+      "detail": "將接任能源及商業委員會主席嘅 Pallone 宣布，前沿 AI 五巨頭 2 月到國會。",
+      "impact": "AI 監管由行政命令走入立法程序，係 2027 年科技股嘅政策變數；今日市場反應唔大（META −0.97%、GOOGL 主要係被竊代碼拖累）。"
+    },
+    {
+      "category": "地緣與貿易",
+      "headline": "中國一夜掃 70 萬噸美國大豆，接近 2,500 萬噸年度採購目標",
+      "tickers": [
+        {
+          "sym": "貿易進度",
+          "chg": "利好"
+        }
+      ],
+      "summary": "短期支持農產品與乾散貨運價並降低 1 月關稅尾部風險，但 1/1 加拿大關稅未拆。",
+      "detail": "Reuters 報北京過去一夜買入逾 70 萬公噸。",
+      "impact": "貿易承諾按進度找數，短期支持農產品同乾散貨運價，亦降低 1 月關稅日曆嘅尾部風險 —— 但 1/1 加拿大汽車 50% 關稅期限仍然未拆。"
+    },
+    {
+      "category": "地緣與貿易",
+      "headline": "特朗普：美國「完全控制」霍爾木茲；古巴襲擊後稱構成「直接威脅」",
+      "tickers": [
+        {
+          "sym": "CL原油",
+          "chg": "-1.45%"
+        }
+      ],
+      "summary": "油價逆勢下跌反映市場仍按「不會升級」定價，一旦局勢升級油價會即時反射。",
+      "detail": "12/14 起霍爾木茲一帶有數十艘船被襲，伊朗話直接談判要美國先滿足條件；古巴空襲後美國航空停飛古巴線到 1/2。",
+      "impact": "油價反而 −1.45% 收 78.73 —— 市場仍然當呢兩條線係地區性事件；呢個定價係基於「唔會升級」嘅假設，一旦升級油價會即刻反射。"
+    }
+  ],
+  "upcoming": {
+    "window_label": "12/30 – 1/4 · HKT 時間",
+    "calendar": [
+      {
+        "date": "12/30（三）",
+        "time_et": "09:45 ET",
+        "time_hkt": "22:45 HKT",
+        "event": "芝加哥 PMI",
+        "meta": "預期 56.2 · 前值 57.4",
+        "impact": "medium"
+      },
+      {
+        "date": "12/30（三）",
+        "time_et": "14:00 ET",
+        "time_hkt": "12/31 03:00 HKT",
+        "event": "12 月 FOMC 會議紀要",
+        "meta": "本週唯一 High Impact · 關注對 1 月息口取向",
+        "impact": "high"
+      },
+      {
+        "date": "12/31（四）",
+        "time_et": "08:30 ET",
+        "time_hkt": "21:30 HKT",
+        "event": "首次申領失業救濟",
+        "meta": "預期 188K · 前值 181K",
+        "impact": "medium"
+      },
+      {
+        "date": "1/1（五）",
+        "time_et": "全日休市",
+        "time_hkt": "元旦假期",
+        "event": "元旦 — 美股休市",
+        "meta": "下一個交易日為 1/4（一）",
+        "impact": "holiday"
+      }
+    ],
+    "earnings": {
+      "status": "本週空窗期",
+      "summary": "12/28 – 1/1 冇 S&P 500 ／ 納指 100 公司放榜",
+      "next_wave": "下一輪焦點等 1 月中 2026 Q4 季績期，由銀行股開波"
+    },
+    "catalysts": [
+      {
+        "title": "FOMC 紀要對陣 5.064% 十年債息",
+        "body": "特朗普一直公開叫 Fed 減息、話 Fed 係「美國最大最危險嘅敵人」—— 紀要有冇透露委員對 1 月嘅取向，係估值線最大變數。"
+      },
+      {
+        "title": "1/1 雙重日曆期限同時到期",
+        "body": "晶片法案自動生效（Blackwell 禁售中國）＋ 加拿大汽車／零件 50% 關稅期限。"
+      },
+      {
+        "title": "霍爾木茲 + 古巴 雙地緣線",
+        "body": "油價今日跌 1.45% 係當「唔升級」定價，密切留意船隻襲擊數字變化。"
+      },
+      {
+        "title": "聖誕老人行情窗口倒數",
+        "body": "12/29 係第三個交易日，指數連兩日唔升；窗口仲有 12/30、12/31 ＋ 1/4、1/5 最後四日。"
+      }
+    ]
+  }
+}

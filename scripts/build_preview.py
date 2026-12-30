@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def build(output='LokiRS_Rankings_Dashboard_Preview.html', stocks=False):
-    html=(ROOT/'index.html').read_text()
+    html=(ROOT/'rs.html').read_text()
     css=[]
     for name in ['assets/fonts/fonts.css','assets/styles.css','assets/home.css']:
         path=ROOT/name

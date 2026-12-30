@@ -7,7 +7,9 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 const isCalmMode = () =>
-  reducedMotion.matches || document.documentElement.dataset.theme === 'reading';
+  reducedMotion.matches ||
+  document.documentElement.dataset.theme === 'reading' ||
+  document.documentElement.dataset.theme === 'light';
 
 /* 1. Enhance the Sacred Timeline SVG with living golden energy pulses & nexus ripples */
 function initSacredTimeline() {

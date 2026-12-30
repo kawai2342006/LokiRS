@@ -2,64 +2,228 @@
 <html lang="zh-Hant-HK" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#091b14">
-  <meta name="description" content="LokiRS 跨市場情報主頁：全球資產強弱、資金流、每日市場重點與美股異動。免費資料、公開公式。">
-  <title>LokiRS — 跨市場情報主頁</title>
+  <meta name="description" content="TVA 金融情報總局 · THE VARIANT ARCHIVE：分流進入 LokiRS 相對強弱情報局 或 TVA 財經日報（每日美股走勢與 RRG 輪動圖）。">
+  <title>TVA 金融情報總局 — THE VARIANT ARCHIVE</title>
   <link rel="icon" href="./assets/favicon.svg?v=1.2.0" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/ibm-plex-mono-400.woff2?v=1.2.0" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
-  <link rel="stylesheet" href="./assets/home.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/visuals.css?v=1.8.1">
-  <script type="module" src="./assets/app.js?v=1.8.1"></script>
+  <link rel="stylesheet" href="./assets/portal.css?v=1.0.0">
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var tab = params.get('tab');
+      if ((tab && ['home', 'stocks', 'watchlist', 'compare'].indexOf(tab) !== -1) || window.location.hash === '#rankings') {
+        window.location.replace('./rs.html' + window.location.search + window.location.hash);
+        return;
+      }
+      if (params.get('date')) {
+        window.location.replace('./daily.html' + window.location.search + window.location.hash);
+        return;
+      }
+      try {
+        var saved = localStorage.getItem('tva_theme_mode');
+        if (saved === 'reading' || saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script type="module" src="./assets/motion.js?v=1.8.0"></script>
+  <script type="module" src="./assets/portal.js?v=1.0.0"></script>
 </head>
-<body id="page-top">
-  <nav id="stocks-bookmarks" class="section-bookmarks" aria-label="美股排名頁內書籤" hidden>
-    <button type="button" data-jump="page-top" aria-label="跳至最頂" title="跳至最頂"><span class="bookmark-mark" aria-hidden="true">↑</span><span class="bookmark-label">最頂</span></button>
-    <button type="button" data-jump="overview-section" aria-label="跳至 01 市場概況" title="01 市場概況"><span class="bookmark-mark" aria-hidden="true">01</span><span class="bookmark-label">市場概況</span></button>
-    <button type="button" data-jump="strongest-panel" aria-label="跳至相對最強 TOP 10" title="相對最強 TOP 10"><span class="bookmark-mark" aria-hidden="true">↗</span><span class="bookmark-label">相對最強 TOP 10</span></button>
-    <button type="button" data-jump="rankings" aria-label="跳至 02 全部排名" title="02 全部排名"><span class="bookmark-mark" aria-hidden="true">02</span><span class="bookmark-label">全部排名</span></button>
-    <button type="button" data-jump="stock-table-region" aria-label="跳至全部資產表格" title="全部資產表格"><span class="bookmark-mark" aria-hidden="true">表</span><span class="bookmark-label">全部資產表格</span></button>
-  </nav>
-  <a class="skip-link" id="skip-content" href="#home-section">跳至主要內容</a>
-  <div class="archive-shell">
-  <div class="archive-line"><span>TVA / FINANCIAL INTELLIGENCE</span><span>THE VARIANT ARCHIVE <span class="archive-line-divider">/</span> <span id="archive-date">U.S. EQUITIES</span></span></div>
-  <header class="site-header">
-    <a class="brand" href="./" aria-label="LokiRS 首頁">
-      <img class="brand-symbol" src="./assets/crown.svg" width="58" height="76" alt="">
-      <span class="brand-copy"><span class="brand-wordmark">Loki<span class="brand-rs">RS</span></span><span class="brand-caption">相對強弱情報局<span>RELATIVE STRENGTH / EST. 2026</span></span></span>
-    </a>
-    <div class="header-actions"><span class="free-label"><i></i> 免費數據 · 開放公式</span><div class="header-buttons"><button class="button quiet theme-button" id="theme-toggle" title="關閉紙紋，切換至純色閱讀模式" aria-label="切換至純色閱讀模式" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM6 6h6M6 9h6M6 12h4"/></svg><span id="theme-label">閱讀模式</span></button><button id="method-open" class="button quiet">計算方法 <span>↗</span></button></div></div>
-    <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>LRS</b></span></div>
-  </header>
-  <nav class="main-nav" aria-label="主要功能"><div class="nav-items"><button class="nav-item active" data-view="home" aria-current="page"><span class="nav-index">00</span>首頁</button><button class="nav-item" data-view="stocks"><span class="nav-index">01</span>美股排名</button><button class="nav-item" data-view="watchlist"><span class="nav-index">02</span>自選清單 <span id="watch-count" class="count-pill">0</span></button><button class="nav-item" data-view="compare"><span class="nav-index">03</span>走勢比較</button></div><div class="nav-note">FOR ALL TIME. ALWAYS.</div></nav>
-  <main>
-    <div class="page-heading"><div><p class="eyebrow"><span class="file-tab" id="view-file">FIELD / 000</span><span id="view-kicker">THE MULTIVERSE DESK</span></p><h1 id="page-title">穿越市場時間線，<span>看清資金的方向。</span></h1><p class="page-subtitle" id="page-subtitle">從全球資產到美股異動，以公開數據追蹤市場強弱與資金輪動。</p></div><div class="snapshot-meta"><span class="meta-kicker">LATEST MARKET RECORD</span><span id="asof-label">讀取市場資料…</span><div><span class="status-dot" id="status-dot"></span><span id="coverage-label">正在載入</span><button class="icon-button" id="refresh" title="重新讀取已發布的數據檔" aria-label="重讀已發布快照"><svg viewBox="0 0 20 20"><path d="M16 7a6.5 6.5 0 1 0 .1 6M16 3v4h-4"/></svg></button></div></div></div>
-    <div class="timeline-rule" aria-hidden="true"><svg viewBox="0 0 1200 38" preserveAspectRatio="none"><path class="timeline-grid" d="M0 8h1200M0 19h1200M0 30h1200M150 0v38M450 0v38M750 0v38M1050 0v38"/><path class="timeline-branch" d="M0 24h250c50 0 50-14 100-14h185c50 0 50 20 100 20h215c45 0 45-12 90-12h260"/><path class="timeline-main" d="M0 24h620c55 0 55-17 110-17h180c50 0 50 17 100 17h190"/><circle cx="250" cy="24" r="2.8"/><circle cx="730" cy="7" r="2.8"/><circle cx="1010" cy="24" r="2.8"/></svg><span id="timeline-caption">MARKET SURVEILLANCE / CROSS-MARKET MEDIAN</span></div>
-    <div id="error-banner" class="error-banner" role="alert" hidden></div>
-    <section class="snapshot-controls" id="snapshot-controls" aria-label="美股快照類型" hidden>
-      <div class="snapshot-switch"><span class="filter-label">行情快照</span><div class="segmented" role="group" aria-label="選擇收市或盤中快照"><button type="button" data-snapshot-mode="close" class="selected" aria-pressed="true">收市快照</button><button type="button" data-snapshot-mode="intraday" aria-pressed="false">盤中 60m</button></div><span id="snapshot-mode-pill" class="snapshot-mode-pill">CLOSE</span><p id="snapshot-note" role="status">每日收市快照；盤中 60m 按紐約交易時段每小時自動發布。</p><button type="button" id="snapshot-check" class="text-button">檢查快照 ↻</button></div>
-    </section>
-    <div id="loading-state" class="loading-state" role="status"><span class="spinner"></span><span id="loading-message">正在讀取行情快照</span></div>
-    <section id="snapshot-empty" class="snapshot-empty panel" hidden aria-labelledby="snapshot-empty-title"><p class="panel-code">SNAPSHOT / AWAITING PUBLICATION</p><h2 id="snapshot-empty-title">尚未發布盤中快照</h2><p id="snapshot-empty-text"></p><a class="button quiet" href="https://github.com/kawai2342006/LokiRS/actions/workflows/pages.yml" target="_blank" rel="noopener">開啟行情更新流程 ↗</a></section>
-    <div id="dashboard" hidden>
-      <section id="home-section" class="home-section" tabindex="-1"><div class="home-loading">正在整理跨市場情報…</div></section>
-      <section class="market-strip" id="equity-strip" aria-label="市場快照" hidden><div><span class="strip-label">01 / 基準 SPY</span><strong id="spy-price">—</strong><span id="spy-change">—</span></div><div><span class="strip-label">02 / 本日跑贏 SPY</span><strong id="outperform-count">—</strong><span class="muted" id="outperform-pct"></span></div><div><span class="strip-label">03 / LokiRS 正分數</span><strong id="positive-count">—</strong><span class="muted">多時段綜合</span></div><div><span class="strip-label">04 / 行情覆蓋</span><strong id="coverage-count">—</strong><span class="muted" id="intra-count"></span></div></section>
-      <section class="overview-section" id="overview-section" tabindex="-1" hidden><div class="section-heading"><div><h2><span class="section-number">01</span> 市場概況</h2><span class="muted">MARKET TELEMETRY</span></div><button id="overview-toggle" class="text-button" aria-expanded="true" aria-controls="overview-grid">收起 −</button></div><div class="overview-grid" id="overview-grid"><article class="panel breadth-panel"><p class="panel-code">TELEMETRY / 01</p><div class="panel-heading"><h3>市場寬度</h3><span class="source-tag">本股票池</span></div><div id="breadth-content"></div><p class="panel-footnote">按每項指標的有效樣本計算，並非官方 S&P 500 成分統計。</p></article><article class="panel sentiment-panel"><p class="panel-code">SENTIMENT / 02</p><div class="panel-heading"><h3>恐懼與貪婪</h3><span class="source-tag" id="sentiment-source">CNN · 0–100</span></div><div id="sentiment-content"></div></article><article class="panel macro-panel"><p class="panel-code">LIQUIDITY / 03</p><div class="panel-heading"><h3>流動性與金融狀況</h3><span class="source-tag">FRED</span></div><div id="macro-content"></div><p class="panel-footnote">變化 = 約一個月前；各指標日期不同。只作市場背景。</p></article></div></section>
-      <section id="top-section" class="top-grid" hidden aria-label="強弱十強"><article class="panel leader-panel" id="strongest-panel" tabindex="-1"><p class="panel-code">VARIANT REGISTER / LEADERS</p><div class="panel-heading"><h2><span class="direction-icon positive">↗</span> 相對最強 <span class="muted small">TOP 10</span></h2><span class="small muted">LokiRS 分數</span></div><ol id="top-strong" class="leader-list"></ol></article><article class="panel leader-panel"><p class="panel-code">VARIANT REGISTER / LAGGARDS</p><div class="panel-heading"><h2><span class="direction-icon negative">↘</span> 相對最弱 <span class="muted small">TOP 10</span></h2><span class="small muted">LokiRS 分數</span></div><ol id="top-weak" class="leader-list"></ol></article></section>
-      <section class="ranking-section" id="rankings" tabindex="-1" hidden><div class="section-heading ranking-title"><div><span class="section-number">02</span><h2 id="ranking-title">全部排名</h2><span id="result-count" class="result-count"></span></div><button id="download-csv" class="button quiet">↓ 匯出 CSV</button></div><div class="filter-panel" id="ranking-filters" role="region" aria-label="排名篩選"><div class="filter-top"><label class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="search" type="search" placeholder="搜尋代號、名稱或板塊…" aria-label="搜尋代號、名稱或板塊"><kbd>/</kbd></label><select id="sector-filter" aria-label="篩選板塊"><option value="">全部板塊</option></select><div class="numeric-filter" id="numeric-filter"><select id="metric-filter" aria-label="篩選指標"><option value="score">LokiRS 分數</option><option value="h1">1H 超額</option><option value="h4">4H 超額</option><option value="d1">1D 超額</option><option value="d3">3D 超額</option><option value="week">一週超額</option><option value="fortnight">兩周超額</option><option value="month">一月超額</option><option value="sectorRank">板塊名次</option><option value="vsSector">vs 板塊</option><option value="rankDelta">排名變動</option><option value="streak">持續日數</option><option value="longRS">長線 RS</option><option value="price">價格</option><option value="marketCap">市值 USD</option></select><select id="operator-filter" aria-label="比較方式"><option value="gte">≥</option><option value="lte">≤</option></select><input id="value-filter" type="number" step="any" placeholder="數值" aria-label="篩選數值"><select id="cap-unit-filter" aria-label="市值單位" hidden><option value="1000">K</option><option value="1000000">M</option><option value="1000000000" selected>B</option></select></div></div><div class="filter-bottom"><span class="filter-label">快速篩選</span><div class="segmented" role="group" aria-label="強板塊篩選"><button data-sector-top="0" class="selected" aria-pressed="true">全部板塊</button><button data-sector-top="3" aria-pressed="false">首 3</button><button data-sector-top="5" aria-pressed="false">首 5</button></div><label class="check-filter"><input id="streak-filter" type="checkbox">持續 ≥7 日</label><label class="check-filter"><input id="long-filter" type="checkbox">長線強 ≥50</label><label class="check-filter"><input id="resilient-filter" type="checkbox">板塊抗跌（1D）</label><label class="check-filter" id="perp-label"><input id="perp-filter" type="checkbox">有合約</label><button id="reset-filters" class="text-button reset-button">重設</button></div><div class="preset-row" role="group" aria-label="一鍵策略篩選"><div class="preset-row-head"><span class="filter-label">策略快篩</span><span class="preset-hint">點選套用（可與板塊／搜尋疊加），再點取消；每張卡已列明條件</span></div><div class="preset-pills" id="preset-pills"><button type="button" class="preset-pill" data-preset="leader" aria-pressed="false"><span class="preset-title">🚀 主升領袖 <b class="preset-count" data-preset-count="leader"></b></span><small class="preset-rule">分數&gt;2 · 長線≥70 · 持續≥5日</small></button><button type="button" class="preset-pill" data-preset="breakout" aria-pressed="false"><span class="preset-title">⚡ 短線突圍 <b class="preset-count" data-preset-count="breakout"></b></span><small class="preset-rule">1H&gt;0 · 4H&gt;0 · 1D&gt;1%</small></button><button type="button" class="preset-pill" data-preset="sectorKing" aria-pressed="false"><span class="preset-title">🔥 強板塊龍頭 <b class="preset-count" data-preset-count="sectorKing"></b></span><small class="preset-rule">板塊前3 · vs板塊&gt;0 · 分數&gt;1</small></button><button type="button" class="preset-pill" data-preset="rankSurge" aria-pressed="false"><span class="preset-title">📈 排名急升 <b class="preset-count" data-preset-count="rankSurge"></b></span><small class="preset-rule">排名升≥50 · 1D&gt;0.5% · 分數&gt;0</small></button><button type="button" class="preset-pill" data-preset="steady" aria-pressed="false"><span class="preset-title">🏆 連勝長牛 <b class="preset-count" data-preset-count="steady"></b></span><small class="preset-rule">持續≥10日 · 長線≥75 · 一月&gt;0</small></button><button type="button" class="preset-pill" data-preset="resilient" aria-pressed="false"><span class="preset-title">🛡️ 逆市抗跌 <b class="preset-count" data-preset-count="resilient"></b></span><small class="preset-rule">vs板塊1D&gt;0.5% · 1D&gt;0.5% · 分數&gt;0</small></button><button type="button" class="preset-pill" data-preset="rebound" aria-pressed="false"><span class="preset-title">🔄 底部轉強 <b class="preset-count" data-preset-count="rebound"></b></span><small class="preset-rule">長線&lt;40 · 1D&gt;0.5% · 3D&gt;1%</small></button><button type="button" class="preset-pill" data-preset="megaCap" aria-pressed="false"><span class="preset-title">💎 巨頭領跑 <b class="preset-count" data-preset-count="megaCap"></b></span><small class="preset-rule">市值≥100B · 分數&gt;1 · 長線≥60</small></button></div><div id="preset-definition" class="preset-definition" hidden></div></div></div><section id="ranking-dashboard" class="ranking-dashboard is-collapsed" aria-labelledby="ranking-dashboard-title"><div class="ranking-dashboard-heading"><div><p class="panel-code">FILTERED UNIVERSE / SECTOR HEATMAP &amp; INTELLIGENCE</p><h2 id="ranking-dashboard-title">板塊熱力圖與篩選統計</h2><p id="dashboard-scope" role="status" aria-live="polite"></p></div><div id="dashboard-mini-kpis" class="dashboard-mini-kpis"></div><button id="ranking-dashboard-toggle" class="button dashboard-toggle-btn is-cta" aria-expanded="false" aria-controls="ranking-dashboard-content"><span class="cta-icon" aria-hidden="true">⊞</span><span class="cta-label">展開 37 板塊熱力圖與統計</span><span class="cta-arrow" aria-hidden="true">▾</span></button></div><div id="ranking-dashboard-content" hidden></div></section><div class="table-hint"><span>點欄名排序 · 點代號查看走勢，並在視窗代號旁按 ☆ 加入自選<span class="scroll-note"> · 超額以 % 顯示</span></span><div class="table-hint-controls"><div class="segmented table-columns-switch" role="group" aria-label="表格欄位模式"><button type="button" data-table-columns="compact" class="selected" aria-pressed="true" title="精簡 13 欄：一頁直覽分數、關鍵時段、板塊與 RS 走勢線">精簡欄位</button><button type="button" data-table-columns="full" aria-pressed="false" title="顯示全部 18 欄（含市值、3D、兩周、持續、長線）">完整 18 欄</button></div></div></div><div class="table-scroll" id="stock-table-region" tabindex="0" role="region" aria-label="可水平捲動的股票排名"><table id="stock-table"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="rank-col" data-sort="rank"><button># <span></span></button></th><th data-sort="rankDelta" title="上一交易日名次 − 本日名次；正數表示排名上升"><button>Δ <span></span></button></th><th class="asset-col"><span>資產</span></th><th data-sort="price"><button>價格 USD <span></span></button></th><th data-sort="marketCap" title="USD 市值：K = 千、M = 百萬、B = 十億；缺值置後，時點詳見各格提示。"><button>市值 USD <span></span></button><span class="column-sub">K / M / B</span></th><th data-sort="score" class="score-col" title="獨立開放公式，並非原站 LazyRS 分數"><button>LokiRS <span></span></button><span class="column-sub">綜合分數</span></th><th data-sort="h1" title="1 根完成小時 K 線；末根可不足一小時。點代號查看實際跨度。"><button>1H <span></span></button><span class="column-sub">超額</span></th><th data-sort="h4" title="4 根完成小時 K 線；跨夜按交易格計。點代號查看實際跨度。"><button>4H <span></span></button><span class="column-sub">超額</span></th><th data-sort="d1" title="1 個交易日：個股回報 − SPY 回報；單位回報差（以 % 顯示，數值為百分點）"><button>1D <span></span></button><span class="column-sub">超額</span></th><th data-sort="d3" title="3 個 SPY 交易日：個股回報 − SPY 回報；單位回報差（以 % 顯示，數值為百分點）。缺少相同起訖日便留空。"><button>3D <span></span></button><span class="column-sub">超額</span></th><th data-sort="week" title="7 個曆日，休市取目標日或之前最近的 SPY 交易日；個股回報 − SPY 回報。"><button>一週 <span></span></button><span class="column-sub">超額</span></th><th data-sort="fortnight" title="14 個曆日，休市取目標日或之前最近的 SPY 交易日；個股回報 − SPY 回報，單位回報差（以 % 顯示，數值為百分點）。"><button>兩周 <span></span></button><span class="column-sub">超額</span></th><th data-sort="month"><button>一個月 <span></span></button><span class="column-sub">超額</span></th><th data-sort="streak" title="連續位於本股票池 LokiRS 前 20% 的交易日數；由歷史行情重算"><button>持續 <span></span></button></th><th data-sort="longRS" title="63／126／189／252 個交易日超額按 40%／20%／20%／20% 加權，再轉為股票池內 0–100 百分位；80 約為強過八成股票，並非回報 80%。"><button>長線 <span></span></button></th><th data-sort="sectorRank"><button>板塊 # <span></span></button></th><th data-sort="vsSector" id="vs-sector-th"><button>vs 板塊 <span></span></button></th><th class="spark-col">RS 線<span class="column-sub">21 個交易日</span></th></tr></thead><tbody id="stock-body"></tbody></table></div><div id="empty-state" class="empty-state" hidden><span>⌕</span><h3>沒有符合條件的股票</h3><p>試試減少篩選條件，或搜尋其他代號。</p><button id="empty-reset" class="button">清除篩選</button></div><div class="pagination"><span id="page-info" class="muted"></span><div><label class="page-size-label">每頁 <select id="page-size" aria-label="每頁筆數"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option><option value="9999">全部</option></select></label><button id="prev-page" class="icon-button" aria-label="上一頁">←</button><span id="page-label"></span><button id="next-page" class="icon-button" aria-label="下一頁">→</button></div></div></section>
-      <section id="compare-section" hidden><div class="section-heading"><div><h2><span class="section-number">03</span> 時間線比較</h2><span class="muted">最多 10 隻 · 以共同交易日重新定基為 100</span></div><button id="export-chart" class="button quiet">↓ 匯出 SVG</button></div><div class="panel compare-panel"><div class="compare-toolbar"><label class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="compare-search" type="search" placeholder="輸入代號加入比較，如 NVDA" aria-label="搜尋比較股票"></label><select id="compare-period" aria-label="比較時段"><option value="21">近 21 個交易日</option><option value="64" selected>近 64 個交易日</option></select></div><div id="compare-results" class="compare-results" hidden></div><div id="compare-chips" class="compare-chips"></div><div id="compare-chart" class="large-chart"></div><p class="panel-footnote" id="compare-note">使用 Yahoo 股息及拆股調整收市價。只用所有已選資產均有數據的日期。</p></div></section>
+<body id="page-top" class="portal-body">
+  <div class="archive-shell portal-shell">
+    <div class="archive-line">
+      <span>TVA / FINANCIAL INTELLIGENCE</span>
+      <span>THE VARIANT ARCHIVE <span class="archive-line-divider">/</span> <span id="portal-date">COMMAND PORTAL</span></span>
     </div>
-    <footer class="site-footer"><div><a class="footer-brand" href="./">LokiRS<span> / THE VARIANT ARCHIVE</span></a><p>免費行情 · 可查核公式 · 跨市場觀測 · 相對強弱情報局</p></div><div class="footer-right"><button class="text-button" id="footer-method">數據來源及計算方法 ↗</button><p>獨立開源專案，與 Lazybeanz／RS Terminal 無隸屬關係。數據可能延遲或有缺漏，僅供研究參考。</p><span id="generated-label"></span></div></footer>
-    <div class="archive-footer"><span>TVA / EQUITIES DIVISION <span class="archive-line-divider">·</span> ARCHIVE 001</span><span>FOR ALL TIME. ALWAYS.</span></div>
-    <div class="publication-bar" id="publication-bar" aria-label="快照發布與行情更新"><div><p id="publication-status" role="status">正在檢查已發布快照…</p><small id="publication-help">每日美股收市後由排程抓取及重算；本頁每 60 秒檢查已發布版本。</small></div><div class="publication-actions"><button class="button quiet" id="stocks-auto" aria-pressed="true">美股自動檢查 60s</button><a class="button quiet" id="update-workflow" href="https://github.com/kawai2342006/LokiRS/actions/workflows/pages.yml" target="_blank" rel="noopener" title="已設每日自動排程；需要手動補跑時，倉庫擁有人可按 Run workflow 並勾選 refresh_data。">抓取最新行情 ↗</a></div></div>
-  </main>
+
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="TVA 金融情報總局">
+        <img class="brand-symbol" src="./assets/crown.svg" width="58" height="76" alt="">
+        <span class="brand-copy">
+          <span class="brand-wordmark">Loki<span class="brand-rs">TVA</span></span>
+          <span class="brand-caption">金融情報總局<span>THE VARIANT ARCHIVE / EST. 2026</span></span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span class="free-label"><i></i> 雙情報局統一入口 · 每日自動更新</span>
+        <div class="header-buttons">
+          <button type="button" class="button quiet theme-button" id="portal-theme-toggle" aria-label="切換顯示模式">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM6 6h6M6 9h6M6 12h4"/></svg>
+            <span id="portal-theme-label">淺色報紙</span>
+          </button>
+        </div>
+      </div>
+      <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>TVA</b></span></div>
+    </header>
+
+    <nav class="main-nav" aria-label="情報局分流導覽">
+      <div class="nav-items">
+        <a class="nav-item active" href="./" aria-current="page"><span class="nav-index">00</span>總局分流</a>
+        <a class="nav-item" href="./rs.html"><span class="nav-index">01</span>相對強弱情報局</a>
+        <a class="nav-item" href="./daily.html"><span class="nav-index">02</span>TVA 財經日報</a>
+        <a class="nav-item" href="./daily.html#sec-rrg"><span class="nav-index">03</span>RRG 輪動圖</a>
+      </div>
+      <div class="nav-note">FOR ALL TIME. ALWAYS.</div>
+    </nav>
+
+    <main>
+      <div class="page-heading portal-heading">
+        <div>
+          <p class="eyebrow">
+            <span class="file-tab">PORTAL / 000</span>
+            <span>TIME VARIANCE AUTHORITY · DUAL INTELLIGENCE DESK</span>
+          </p>
+          <h1>選擇你的情報時間線，<span>看清資金與敘事。</span></h1>
+          <p class="page-subtitle">左翼定量追蹤全球跨市場與 596 隻美股相對強弱；右翼每日收市直出 Mobius 深度拆解與互動式 RRG 相對強弱輪動圖。</p>
+        </div>
+        <div class="snapshot-meta">
+          <span class="meta-kicker">ARCHIVE STATUS</span>
+          <span id="portal-sync-date">正在同步雙局最新紀錄…</span>
+          <div>
+            <span class="status-dot" id="portal-status-dot"></span>
+            <span id="portal-sync-note">兩大情報局連線正常</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-rule" aria-hidden="true">
+        <svg viewBox="0 0 1200 38" preserveAspectRatio="none">
+          <path class="timeline-grid" d="M0 8h1200M0 19h1200M0 30h1200M150 0v38M450 0v38M750 0v38M1050 0v38"/>
+          <path class="timeline-branch" d="M0 24h250c50 0 50-14 100-14h185c50 0 50 20 100 20h215c45 0 45-12 90-12h260"/>
+          <path class="timeline-main" d="M0 24h620c55 0 55-17 110-17h180c50 0 50 17 100 17h190"/>
+          <circle cx="250" cy="24" r="2.8"/><circle cx="730" cy="7" r="2.8"/><circle cx="1010" cy="24" r="2.8"/>
+        </svg>
+        <span>SELECT YOUR DIVISION / SACRED TIMELINE</span>
+      </div>
+
+      <!-- Dual Division Gateway Grid -->
+      <section class="portal-grid" aria-label="情報局分流選擇">
+        <!-- Division 01: LokiRS 相對強弱情報局 -->
+        <article class="panel tilt-card portal-card portal-card-rs">
+          <div class="portal-card-top">
+            <p class="panel-code">DIVISION 01 / QUANTITATIVE RELATIVE STRENGTH</p>
+            <span class="source-tag" id="rs-asof-tag">LOADING…</span>
+          </div>
+
+          <div class="portal-card-head">
+            <div>
+              <h2>相對強弱情報局</h2>
+              <p class="portal-card-en numeric">LokiRS · CROSS-MARKET &amp; 596 U.S. EQUITIES</p>
+            </div>
+            <div class="portal-monogram numeric">01</div>
+          </div>
+
+          <p class="portal-card-desc">
+            獨立公開公式重算全球 32 項跨市場資產與 596 隻美股五時段綜合相對強弱分數；內建板塊熱力圖、8 大策略快篩、盤中 60 分鐘快照與多股走勢定基比較。
+          </p>
+
+          <div class="portal-telemetry" id="rs-telemetry">
+            <div class="portal-metric"><span>基準 SPY</span><strong class="numeric">—</strong><small>載入中</small></div>
+            <div class="portal-metric"><span>跨市場最強</span><strong class="numeric">—</strong><small>20D 超額</small></div>
+            <div class="portal-metric"><span>美股池覆蓋</span><strong class="numeric">—</strong><small>收市 / 60m</small></div>
+          </div>
+
+          <div class="portal-tags">
+            <span>跨市場 32 資產</span>
+            <span>596 美股 RS 排名</span>
+            <span>8 大策略快篩</span>
+            <span>盤中 60m 快照</span>
+          </div>
+
+          <div class="portal-actions">
+            <a href="./rs.html" class="button portal-cta">
+              <span>進入相對強弱情報局</span>
+              <span class="cta-arrow" aria-hidden="true">→</span>
+            </a>
+            <div class="portal-shortcuts">
+              <a href="./rs.html?tab=home">00 跨市場首頁</a>
+              <a href="./rs.html?tab=stocks">01 美股排名</a>
+              <a href="./rs.html?tab=watchlist">02 自選清單</a>
+              <a href="./rs.html?tab=compare">03 走勢比較</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Division 02: TVA 財經日報 -->
+        <article class="panel tilt-card portal-card portal-card-tva">
+          <div class="portal-card-top">
+            <p class="panel-code">DIVISION 02 / DAILY DISPATCH &amp; RRG ROTATION</p>
+            <span class="source-tag" id="tva-asof-tag">LOADING…</span>
+          </div>
+
+          <div class="portal-card-head">
+            <div>
+              <h2>TVA 財經日報</h2>
+              <p class="portal-card-en numeric">MOBIUS DAILY REPORT · INTERACTIVE RRG V5</p>
+            </div>
+            <div class="portal-monogram numeric">02</div>
+          </div>
+
+          <div class="portal-headline-preview" id="tva-headline-preview">
+            <span class="portal-preview-kicker">LATEST HEADLINE</span>
+            <strong id="tva-headline-text">正在讀取最新一期頭條…</strong>
+            <p id="tva-summary-text"></p>
+          </div>
+
+          <div class="portal-telemetry" id="tva-telemetry">
+            <div class="portal-metric"><span>S&amp;P 500</span><strong class="numeric">—</strong><small>收市</small></div>
+            <div class="portal-metric"><span>納斯達克</span><strong class="numeric">—</strong><small>收市</small></div>
+            <div class="portal-metric"><span>RRG 輪動圖</span><strong class="numeric">—</strong><small>Futu Top20</small></div>
+          </div>
+
+          <div class="portal-tags">
+            <span>Mobius 8 節深度拆解</span>
+            <span>富途熱度 TOP 20</span>
+            <span>全寬互動 RRG 輪動</span>
+            <span>HKT 經濟日曆</span>
+          </div>
+
+          <div class="portal-actions">
+            <a href="./daily.html" class="button portal-cta">
+              <span>進入 TVA 財經日報</span>
+              <span class="cta-arrow" aria-hidden="true">→</span>
+            </a>
+            <div class="portal-shortcuts">
+              <a href="./daily.html#sec-overview">01 大市結構</a>
+              <a href="./daily.html#sec-heat">03 富途熱度</a>
+              <a href="./daily.html#sec-rrg">06 全寬 RRG 圖</a>
+              <a href="./daily.html#sec-news">07 重大新聞</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Dual Division Comparison Reference Strip -->
+      <section class="panel portal-brief-strip" aria-label="兩大情報局分工說明">
+        <div class="portal-brief-item">
+          <span class="panel-code">WORKFLOW / 01</span>
+          <h3>先睇 TVA 財經日報，掌握大市敘事與輪動</h3>
+          <p>每個美股交易日 05:30 HKT 由 Hermes Agent 自動產出 8 節結構化分析，05:55 HKT 自動併入富途 TOP 20 互動式 RRG 輪動軌跡，30 秒睇清資金走向與風險催化劑。</p>
+        </div>
+        <div class="portal-brief-item">
+          <span class="panel-code">WORKFLOW / 02</span>
+          <h3>再入相對強弱情報局，精準量化選股與比價</h3>
+          <p>從跨市場資產強弱切入，再用 8 大策略快篩、37 板塊熱力圖與 596 隻美股五時段超額排名，鎖定真正跑贏 SPY 同所屬板塊嘅領跑標的。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <a class="footer-brand" href="./">LokiTVA<span> / THE VARIANT ARCHIVE</span></a>
+        <p>相對強弱情報局 × TVA 財經日報 · 統一檔案入口 · FOR ALL TIME. ALWAYS.</p>
+      </div>
+      <div class="footer-right">
+        <p>所有數據與日報分析僅供個人市場研究與資訊整理參考，唔構成任何投資建議。</p>
+        <span id="portal-footer-stamp">TVA / FINANCIAL INTELLIGENCE DIVISION</span>
+      </div>
+    </footer>
   </div>
-  <dialog id="detail-dialog" class="dialog"><div class="dialog-bar"><span class="eyebrow">VARIANT FILE / RELATIVE PERFORMANCE</span><button class="icon-button" data-close-dialog aria-label="關閉">×</button></div><div id="detail-content"></div></dialog>
-  <dialog id="method-dialog" class="dialog method-dialog"><div class="dialog-bar"><span class="eyebrow">RESEARCH ARCHIVE / METHODOLOGY</span><button class="icon-button" data-close-dialog aria-label="關閉">×</button></div><div class="method-content"><h2>每一個數字，都有出處。</h2><p>本專案以原頁的公開欄位為參考，獨立抓取免費行情並計算。會員欄位、會員趨勢篩選、波動率調整及原站封存名次不在範圍內。</p><div class="method-callout"><strong>LokiRS ≠ LazyRS</strong><p>美股五時段權重由公開快照估算，已核對 2026-10-30、2026-11-02、2026-11-04、2026-11-06 四日分數；未獲原站官方確認。本站仍用獨立行情重算，長線百分位、歷史名次及持續日數屬於近似重建。</p></div><h3>主頁：32 項跨市場資產</h3><p>主頁比較 32 項指定資產的回報中位數。各時段超額 = 資產回報 − 當期有效樣本中位數；1D／5D／20D／60D 以 SPY 交易日的相同日期為錨點，缺少起訖日期便留空。香港、外匯及加密市場的收市時間不同，並非同步即時行情。</p><code class="formula" id="home-score-formula">主頁 LokiRS = 0.5 × 超額 1D + 0.3 × 超額 5D + 0.2 × 超額 20D</code><p>Δ5D = 五個 SPY 交易日前名次 − 本日名次，使用同一固定資產池重算。主頁 RS 線使用每日中位數回報建立的參考指數。分數與異動門檻是本站公開替代方案，並非原站 LazyRS 原公式。</p><p>六個行情卡使用各資產最近完整日線及自己的日期，BTC 卡的 5D 為五個完整 UTC 日。跨市場表則統一按 SPY 交易日選取日期。南向淨買入 = 滬港通與深港通南向買入成交額 − 賣出成交額，單位先由百萬港元換成港元。美元穩定幣使用 DefiLlama 已換算美元的 peggedUSD 供應；7／30 日為曆日變化。Crypto 總市值及 BTC 市佔使用 CoinGecko 原數據與原時點。</p><h3>市值與篩選結果 Dashboard</h3><p>市值取自 Nasdaq 公開 Stock Screener，統一使用 USD，以 K（千）、M（百萬）、B（十億）顯示；市值可以在數值篩選選擇 ≥／≤，右方選擇 K／M／B 單位。抓取時點與收市價格時點分開記錄；來源未提供市值日期時只列抓取時間。更新失敗保留原市值及日期並標為舊值；未取得者顯示 —，市值篩選時排除。市值不是由股價推算。Dashboard 與全部排名共用搜尋、板塊及所有數值／快速篩選，統計完整篩選結果，與分頁無關。板塊沿用目前股票池分類；熱圖為該板塊內篩選股票的各指標中位數，並非板塊 ETF 回報。所有比例以該指標有值的股票為分母，0 不算跑贏 SPY。</p><h3>價格與超額回報</h3><p>Yahoo Finance 公開 chart 介面：日線 2 年、30 分鐘線近 58 天。日線回報及衍生指標使用股息及拆股調整後的 Adj Close；顯示價格及小時線則使用 Close。價格為最近完成交易日收市價；盤中超額欄另列自己的資料時點。只配對個股與 SPY 同一時間戳／交易日，不以較舊價格填補缺口。最新日線缺值時，只在完整同日小時線及價格調整紀錄可核對時重建收市價，並標示「收市重建」；原日線可用時重新抓取。已獨立核實的派息若尚未見於 Yahoo 調整價，會暫時補正除淨日前的日線；來源與金額在 CSV 列出，Yahoo 補齊後不重複套用。</p><code class="formula">超額(A, t₀, t₁) = 100 × [(A₁ / A₀ − 1) − (SPY₁ / SPY₀ − 1)]</code><p>超額 +3% 代表跑贏 SPY 3 個百分點；例如個股升 5%、SPY 升 2%。超額為正亦可能是跌幅較小。1D = 1 個交易日；3D = 3 個 SPY 交易日，並非三日超額相加。1H／4H = 重建常規交易時段的 1H K 線，分別比較 1／4 根完成 K 線。標準交易日末根只有 30 分鐘，因此收市時實際跨度為 0.5／3.5 小時；跨夜則按交易 K 線計。缺相同收盤點就留空；個股詳情另列精確時鐘小時回報。一週 = 7 個曆日；兩周 = 14 個曆日；一個月 = 前一個曆月同日（月末會截至有效日期），休市時取目標日或之前最近的 SPY 交易日。數值單位為回報差（以 % 顯示，數值為百分點）。</p><h3>盤中 60m 快照</h3><p>獨立儲存於 data/intraday.json，收市快照與每日收市排程維持獨立。盤中排程於紐約星期一至五 10:40、11:40、12:40、13:40、14:40、15:40 自動抓取，依紐約時區跟隨夏令時間；每支完整 60m K 線結束後預留約 10 分鐘。排程可能延遲，發布仍需下載及部署時間。休市或尚無當日完整 K 線、以及最新 K 線已發布時，只檢查 SPY 後跳過整批下載及部署。自動模式重用六小時內的完整日線快取，只強制更新小時線，使用兩條下載工作線減少來源壓力；同一日每種模式只儲存一份下載快取。亦可在 GitHub Actions 手動按 Run workflow，snapshot_mode 選 intraday，並勾選 refresh_data，強制重抓所有行情。只取本個紐約交易日、最近已完成的完整 60 分鐘常規時段 K 線，按開市 09:30 起每小時分組；首支為 09:30–10:30，標準交易日最後一支為 14:30–15:30，15:30–16:00 的半小時短 K 不採用，提早收市亦只計完整小時。兩支組成的 30m 線均須有值並已完成；盤前、未完成首支、週末或來源仍未提供當日完整 K 線時，流程不發布新版本並保留原快照。</p><p>所有個股與板塊必須配對 SPY 同一 K 線收盤點；缺值不以較舊 K 線代替。LokiRS、排名、板塊強弱、各期回報、市場寬度及 RS 末點重算至此時點；1H／4H 按 1／4 根完整小時 K 線收盤點計，跨夜會超過 1／4 個時鐘小時。1D 由上一交易日收市起計，其他日／週／月欄由原來相同日期錨點計至盤中；當日尚未收市的日線不當成收市數據。歷史 Adj Close 換算至上一原始收市價基準，再接上當前 60m 原始 Close；當日除權息／拆股者暫不計分，避免調整基準混用。Δ 對比畫面註明的先前收市排名；長線 RS 及持續日數沿用同日收市參考，沒有先前參考便留空。市值、宏觀、情緒及合約名單保留各自來源時點。網頁每 60 秒只讀取已發布檔案；盤中自動抓價由獨立的 GitHub 排程觸發。</p><h3>LokiRS 綜合分數（近似）</h3><code class="formula" id="score-formula">0.25 × 超額 1H + 0.25 × 超額 4H + 0.25 × 超額 1D + 0.15 × 超額 5D + 0.10 × 超額 20D</code><p>按分數由高至低排名，同分按代號排序。Δ = 上一交易日名次減本日名次。1H／4H 同時參與綜合分數，必須與當日 SPY 收盤點同步；缺少一項便不排名。「持續」按相同五時段公式重算連續位於前 20% 的交易日數。小時線歷史有限，數字後的 + 表示至少持續該日數；不會用舊日線公式補齊歷史。使用目前固定股票池，並非原站當日封存紀錄。</p><h3>長線 RS（近似）與板塊</h3><code class="formula" id="long-formula">長線值 = 0.4 × 超額 63D + 0.2 × 超額 126D + 0.2 × 超額 189D + 0.2 × 超額 252D</code><p>63／126／189／252D 約為 3／6／9／12 個月。長線值在有效股票間轉為 0–100 百分位，同值取平均名次；例如 80 約代表強過八成有效股票，不代表回報 80%，亦不代表跑贏 SPY 80 個百分點。缺少任何所需起訖日資料便留空。每股對應一個板塊 ETF，板塊按同一 LokiRS 公式排名。vs 板塊 = 個股 LokiRS − ETF LokiRS；「板塊抗跌（1D）」改看個股 1D 回報 − ETF 1D 回報。RS 線為個股／SPY 的股息及拆股調整價格比值，首個有效值重新定為 100。</p><h3>市場寬度與宏觀</h3><p>20／50 日線指標使用當日及之前完整交易日的簡單平均。上升家數比較前一收市；20 日升幅比較 20 個交易日前。分母只計該項指標有效的股票，並顯示有效樣本數。</p><p>FRED：高收益債利差 BAMLH0A0HYM2、投資級債利差 BAMLC0A0CM、金融狀況 NFCI、廣義美元 DTWEXBGS、10 年實質利率 DFII10。Fed 淨流動性 = WALCL − WTREGEN − RRPONTSYD（先統一美元單位）；以 WALCL 週觀測日為準，取當日或之前的其他分項，分項不可落後超過 8 日。WTREGEN 為每週平均，故此流動性估算不等於即時財政部餘額。</p><p>寬鬆百分位根據各序列近 3／5 年分佈計算，100 為較寬鬆。CNN 恐懼貪婪先讀取 MacroMicro 公開頁面已有的 CNN 觀測值，CNN 端點及註明來源的公開 CNN 數據鏡像作後備。失敗時保留舊值並標示原日期；缺值不自行合成。一週前及一月前只有在來源或同來源歷史紀錄有相應觀測值時才顯示。Binance 合約名單僅在其公開介面可用時啟用，無法取得會停用該篩選。</p><h3>資料狀態與更新</h3><div id="method-status"></div><p>網站「檢查更新」只重讀已發布的 JSON。實際抓價由 GitHub Actions 或本機 Python 執行，美國交易日後於香港時間星期二至六 05:56 開始抓取，08:17 備用；抓取及部署完成後才更新網站；排程可能延遲或漏觸發。美股頁新增每 60 秒檢查快照及重新顯示分頁後檢查。需要即時要求抓價時，倉庫擁有人可開啟「抓取最新行情」，按 Run workflow，snapshot_mode 選 close（收市）或 intraday（盤中 60m），並勾選 refresh_data。股票池是 2026-11-10 核對的 596 股公開名單快照，不會隨指數成分自動變更，可在 config/universe.json 編輯。</p><p>整批有效覆蓋率低於 80% 時不取代舊快照。宏觀更新失敗會保留舊值並標記過期；缺失股票不參與當期排名。免費端點可被限速、變更或拒絕存取。</p><div class="source-links"><a href="https://finance.yahoo.com/" target="_blank" rel="noopener">Yahoo Finance ↗</a><a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED ↗</a><a href="https://www.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener">CNN 指數 ↗</a><a href="https://en.macromicro.me/charts/50108/cnn-fear-and-greed" target="_blank" rel="noopener">MacroMicro 轉載 ↗</a><a href="https://github.com/whit3rabbit/fear-greed-data" target="_blank" rel="noopener">CNN 公開鏡像 ↗</a><a href="https://lazyrs.trade/?tab=stocks" target="_blank" rel="noopener">原參考頁 ↗</a></div><p class="panel-footnote">免費可存取不代表取得再分發授權；市場數據的使用及公開展示須遵守各來源條款。程式碼採 MIT，行情資料不包含於程式碼授權。</p></div></dialog>
-  <dialog id="market-dialog" class="dialog"><div class="dialog-bar"><span class="eyebrow">CROSS-MARKET / VARIANT FILE</span><button class="icon-button" data-close-dialog aria-label="關閉">×</button></div><div id="market-content"></div></dialog>
-  <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

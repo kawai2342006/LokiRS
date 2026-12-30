@@ -19,9 +19,11 @@ if intraday_path.exists():
     from intraday_snapshot import validate_intraday
     validate_intraday(json.loads(intraday_path.read_text()))
 OUT.mkdir(exist_ok=True)
-for filename in ["index.html"]:
-    shutil.copy2(ROOT / filename, OUT / filename)
+for filename in ["index.html", "rs.html", "daily.html"]:
+    if (ROOT / filename).exists():
+        shutil.copy2(ROOT / filename, OUT / filename)
 (OUT / ".nojekyll").touch()
-for directory in ["assets", "data"]:
-    shutil.copytree(ROOT / directory, OUT / directory, dirs_exist_ok=True)
+for directory in ["assets", "data", "tva"]:
+    if (ROOT / directory).exists():
+        shutil.copytree(ROOT / directory, OUT / directory, dirs_exist_ok=True)
 print(f"Built {OUT}: {len(data['rows'])} stocks; {home['meta']['currentCount']}/{home['meta']['universeCount']} cross-markets; {home['asOf']}")

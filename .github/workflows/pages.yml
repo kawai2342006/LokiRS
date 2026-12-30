@@ -73,6 +73,8 @@ jobs:
           node --check assets/home.js
           node --check assets/sentiment.js
           node --check assets/motion.js
+          node --check assets/portal.js
+          node --check tva/daily.js
       - name: Set a daily cache key in New York time
         id: cache-date
         if: steps.observation.outputs.close_action == 'refresh' && (github.event_name != 'workflow_dispatch' || inputs.refresh_data)
@@ -97,6 +99,12 @@ jobs:
         env:
           CLOSE_ACTION: ${{ steps.observation.outputs.close_action }}
         run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ -f data/latest.json ] && [ -f data/home.json ]; then
+            echo 'Push event with existing validated snapshot: reusing snapshot for fast static/TVA deployment.'
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+            echo 'reused=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$CLOSE_ACTION" = "home" ]; then
             echo 'Reusing the validated US close and refreshing only homepage markets.'
             if ! python -u scripts/update_home.py --refresh --workers 4; then
@@ -125,7 +133,7 @@ jobs:
           touch .nojekyll
           python scripts/build.py
       - name: Retain the calculated snapshot
-        if: steps.refresh.outputs.publish != 'false' && (github.event_name != 'workflow_dispatch' || inputs.refresh_data)
+        if: steps.refresh.outputs.publish != 'false' && steps.refresh.outputs.reused != 'true' && (github.event_name != 'workflow_dispatch' || inputs.refresh_data)
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

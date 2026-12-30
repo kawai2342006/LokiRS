@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant-HK" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#091b14">
+  <meta name="description" content="TVA 財經日報 — Mobius 每日美股走勢分析、富途熱度 TOP 20、13 大板塊資金流向與互動式 RRG 相對強弱輪動圖。">
+  <title>TVA 財經日報 — THE VARIANT ARCHIVE</title>
+  <link rel="icon" href="./assets/favicon.svg?v=1.2.0" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/ibm-plex-mono-400.woff2?v=1.2.0" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
+  <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
+  <link rel="stylesheet" href="./assets/visuals.css?v=1.8.1">
+  <link rel="stylesheet" href="./tva/daily.css?v=2.0.0">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('tva_theme_mode');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script type="module" src="./assets/motion.js?v=1.8.0"></script>
+  <script type="module" src="./tva/daily.js?v=2.0.0"></script>
+</head>
+<body id="page-top" class="daily-body">
+  <!-- Floating Bottom-Right Glass Bookmarks Dock (matching LokiRS V1.8) -->
+  <nav id="daily-bookmarks" class="section-bookmarks" aria-label="日報章節書籤">
+    <button type="button" data-jump="page-top" title="回到最頂"><span class="bookmark-mark">↑</span><span class="bookmark-label">最頂</span></button>
+    <button type="button" data-jump="sec-overview" title="01 大市"><span class="bookmark-mark">01</span><span class="bookmark-label">大市</span></button>
+    <button type="button" data-jump="sec-mag9" title="02 MAG9"><span class="bookmark-mark">02</span><span class="bookmark-label">MAG9</span></button>
+    <button type="button" data-jump="sec-heat" title="03 熱度榜"><span class="bookmark-mark">03</span><span class="bookmark-label">熱度</span></button>
+    <button type="button" data-jump="sec-sectors" title="04 板塊"><span class="bookmark-mark">04</span><span class="bookmark-label">板塊</span></button>
+    <button type="button" data-jump="sec-movers" title="05 異動"><span class="bookmark-mark">05</span><span class="bookmark-label">異動</span></button>
+    <button type="button" data-jump="sec-rrg" title="06 RRG輪動圖"><span class="bookmark-mark">RRG</span><span class="bookmark-label">輪動圖</span></button>
+    <button type="button" data-jump="sec-news" title="07 新聞"><span class="bookmark-mark">07</span><span class="bookmark-label">新聞</span></button>
+    <button type="button" data-jump="sec-upcoming" title="08 焦點日曆"><span class="bookmark-mark">08</span><span class="bookmark-label">日曆</span></button>
+  </nav>
+
+  <div class="archive-shell daily-shell">
+    <!-- Top Micro-Classification Bar -->
+    <div class="archive-line">
+      <span>
+        TVA / FINANCIAL INTELLIGENCE
+        <span class="archive-line-divider">/</span>
+        <a href="./" class="archive-back-link">← 總局分流</a>
+      </span>
+      <span>
+        THE VARIANT ARCHIVE
+        <span class="archive-line-divider">/</span>
+        <span id="daily-archive-date">DAILY DISPATCH</span>
+      </span>
+    </div>
+
+    <!-- LokiRS-Grade Masthead -->
+    <header class="site-header daily-header">
+      <a class="brand" href="./daily.html" aria-label="TVA 財經日報">
+        <img class="brand-symbol" src="./assets/crown.svg" width="58" height="76" alt="">
+        <span class="brand-copy">
+          <span class="brand-wordmark">TVA<span class="brand-rs">日報</span></span>
+          <span class="brand-caption">美股財經情報<span>TIME VARIANCE AUTHORITY / EST. 2026</span></span>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <span class="free-label"><i></i> <span id="daily-sync-label">JOB A + JOB C RRG 自動合併</span></span>
+        <div class="header-buttons daily-controls">
+          <label class="date-select-wrap" aria-label="選擇報告日期">
+            <span class="sr-only">報告日期</span>
+            <select id="dateSelect" class="daily-select"></select>
+          </label>
+          <button type="button" class="button quiet" id="expandAllBtn" aria-pressed="false" title="切換展開或精簡點評">
+            <span aria-hidden="true">⊞</span>
+            <span class="btn-text">展開全部</span>
+          </button>
+          <button type="button" class="button quiet theme-button" id="themeToggle" aria-pressed="false" title="切換檔案暗黑／淺色報紙">
+            <span class="theme-icon" aria-hidden="true">☀</span>
+            <span class="btn-text theme-label">淺色報紙</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>TVA</b></span></div>
+    </header>
+
+    <!-- Primary Division Navigation -->
+    <nav class="main-nav" aria-label="情報局切換導覽">
+      <div class="nav-items">
+        <a class="nav-item" href="./"><span class="nav-index">00</span>總局分流</a>
+        <a class="nav-item" href="./rs.html"><span class="nav-index">01</span>相對強弱情報局 ↗</a>
+        <a class="nav-item active" href="./daily.html" aria-current="page"><span class="nav-index">02</span>TVA 財經日報</a>
+      </div>
+      <div class="nav-note">FOR ALL TIME. ALWAYS.</div>
+    </nav>
+
+    <!-- Sticky Chapter Jump Console (100% Fixed Smooth Scroll) -->
+    <nav class="daily-jumpbar" id="dailyJumpbar" aria-label="日報章節快速跳轉">
+      <div class="daily-jumpbar-inner" id="sectionNav">
+        <button type="button" class="jump-btn active" data-jump="sec-overview"><span class="jump-idx">01</span>大市</button>
+        <button type="button" class="jump-btn" data-jump="sec-mag9"><span class="jump-idx">02</span>MAG9</button>
+        <button type="button" class="jump-btn" data-jump="sec-heat"><span class="jump-idx">03</span>熱度榜</button>
+        <button type="button" class="jump-btn" data-jump="sec-sectors"><span class="jump-idx">04</span>板塊</button>
+        <button type="button" class="jump-btn" data-jump="sec-movers"><span class="jump-idx">05</span>異動</button>
+        <button type="button" class="jump-btn jump-btn-accent" data-jump="sec-rrg"><span class="jump-idx">06</span>RRG 輪動圖</button>
+        <button type="button" class="jump-btn" data-jump="sec-news"><span class="jump-idx">07</span>新聞</button>
+        <button type="button" class="jump-btn" data-jump="sec-upcoming"><span class="jump-idx">08</span>焦點日曆</button>
+      </div>
+    </nav>
+
+    <main id="dashboard">
+      <div class="loading-state" id="loadingState">
+        <span class="spinner"></span>
+        <span class="numeric">LOADING VARIANT ARCHIVE TELEMETRY…</span>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <a class="footer-brand" href="./">TVA 財經日報<span> / THE VARIANT ARCHIVE</span></a>
+        <p>Mobius 每日美股分析 × RRG 輪動圖 · <a href="./rs.html" style="color:var(--accent);">切換至相對強弱情報局 ↗</a> · <a href="./" style="color:var(--accent);">返回總局分流</a></p>
+      </div>
+      <div class="footer-right">
+        <p>本報告純屬個人自動化資訊整理與市場觀察，唔構成任何投資建議。投資涉及風險，倉位自己管理。</p>
+        <span id="daily-footer-stamp">TIME VARIANCE AUTHORITY · FOR ALL TIME. ALWAYS.</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

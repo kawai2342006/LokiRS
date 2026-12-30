@@ -1,0 +1,466 @@
+@charset "UTF-8";
+/* TVA Financial Intelligence Portal Hub — extends LokiRS 3D Temporal Brass & Obsidian tokens */
+
+.portal-shell {
+  min-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-shell main {
+  flex: 1;
+}
+
+.portal-heading {
+  padding-bottom: 16px;
+}
+
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin: 22px 0 26px;
+}
+
+.portal-card {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 26px 24px;
+  border-top: 2px solid var(--accent);
+  position: relative;
+  overflow: hidden;
+}
+
+.portal-card::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 1.5px solid var(--accent);
+  border-right: 1.5px solid var(--accent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.portal-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.portal-card-top .panel-code {
+  margin: 0;
+}
+
+.portal-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.portal-card-head h2 {
+  font-size: clamp(24px, 2.4vw, 31px);
+  letter-spacing: 1.6px;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.portal-card-en {
+  margin-top: 6px;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+}
+
+.portal-monogram {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  background: rgba(205, 180, 119, 0.08);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(245, 230, 191, 0.2);
+}
+
+.portal-card-desc {
+  font-size: 13px;
+  line-height: 1.88;
+  color: var(--text);
+  opacity: 0.92;
+  margin-bottom: 18px;
+}
+
+.portal-headline-preview {
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: rgba(205, 180, 119, 0.06);
+}
+
+.portal-preview-kicker {
+  display: block;
+  font: 600 8.5px/1.4 var(--mono);
+  letter-spacing: 1.5px;
+  color: var(--amber);
+  margin-bottom: 5px;
+}
+
+.portal-headline-preview strong {
+  display: block;
+  font: 800 17px/1.5 var(--serif);
+  color: var(--text);
+  letter-spacing: 0.5px;
+}
+
+.portal-headline-preview p {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.portal-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  background: rgba(3, 10, 7, 0.52);
+  margin-bottom: 18px;
+}
+
+.portal-metric {
+  padding: 12px 13px;
+  border-right: 1px solid var(--border-soft);
+  min-width: 0;
+}
+
+.portal-metric:last-child {
+  border-right: 0;
+}
+
+.portal-metric span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-metric strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-metric small {
+  display: block;
+  margin-top: 4px;
+  font: 500 10px/1.4 var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 22px;
+}
+
+.portal-tags span {
+  font: 500 10px/1.4 var(--mono), var(--font);
+  color: var(--accent);
+  border: 1px solid var(--border-soft);
+  background: rgba(205, 180, 119, 0.05);
+  padding: 4px 9px;
+}
+
+.portal-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.portal-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 18px;
+  justify-content: space-between;
+  border: 1px solid #f4e2b2;
+  background: linear-gradient(135deg, #ead49a 0%, #cdb477 52%, #b59148 100%);
+  color: #081811;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  box-shadow: 0 10px 26px rgba(205, 180, 119, 0.24), inset 0 1px 0 rgba(255, 250, 234, 0.8);
+}
+
+.portal-cta span {
+  color: #081811;
+}
+
+.portal-cta:hover {
+  background: linear-gradient(135deg, #f5e3b0 0%, #dec483 55%, #c5a155 100%);
+  border-color: #fff6dc;
+  color: #05110c;
+  box-shadow: 0 14px 32px rgba(205, 180, 119, 0.36), inset 0 1px 0 rgba(255, 252, 240, 0.9);
+}
+
+.portal-cta .cta-arrow {
+  font: 700 16px/1 var(--mono);
+  transition: transform 0.24s var(--ease-tactile);
+}
+
+.portal-cta:hover .cta-arrow {
+  transform: translateX(4px);
+}
+
+.portal-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 4px;
+}
+
+.portal-shortcuts a {
+  font: 500 11px/1.6 var(--mono), var(--font);
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.portal-shortcuts a:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* Bottom Workflow Explanation Strip */
+.portal-brief-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.portal-brief-item {
+  padding: 20px 24px;
+  border-right: 1px solid var(--border-soft);
+}
+
+.portal-brief-item:last-child {
+  border-right: 0;
+}
+
+.portal-brief-item .panel-code {
+  margin-bottom: 7px;
+}
+
+.portal-brief-item h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.portal-brief-item p {
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+
+/* Archival Paper Light Theme Support (matching TVA Daily Light Toggle) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3ede0;
+  --panel: #fbf7ee;
+  --panel-2: #f6f0e3;
+  --deep: #e8e0cf;
+  --text: #15261d;
+  --muted: #526458;
+  --subtle: #526458;
+  --accent: #8c6a22;
+  --amber: #a85e16;
+  --border: rgba(140, 106, 34, 0.28);
+  --border-soft: rgba(140, 106, 34, 0.14);
+  --accent-bg: rgba(140, 106, 34, 0.08);
+  --hover: #f2ead8;
+  --positive: #187943;
+  --negative: #c43f2d;
+  --positive-bg: rgba(24, 121, 67, 0.09);
+  --negative-bg: rgba(196, 63, 45, 0.08);
+  --surface-glass: linear-gradient(165deg, rgba(255, 253, 247, 0.96) 0%, rgba(248, 243, 232, 0.98) 100%);
+  --shadow: 0 18px 48px rgba(34, 28, 14, 0.1);
+}
+
+:root[data-theme="light"] body {
+  background: radial-gradient(ellipse 80% 420px at 88% 0%, rgba(180, 145, 70, 0.12), transparent 65%), var(--deep);
+}
+
+:root[data-theme="light"] .temporal-field {
+  opacity: 0;
+}
+
+:root[data-theme="light"] .archive-shell {
+  background: linear-gradient(165deg, #fcf9f2 0%, #f5efe2 100%);
+  box-shadow: 0 20px 56px rgba(34, 28, 14, 0.12);
+}
+
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .snapshot-meta {
+  background: #fffdf7;
+  box-shadow: 0 8px 22px rgba(34, 28, 14, 0.07);
+}
+
+:root[data-theme="light"] .portal-telemetry {
+  background: #f4eee0;
+}
+
+:root[data-theme="light"] .brand-wordmark {
+  background: linear-gradient(135deg, #6e4f12 0%, #9d7728 50%, #7a5815 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:root[data-theme="light"] .page-heading h1 {
+  text-shadow: none;
+}
+
+:root[data-theme="light"] .page-heading h1 span {
+  background: linear-gradient(120deg, #7d5b16, #a86416);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:root[data-theme="light"] .seal {
+  background: radial-gradient(circle, #fcf8ed, #efe6d2);
+  box-shadow: 0 8px 18px rgba(34, 28, 14, 0.12);
+}
+
+:root[data-theme="light"] .seal b {
+  color: #7a5815;
+  text-shadow: none;
+}
+
+:root[data-theme="light"] .button.quiet {
+  background: #fffdf7;
+  color: var(--text);
+  box-shadow: 0 3px 10px rgba(34, 28, 14, 0.07);
+}
+
+:root[data-theme="light"] .portal-cta {
+  background: linear-gradient(135deg, #214030 0%, #13281d 100%);
+  border-color: #8c6a22;
+  color: #f4e6c3;
+  box-shadow: 0 8px 22px rgba(21, 38, 29, 0.22);
+}
+
+:root[data-theme="light"] .portal-cta span {
+  color: #f4e6c3;
+}
+
+@media (max-width: 1020px) {
+  .portal-grid,
+  .portal-brief-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal-brief-item {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .portal-brief-item:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .archive-shell {
+    width: calc(100% - 16px);
+    margin: 8px auto;
+    padding: 0 14px;
+  }
+  .site-header {
+    min-height: auto;
+    padding: 14px 0;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand-symbol {
+    width: 38px;
+    height: 50px;
+  }
+  .brand-wordmark {
+    font-size: 34px;
+    letter-spacing: -2px;
+  }
+  .brand-caption,
+  .seal,
+  .nav-note {
+    display: none;
+  }
+  .header-actions {
+    margin-left: auto;
+    gap: 6px;
+  }
+  .free-label {
+    display: none;
+  }
+  .main-nav {
+    min-height: 44px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-items {
+    gap: 16px;
+  }
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 0 14px;
+  }
+  .snapshot-meta {
+    width: 100%;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .portal-card {
+    padding: 18px 16px 18px;
+  }
+  .portal-telemetry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .portal-metric {
+    padding: 10px 8px;
+  }
+  .portal-metric strong {
+    font-size: 13.5px;
+  }
+}

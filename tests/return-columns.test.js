@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from '../assets/rankings.js';
 
 const app=readFileSync(new URL('../assets/app.js',import.meta.url),'utf8');
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../rs.html',import.meta.url),'utf8');
 function declaration(name){
   const start=app.indexOf(`function ${name}(`);
   assert.ok(start>=0,name);
