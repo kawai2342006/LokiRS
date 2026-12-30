@@ -191,7 +191,9 @@ function initCardTilt() {
       activeCard = card || null;
       if (activeCard) activeCard.classList.add('is-tilting');
     }
-    const glow = event.target.closest?.('.glow-surface');
+    // Never illuminate an enclosing .glow-surface panel while hovering a child .tilt-card
+    // (prevents wide parent spotlight from bleeding onto neighboring cards in grids like Heat Top 20)
+    const glow = activeCard ? null : event.target.closest?.('.glow-surface');
     if (glow !== activeGlow) {
       if (activeGlow) resetGlow(activeGlow);
       activeGlow = glow || null;
@@ -586,7 +588,7 @@ function initLokiCursor() {
   themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
-/* 7. Iconic TVA Amber-Orange Timedoor Page Transition */
+/* 7. Cinema-Grade 6-Stage TVA Amber-Orange Timedoor Page Transition (Full-Screen PC & Mobile) */
 function initTimedoorTransition() {
   if (reducedMotion.matches) return;
 
@@ -595,19 +597,28 @@ function initTimedoorTransition() {
   overlay.className = 'tva-timedoor';
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `
-    <div class="timedoor-portal">
-      <div class="timedoor-core"></div>
+    <div class="timedoor-ambient"></div>
+    <div class="timedoor-slit"></div>
+    <div class="timedoor-flare"></div>
+    <div class="timedoor-frame">
+      <div class="timedoor-haze"></div>
+      <div class="timedoor-plasma"></div>
       <div class="timedoor-scan"></div>
-      <span class="timedoor-stamp">TVA TIMEDOOR // JUMPING BRANCH</span>
+      <div class="timedoor-rim"></div>
+      <div class="timedoor-embers">
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <span class="timedoor-stamp">TVA // TIMEDOOR ACTIVE</span>
     </div>`;
   document.body.appendChild(overlay);
 
-  // Arrival dissolve if we just stepped through a Timedoor
+  // Stage 6 Arrival: Open Timedoor framing the live destination page -> reverse suction collapse -> center flare vanish
   try {
     if (sessionStorage.getItem('tva_timedoor_arriving') === '1') {
       sessionStorage.removeItem('tva_timedoor_arriving');
       overlay.classList.add('is-arriving');
-      setTimeout(() => overlay.classList.remove('is-arriving'), 360);
+      setTimeout(() => overlay.classList.remove('is-arriving'), 540);
     }
   } catch (e) {}
 
@@ -634,10 +645,11 @@ function initTimedoorTransition() {
     navigating = true;
     try { sessionStorage.setItem('tva_timedoor_arriving', '1'); } catch (e) {}
     overlay.classList.remove('is-arriving');
+    void overlay.offsetWidth;
     overlay.classList.add('is-opening');
     setTimeout(() => {
       window.location.href = dest.href;
-    }, 310);
+    }, 485);
   });
 }
 

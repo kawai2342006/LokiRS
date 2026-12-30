@@ -181,15 +181,20 @@ body.daily-body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
   opacity: var(--glow-o, 0);
   background: radial-gradient(
-    440px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(240, 222, 174, 0.14),
-    rgba(141, 221, 155, 0.045) 38%,
+    400px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(240, 222, 174, 0.13),
+    rgba(141, 221, 155, 0.04) 38%,
     transparent 70%
   );
-  transition: opacity 0.28s ease;
+  transition: opacity 0.14s ease;
+}
+
+.glow-surface > * {
+  position: relative;
+  z-index: 1;
 }
 
 :root[data-theme="light"] .glow-surface::before,
@@ -333,7 +338,7 @@ body.daily-body {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin: 0 0 18px;
+  margin: 0 0 30px;
 }
 
 .daily-kpi-tile {
@@ -788,6 +793,43 @@ body.daily-body {
   white-space: nowrap;
 }
 
+.mag-logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid rgba(205, 180, 119, 0.28);
+  background: rgba(3, 10, 7, 0.78);
+  color: #edf2f7;
+  box-shadow: inset 0 1px 0 rgba(240, 230, 203, 0.12);
+}
+
+.mag-logo svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.mag-logo-fallback {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.spotlight-head-id {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+:root[data-theme="light"] .mag-logo {
+  background: #fffdf7;
+  color: #1a241e;
+  border-color: rgba(140, 106, 34, 0.3);
+}
+
 .mag-table tbody tr {
   cursor: pointer;
   transition: background 0.16s ease;
@@ -997,7 +1039,16 @@ body.daily-body {
   padding: 10px 13px;
   border: 1px solid var(--border-soft);
   background: rgba(7, 20, 15, 0.76);
-  transition: all 0.18s ease;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.heat-card.tilt-card::before {
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(240, 222, 174, 0.14),
+    rgba(141, 221, 155, 0.04) 40%,
+    transparent 72%
+  );
 }
 
 .heat-card:hover {

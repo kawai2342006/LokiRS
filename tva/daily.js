@@ -53,7 +53,7 @@ const state = {
   rrgPhase: 5.0,         // continuous float [0 .. N-1]
   rrgHoldTimer: 0,       // pause cleanly at final day before looping
   rrgPlaying: true,      // DEFAULT: auto-looping smooth animation!
-  rrgSpeed: 1.5,         // DEFAULT: 1.5x brisk smooth speed
+  rrgSpeed: 2.0,         // DEFAULT: 2x crisp fluid loop speed
   rrgRaf: 0,
   rrgLastTs: 0,
   newsCat: 'all'
@@ -118,6 +118,33 @@ function weekdayZh(dateStr) {
   const dt = new Date(`${dateStr}T12:00:00Z`);
   if (Number.isNaN(dt.getTime())) return '';
   return ['日', '一', '二', '三', '四', '五', '六'][dt.getUTCDay()];
+}
+
+/* --------------------------------------------------------------------------
+   Bespoke Crisp Inline SVG Brand Logos for MAG9 Companies
+   -------------------------------------------------------------------------- */
+const COMPANY_LOGOS = {
+  AAPL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.68c-.02-2.08 1.7-3.09 1.78-3.14-.97-1.42-2.48-1.61-3.02-1.63-1.28-.13-2.51.76-3.16.76-.66 0-1.66-.74-2.73-.72-1.4.02-2.7.82-3.42 2.08-1.46 2.54-.37 6.3 1.05 8.36.7 1.01 1.53 2.14 2.62 2.1 1.05-.04 1.45-.68 2.72-.68 1.27 0 1.63.68 2.74.66 1.13-.02 1.85-1.03 2.54-2.04.8-1.17 1.13-2.3 1.15-2.36-.03-.01-2.24-.86-2.27-3.39zM14.3 6.53c.58-.7.97-1.68.86-2.66-.84.03-1.86.56-2.46 1.26-.54.62-1.01 1.62-.88 2.57.93.07 1.89-.47 2.48-1.17z"/></svg>',
+  MSFT: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8.5" height="8.5" fill="#f25022"/><rect x="12.5" y="3" width="8.5" height="8.5" fill="#7fba00"/><rect x="3" y="12.5" width="8.5" height="8.5" fill="#00a4ef"/><rect x="12.5" y="12.5" width="8.5" height="8.5" fill="#ffb900"/></svg>',
+  NVDA: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#76b900" d="M12 4.5c-4.7 0-8.6 2.9-10 7.1 1.6 4.4 5.5 7.4 10.3 7.4 3.4 0 6.5-1.4 8.7-3.9l-1.9-1.5c-1.7 1.8-4.1 2.9-6.8 2.9-3.4 0-6.2-2-7.5-5 1.1-2.7 3.8-4.6 7.2-4.6 2.7 0 5.1 1.4 6.2 3.5h-5.8v2.2h8.8c.2-.7.3-1.4.3-2.1 0-3.4-4-6-9.5-6z"/><circle cx="11.8" cy="11.7" r="2.2" fill="#b4f042"/></svg>',
+  GOOGL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4c-.2 1.2-1 2.3-2.1 3v2.5h3.4c2-1.8 2.9-4.5 2.9-7.4z"/><path fill="#34a853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.4-2.5c-.9.6-2 1-3.3 1-2.5 0-4.7-1.7-5.5-4H3v2.6C4.7 19.9 8.1 22 12 22z"/><path fill="#fbbc05" d="M6.5 14.1c-.2-.6-.3-1.3-.3-2.1s.1-1.5.3-2.1V7.3H3C2.3 8.7 2 10.3 2 12s.3 3.3 1 4.7l3.5-2.6z"/><path fill="#ea4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8C16.9 3 14.7 2 12 2 8.1 2 4.7 4.1 3 7.3l3.5 2.6c.8-2.3 3-4 5.5-4z"/></svg>',
+  AMZN: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.8 13.7c-.2.2-.5.2-.7 0-.9-.7-1.1-1.1-1.6-1.8-1.5 1.5-2.6 2-4.6 2-2.3 0-4.2-1.4-4.2-4.3 0-2.2 1.2-3.8 3-4.5 1.5-.7 3.7-.8 5.3-1v-.4c0-.7.1-1.5-.3-2.1-.4-.5-1.1-.8-1.7-.8-1.2 0-2.2.6-2.5 1.8-.1.3-.3.5-.5.5l-2.6-.3c-.2-.1-.5-.3-.4-.6C4.6 1.8 7.1.8 9.6.8c1.3 0 3 .3 4 1.3 1.3 1.2 1.2 2.8 1.2 4.5v4.1c0 1.2.5 1.8 1 2.4.2.2.2.5 0 .7l-1-.1zm-2.8-5.3c-1.4 0-3 .3-3 2.2 0 1 .5 1.6 1.4 1.6.6 0 1.2-.4 1.5-1 .4-.7.4-1.4.4-2.3v-.5h-.3z" transform="translate(1.5,1.2) scale(0.92)"/><path fill="none" stroke="#ff9900" stroke-width="2" stroke-linecap="round" d="M4.2 17.6c4.4 2.7 10.6 2.8 15.1.1"/><path fill="#ff9900" d="M18.3 16.4l2.7.5-1.4 2.5z"/></svg>',
+  META: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#1890ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.2 7.5c-2.5 0-4.4 2.4-4.4 5.3 0 2.5 1.4 3.9 3.1 3.9 1.9 0 3.1-1.6 4.7-4.5l1.4-2.5c1.5-2.6 2.7-4.2 4.8-4.2 2.4 0 4.4 2.4 4.4 5.5 0 2.6-1.4 4.7-3.4 4.7-1.9 0-3.1-1.4-4.6-4.1l-1.4-2.5c-1.2-2.1-2.5-1.6-4.6-1.6z"/></svg>',
+  TSLA: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e82127" d="M12 5.4c3.3 0 6.7.6 9.3 1.7-.4.8-1 1.4-1.8 1.6-2-.7-4.3-1.1-6.5-1.1l-1 1.8-1-1.8c-2.2 0-4.5.4-6.5 1.1-.8-.2-1.4-.8-1.8-1.6C5.3 6 8.7 5.4 12 5.4zM12 10.4l3-1.8-3 12.6L9 8.6l3 1.8zM3.1 5.1c2.8-1.2 5.8-1.8 8.9-1.8s6.1.6 8.9 1.8l-.5.9C17.8 5 15 4.4 12 4.4S6.2 5 3.6 6l-.5-.9z"/></svg>',
+  SPCX: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#56c8ff" stroke-width="2" stroke-linecap="round" d="M3.5 18.8C7.6 11.4 13.8 6.4 21.2 4.6"/><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M5.2 6.8l12.2 11.8"/><circle cx="20.4" cy="4.8" r="1.4" fill="#cdb477"/></svg>',
+  ANT: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#d99b66" d="M9.6 4.5h2.7l5.2 15h-2.7l-1.1-3.3H8.3l-1.1 3.3H4.5l5.1-15zm1.3 3.7L9.1 13.8h3.7l-1.9-5.6zM15.4 4.5h2.5l4.1 15h-2.5l-4.1-15z"/></svg>'
+};
+COMPANY_LOGOS.GOOG = COMPANY_LOGOS.GOOGL;
+COMPANY_LOGOS.ANTH = COMPANY_LOGOS.ANT;
+
+function renderCompanyLogo(ticker) {
+  const key = String(ticker || '').toUpperCase();
+  const svg = COMPANY_LOGOS[key];
+  if (svg) {
+    return `<span class="mag-logo mag-logo-${esc(key.toLowerCase())}" aria-hidden="true">${svg}</span>`;
+  }
+  const ch = esc(key.slice(0, 2) || '•');
+  return `<span class="mag-logo mag-logo-fallback numeric" aria-hidden="true">${ch}</span>`;
 }
 
 /* --------------------------------------------------------------------------
@@ -540,8 +567,7 @@ function renderHero(r) {
       <span class="tva-stamp is-verdict" aria-hidden="true">MOBIUS FILED</span>
     </div>
 
-    <div class="daily-kpi-strip">${kpis}</div>
-    ${pulse ? `<div class="macro-pulse-bar">${pulse}</div>` : ''}`;
+    <div class="daily-kpi-strip">${kpis}</div>`;
 }
 
 /* --------------------------------------------------------------------------
@@ -712,7 +738,7 @@ function updateMag9UI() {
       <tbody>
         ${list.map((s) => `
           <tr class="${state.magSelected === s.ticker ? 'selected' : ''}" data-mag-row="${esc(s.ticker)}">
-            <td><span class="mag-stock-cell"><span class="sym-tag">${esc(s.ticker)}</span><span style="font-weight:600;">${esc(s.name)}</span></span></td>
+            <td><span class="mag-stock-cell">${renderCompanyLogo(s.ticker)}<span class="sym-tag">${esc(s.ticker)}</span><span style="font-weight:600;">${esc(s.name)}</span></span></td>
             <td class="num numeric ${key === 'close' ? 'sorted-col' : ''}">$${Number(s.close).toFixed(2)}</td>
             <td class="num numeric ${signClass(s.chg_1d)} ${key === 'chg_1d' ? 'sorted-col' : ''}"><span class="bar-inline">${miniBar(s.chg_1d, max1d)}<span>${esc(fmtPct(s.chg_1d))}</span></span></td>
             <td class="num numeric ${signClass(s.chg_5d)} ${key === 'chg_5d' ? 'sorted-col' : ''}"><span class="bar-inline">${miniBar(s.chg_5d, max5d)}<span>${esc(fmtPct(s.chg_5d))}</span></span></td>
@@ -724,7 +750,7 @@ function updateMag9UI() {
   if (cur) {
     spot.innerHTML = `
       <div class="spotlight-panel">
-        <span class="spotlight-badge">${esc(cur.ticker)}</span>
+        <span class="spotlight-head-id">${renderCompanyLogo(cur.ticker)}<span class="spotlight-badge">${esc(cur.ticker)}</span></span>
         <div>
           <strong style="color:var(--text);">${esc(cur.name)}（$${Number(cur.close).toFixed(2)} · 今日 <span class="${signClass(cur.chg_1d)}">${esc(fmtPct(cur.chg_1d))}</span> · 5日 <span class="${signClass(cur.chg_5d)}">${esc(fmtPct(cur.chg_5d))}</span>）</strong>
           <p style="margin-top:4px;font-size:13px;line-height:1.72;color:var(--text);opacity:.92;">${esc(cur.note || '暫無單股點評。')}</p>
@@ -1153,7 +1179,6 @@ function renderSectionRRG(r) {
         <div class="rrg-playback-bar">
           <button type="button" class="button" id="rrgPlayBtn" style="min-height:32px;padding:4px 13px;">${state.rrgPlaying ? '⏸ 暫停循環' : '▶ 播放輪動'}</button>
           <div class="rrg-speed-group" role="group" aria-label="播放速度">
-            <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 0.5 ? 'active' : ''}" data-rrg-speed="0.5">0.5×</button>
             <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 1 ? 'active' : ''}" data-rrg-speed="1">1×</button>
             <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 1.5 ? 'active' : ''}" data-rrg-speed="1.5">1.5×</button>
             <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 2 ? 'active' : ''}" data-rrg-speed="2">2×</button>
