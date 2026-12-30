@@ -88,32 +88,54 @@ const TILT_SELECTOR = [
   '.ranking-chart-panel',
   '.home-tile',
   '.home-pulse-card',
-  '.home-flow-card'
+  '.home-flow-card',
+  '.daily-kpi-tile',
+  '.daily-hero-verdict',
+  '.heat-card',
+  '.sec-hl-box',
+  '.catalyst-card',
+  '.og-card-btn',
+  '.portal-visual-card'
+].join(',');
+
+/* Specular brass cursor halo without 3D tilt (keeps wide tables & interactive canvases crisp) */
+const GLOW_ONLY_SELECTOR = [
+  '.daily-panel',
+  '.rrg-full-chart-panel',
+  '.news-card'
 ].join(',');
 
 function initCardTilt() {
   const attach = root => {
-    const targets = root.matches?.(TILT_SELECTOR)
+    const tiltTargets = root.matches?.(TILT_SELECTOR)
       ? [root]
       : [...(root.querySelectorAll?.(TILT_SELECTOR) || [])];
-    targets.forEach(el => {
+    tiltTargets.forEach(el => {
       if (el.dataset.tiltReady) return;
       el.dataset.tiltReady = 'true';
       el.classList.add('tilt-card');
+    });
+
+    const glowTargets = root.matches?.(GLOW_ONLY_SELECTOR)
+      ? [root]
+      : [...(root.querySelectorAll?.(GLOW_ONLY_SELECTOR) || [])];
+    glowTargets.forEach(el => {
+      if (el.dataset.glowReady || el.classList.contains('tilt-card')) return;
+      el.dataset.glowReady = 'true';
+      el.classList.add('glow-surface');
     });
   };
 
   attach(document);
 
   let activeCard = null;
+  let activeGlow = null;
   let rafId = 0;
   let pointerX = 0;
   let pointerY = 0;
 
-  const updateTilt = () => {
-    rafId = 0;
-    if (!activeCard || isCalmMode() || !finePointer.matches) return;
-    const rect = activeCard.getBoundingClientRect();
+  const updateSpotlight = (el, doTilt) => {
+    const rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
     const px = (pointerX - rect.left) / rect.width;
@@ -121,17 +143,26 @@ function initCardTilt() {
     const clampedX = Math.max(0, Math.min(1, px));
     const clampedY = Math.max(0, Math.min(1, py));
 
-    // Subtle, crisp 3D angle — larger panels tilt gentler so data stays razor-sharp
-    const maxTilt = rect.width > 520 ? 1.8 : rect.width > 300 ? 2.8 : 4.2;
-    const ry = ((clampedX - 0.5) * 2 * maxTilt).toFixed(2);
-    const rx = ((0.5 - clampedY) * 2 * maxTilt).toFixed(2);
+    el.style.setProperty('--mx', `${(clampedX * 100).toFixed(1)}%`);
+    el.style.setProperty('--my', `${(clampedY * 100).toFixed(1)}%`);
+    el.style.setProperty('--glow-o', '1');
 
-    activeCard.style.setProperty('--rx', `${rx}deg`);
-    activeCard.style.setProperty('--ry', `${ry}deg`);
-    activeCard.style.setProperty('--lift', '-4px');
-    activeCard.style.setProperty('--mx', `${(clampedX * 100).toFixed(1)}%`);
-    activeCard.style.setProperty('--my', `${(clampedY * 100).toFixed(1)}%`);
-    activeCard.style.setProperty('--glow-o', '1');
+    if (doTilt) {
+      // Subtle, crisp 3D angle — larger panels tilt gentler so data stays razor-sharp
+      const maxTilt = rect.width > 520 ? 1.6 : rect.width > 300 ? 2.6 : 4.0;
+      const ry = ((clampedX - 0.5) * 2 * maxTilt).toFixed(2);
+      const rx = ((0.5 - clampedY) * 2 * maxTilt).toFixed(2);
+      el.style.setProperty('--rx', `${rx}deg`);
+      el.style.setProperty('--ry', `${ry}deg`);
+      el.style.setProperty('--lift', '-4px');
+    }
+  };
+
+  const updateTilt = () => {
+    rafId = 0;
+    if (isCalmMode() || !finePointer.matches) return;
+    if (activeCard) updateSpotlight(activeCard, true);
+    if (activeGlow && activeGlow !== activeCard) updateSpotlight(activeGlow, false);
   };
 
   const resetCard = card => {
@@ -143,12 +174,15 @@ function initCardTilt() {
     card.style.setProperty('--glow-o', '0');
   };
 
+  const resetGlow = el => {
+    if (!el) return;
+    el.style.setProperty('--glow-o', '0');
+  };
+
   document.addEventListener('pointermove', event => {
     if (isCalmMode() || !finePointer.matches) {
-      if (activeCard) {
-        resetCard(activeCard);
-        activeCard = null;
-      }
+      if (activeCard) { resetCard(activeCard); activeCard = null; }
+      if (activeGlow) { resetGlow(activeGlow); activeGlow = null; }
       return;
     }
     const card = event.target.closest?.('.tilt-card');
@@ -157,17 +191,20 @@ function initCardTilt() {
       activeCard = card || null;
       if (activeCard) activeCard.classList.add('is-tilting');
     }
-    if (!activeCard) return;
+    const glow = event.target.closest?.('.glow-surface');
+    if (glow !== activeGlow) {
+      if (activeGlow) resetGlow(activeGlow);
+      activeGlow = glow || null;
+    }
+    if (!activeCard && !activeGlow) return;
     pointerX = event.clientX;
     pointerY = event.clientY;
     if (!rafId) rafId = requestAnimationFrame(updateTilt);
   }, { passive: true });
 
   document.addEventListener('pointerleave', () => {
-    if (activeCard) {
-      resetCard(activeCard);
-      activeCard = null;
-    }
+    if (activeCard) { resetCard(activeCard); activeCard = null; }
+    if (activeGlow) { resetGlow(activeGlow); activeGlow = null; }
   });
 
   // Watch dynamically rendered content (dashboard KPIs, home tiles, etc.)

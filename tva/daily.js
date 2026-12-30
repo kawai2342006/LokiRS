@@ -47,10 +47,13 @@ const state = {
   rrgSelected: null,     // DEFAULT: null (panoramic full overview!)
   rrgHovered: null,
   rrgZoomCore: false,
+  rrgZoom: 1.0,          // Interactive PC mouse-wheel zoom [0.5 .. 6.0]
+  rrgPanX: 0,            // Pan offset in RRG data X units
+  rrgPanY: 0,            // Pan offset in RRG data Y units
   rrgPhase: 5.0,         // continuous float [0 .. N-1]
   rrgHoldTimer: 0,       // pause cleanly at final day before looping
   rrgPlaying: true,      // DEFAULT: auto-looping smooth animation!
-  rrgSpeed: 1.0,
+  rrgSpeed: 1.5,         // DEFAULT: 1.5x brisk smooth speed
   rrgRaf: 0,
   rrgLastTs: 0,
   newsCat: 'all'
@@ -63,6 +66,8 @@ const rrgEngine = {
   labelPos: new Map(),   // ticker -> {x, y} damped screen coords
   hitTargets: [],        // [{ticker, x, y, r, lx, ly, lw, lh}]
   bounds: null,
+  plotRect: null,
+  ro: null,
   canvas: null,
   ctx: null,
   w: 1160,
@@ -133,18 +138,63 @@ function renderSparklineSvg(values, isPositive) {
 }
 
 /* --------------------------------------------------------------------------
-   Smooth Section Jump & Scroll Spy (Zero Window Scroll Cancellation)
+   Smooth Section Jump, Zero-Jitter Pinned Bar & Scroll Spy
    -------------------------------------------------------------------------- */
-function setActiveJump(id) {
+let jumpbarTouching = false;
+
+function setActiveJump(id, forceCenter = false) {
   const nav = document.getElementById('sectionNav');
   document.querySelectorAll('#sectionNav .jump-btn, #daily-bookmarks button').forEach((btn) => {
     const match = btn.getAttribute('data-jump') === id;
     btn.classList.toggle('active', match);
-    if (match && nav && btn.closest('#sectionNav')) {
-      const targetLeft = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
-      nav.scrollLeft = Math.max(0, targetLeft);
+    if (match && nav && !jumpbarTouching && btn.closest('#sectionNav')) {
+      const btnL = btn.offsetLeft;
+      const btnR = btnL + btn.offsetWidth;
+      const viewL = nav.scrollLeft;
+      const viewR = viewL + nav.clientWidth;
+      if (forceCenter || btnL < viewL + 10 || btnR > viewR - 10) {
+        const targetLeft = btnL - (nav.clientWidth - btn.offsetWidth) / 2;
+        nav.scrollLeft = Math.max(0, targetLeft);
+      }
     }
   });
+}
+
+function setupPinnedJumpbar() {
+  const sentinel = document.getElementById('jumpbarSentinel');
+  const slot = document.getElementById('dailyJumpbarSlot');
+  const bar = document.getElementById('dailyJumpbar');
+  const nav = document.getElementById('sectionNav');
+  if (!sentinel || !slot || !bar || sentinel.dataset.pinReady) return;
+  sentinel.dataset.pinReady = '1';
+
+  const syncSlotHeight = () => {
+    if (!bar.classList.contains('is-pinned')) {
+      const h = Math.round(bar.getBoundingClientRect().height);
+      if (h > 20) slot.style.minHeight = `${h}px`;
+    }
+  };
+  syncSlotHeight();
+  window.addEventListener('resize', syncSlotHeight, { passive: true });
+
+  if (nav) {
+    nav.addEventListener('touchstart', () => { jumpbarTouching = true; }, { passive: true });
+    nav.addEventListener('touchend', () => { setTimeout(() => { jumpbarTouching = false; }, 350); }, { passive: true });
+    nav.addEventListener('touchcancel', () => { jumpbarTouching = false; }, { passive: true });
+  }
+
+  if ('IntersectionObserver' in window) {
+    const pinIO = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const shouldPin = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+      if (shouldPin !== bar.classList.contains('is-pinned')) {
+        if (shouldPin) syncSlotHeight();
+        bar.classList.toggle('is-pinned', shouldPin);
+      }
+    }, { threshold: 0 });
+    pinIO.observe(sentinel);
+  }
 }
 
 function jumpToSection(targetId) {
@@ -152,15 +202,15 @@ function jumpToSection(targetId) {
   jumpLockUntil = Date.now() + 850;
   if (targetId === 'page-top') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setActiveJump('page-top');
+    setActiveJump('page-top', true);
     return;
   }
   const target = document.getElementById(targetId);
   if (!target) return;
   const bar = document.getElementById('dailyJumpbar');
-  const offset = (bar ? bar.getBoundingClientRect().height : 54) + 14;
+  const offset = (bar ? bar.getBoundingClientRect().height : 50) + 14;
   const top = target.getBoundingClientRect().top + window.scrollY - offset;
-  setActiveJump(targetId);
+  setActiveJump(targetId, true);
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   try { window.history.replaceState(null, '', `#${targetId}`); } catch (e) {}
 }
@@ -193,6 +243,7 @@ function syncThemeUI() {
 function initHeaderControls() {
   syncThemeUI();
   bindJumpControls();
+  setupPinnedJumpbar();
 
   document.getElementById('themeToggle')?.addEventListener('click', () => {
     const cur = document.documentElement.dataset.theme || 'dark';
@@ -307,6 +358,9 @@ function applyReport(report) {
   state.rrgSelected = null;
   state.rrgHovered = null;
   state.rrgZoomCore = false;
+  state.rrgZoom = 1.0;
+  state.rrgPanX = 0;
+  state.rrgPanY = 0;
   const maxStep = Math.max(1, (report.rrg?.dates?.length || 6) - 1);
   // Start smoothly playing from the start of the week, looping continuously
   state.rrgPhase = 0.0;
@@ -469,9 +523,9 @@ function renderHero(r) {
    Section 01: Market Internals & NQ100 Breadth (Excluded from Judgement)
    -------------------------------------------------------------------------- */
 function renderSectionOverview(r) {
-  const items = (r.market_commentary || []).map((c, i) => `
-    <div class="acc-item ${i === 0 ? 'open' : ''}">
-      <button type="button" class="acc-trigger" aria-expanded="${i === 0 ? 'true' : 'false'}">
+  const items = (r.market_commentary || []).map((c) => `
+    <div class="acc-item">
+      <button type="button" class="acc-trigger" aria-expanded="false">
         <span class="acc-head-left">
           ${c.tag ? `<span class="arch-tag">${esc(c.tag)}</span>` : ''}
           <span class="acc-title">${esc(c.title)}</span>
@@ -633,7 +687,7 @@ function updateMag9UI() {
       <tbody>
         ${list.map((s) => `
           <tr class="${state.magSelected === s.ticker ? 'selected' : ''}" data-mag-row="${esc(s.ticker)}">
-            <td><span class="sym-tag">${esc(s.ticker)}</span> <span style="margin-left:6px;font-weight:600;">${esc(s.name)}</span></td>
+            <td><span class="mag-stock-cell"><span class="sym-tag">${esc(s.ticker)}</span><span style="font-weight:600;">${esc(s.name)}</span></span></td>
             <td class="num numeric ${key === 'close' ? 'sorted-col' : ''}">$${Number(s.close).toFixed(2)}</td>
             <td class="num numeric ${signClass(s.chg_1d)} ${key === 'chg_1d' ? 'sorted-col' : ''}"><span class="bar-inline">${miniBar(s.chg_1d, max1d)}<span>${esc(fmtPct(s.chg_1d))}</span></span></td>
             <td class="num numeric ${signClass(s.chg_5d)} ${key === 'chg_5d' ? 'sorted-col' : ''}"><span class="bar-inline">${miniBar(s.chg_5d, max5d)}<span>${esc(fmtPct(s.chg_5d))}</span></span></td>
@@ -893,85 +947,38 @@ function updateSectorsUI() {
 }
 
 /* --------------------------------------------------------------------------
-   Section 05: Unusual Volume Screener
+   Section 05: Unusual Volume Screener (Clean Results Only)
    -------------------------------------------------------------------------- */
 function renderSectionMovers(r) {
-  const uv = r.unusual_volume || { movers: [], commentary: [] };
-  const hasMovers = (uv.movers || []).length > 0;
+  const uv = r.unusual_volume || { movers: [] };
+  const movers = uv.movers || [];
+  const hasMovers = movers.length > 0;
 
-  let bodyHtml = '';
-  if (hasMovers) {
-    bodyHtml = `
-      <div class="bento-two" style="margin-bottom:14px;">
-        ${uv.movers.map((m) => {
-          const cp = parseFloat(String(m.close_pos || '50').replace('%', '')) || 50;
-          return `
-            <div class="funnel-box" style="border-color:var(--border);">
-              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border-soft);">
-                <div><span class="sym-tag">${esc(m.ticker || m.name)}</span> ${m.sector ? `<span class="arch-tag" style="margin-left:6px;">${esc(m.sector)}</span>` : ''}</div>
-                <strong class="numeric positive" style="font-size:17px;">${esc(m.pct)}</strong>
-              </div>
-              <div class="tele-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));">
-                <div class="tele-cell"><small>RVOL</small><strong>${esc(m.rvol)}</strong></div>
-                <div class="tele-cell"><small>成交額</small><strong>${esc(m.turnover || m.vol || '—')}</strong></div>
-                <div class="tele-cell"><small>市值</small><strong>${esc(m.mcap)}</strong></div>
-                <div class="tele-cell"><small>收位</small><strong class="positive">${esc(m.close_pos)}</strong></div>
-              </div>
-              <div class="close-gauge"><div class="close-gauge-pass"></div><div class="close-gauge-pin" style="left:${Math.min(98, Math.max(2, cp))}%;background:var(--positive);"></div></div>
-              ${m.note ? `<p style="font-size:13px;margin-top:8px;">${esc(m.note)}</p>` : ''}
-            </div>`;
-        }).join('')}
-      </div>`;
-  } else {
-    const rej = uv.rejected_spotlight;
-    const steps = (uv.funnel_steps || []).map((st) => `
-      <div class="funnel-box">
-        <div class="panel-code" style="margin-bottom:4px;">${esc(st.stage)}</div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(st.rule)}</div>
-        <div style="font-size:13.5px;font-weight:700;">${esc(st.result)}</div>
-      </div>`).join('');
-
-    const nears = (uv.near_misses || []).map((nm) =>
-      `<span class="macro-chip"><strong class="numeric">${esc(nm.ticker)}</strong><span class="numeric positive">${esc(nm.chg)}</span><span style="color:var(--muted);">RVOL ${esc(nm.rvol)} · ${esc(nm.note)}</span></span>`
-    ).join('');
-
-    bodyHtml = `
-      <div class="stale-alert" style="justify-content:space-between;flex-wrap:wrap;padding:12px 15px;">
-        <div style="display:flex;align-items:baseline;gap:14px;">
-          <span class="numeric" style="font-size:30px;font-weight:600;line-height:1;">0</span>
-          <div>
-            <div style="font-weight:700;font-size:14.5px;color:var(--text);">今日 0 隻符合買盤主導爆量條件</div>
-            <div style="font-size:11.5px;color:var(--muted);">${esc(uv.stage_label || '')}</div>
+  if (!hasMovers) {
+    return `
+      <section class="report-section" id="sec-movers">
+        <div class="daily-sec-head">
+          <div class="daily-sec-head-left">
+            <span class="section-number">05</span>
+            <h2>成交量異常個股篩選</h2>
           </div>
+          <span class="daily-sec-code">ANOMALIES 05 / 0 MATCHED</span>
         </div>
-        ${uv.streak_zero_days ? `<span class="arch-tag">連續第 ${uv.streak_zero_days} 日零命中（${(uv.streak_dates || []).join(' / ')}）</span>` : ''}
-      </div>
 
-      <div class="funnel-grid">${steps}</div>
-
-      ${rej ? `
-        <div class="funnel-box" style="margin-bottom:14px;border-color:var(--border);">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
-              <span class="arch-tag" style="color:var(--negative);border-color:var(--negative);">收位門檻攔截示範</span>
-              <strong class="numeric" style="margin-left:8px;font-size:15px;">${esc(rej.ticker)}</strong>
-              <span class="numeric positive" style="margin-left:6px;">${esc(rej.chg)}</span>
-              <span class="numeric" style="margin-left:8px;color:var(--muted);">RVOL ${esc(rej.rvol)} · 市值 ${esc(rej.mcap)}</span>
+        <article class="panel daily-panel">
+          <div class="movers-empty-row">
+            <div class="movers-empty-left">
+              <span class="numeric movers-empty-zero">0</span>
+              <div>
+                <div style="font-weight:700;font-size:15px;color:var(--text);">今日無個股符合買盤主導爆量條件</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">無符合條件標的</div>
+              </div>
             </div>
-            <strong class="numeric negative">收位 ${rej.close_pos}% &lt; 50% 門檻</strong>
+            ${uv.streak_zero_days ? `<span class="arch-tag">連續第 ${uv.streak_zero_days} 日零命中</span>` : ''}
           </div>
-          <div class="close-gauge"><div class="close-gauge-pass"></div><div class="close-gauge-pin" style="left:${rej.close_pos}%;background:var(--negative);"></div></div>
-          <div class="numeric" style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
-            <span>0% 日內低位</span>
-            <span>50% 買盤主導門檻 ⟶ 通過區</span>
-            <span>100% 日內高位</span>
-          </div>
-          <p style="font-size:13px;margin-top:9px;">${esc(rej.reason)}</p>
-          ${nears ? `<div class="macro-pulse-bar" style="margin:12px 0 0;">${nears}</div>` : ''}
-        </div>` : ''}`;
+        </article>
+      </section>`;
   }
-
-  const commBody = (uv.commentary || []).map((line) => `<p style="margin-bottom:7px;">• ${esc(line)}</p>`).join('');
 
   return `
     <section class="report-section" id="sec-movers">
@@ -980,20 +987,29 @@ function renderSectionMovers(r) {
           <span class="section-number">05</span>
           <h2>成交量異常個股篩選</h2>
         </div>
-        <span class="daily-sec-code">ANOMALIES 05 / TWO-STAGE LONG-ONLY FUNNEL</span>
+        <span class="daily-sec-code">ANOMALIES 05 / ${movers.length} MATCHED</span>
       </div>
 
       <article class="panel daily-panel">
-        ${bodyHtml}
-        <div class="acc-item">
-          <button type="button" class="acc-trigger" aria-expanded="false">
-            <span class="acc-head-left">
-              <span class="arch-tag">篩選點評</span>
-              <span class="acc-title">為何今日不應強行在 Section 5 湊數？（${(uv.commentary || []).length} 點）</span>
-            </span>
-            <span class="acc-arrow" aria-hidden="true">▾</span>
-          </button>
-          <div class="acc-body">${commBody}</div>
+        <div class="bento-two">
+          ${movers.map((m) => {
+            const cp = parseFloat(String(m.close_pos || '50').replace('%', '')) || 50;
+            return `
+              <div class="funnel-box" style="border-color:var(--border);">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border-soft);">
+                  <div><span class="sym-tag">${esc(m.ticker || m.name)}</span> ${m.sector ? `<span class="arch-tag" style="margin-left:6px;">${esc(m.sector)}</span>` : ''}</div>
+                  <strong class="numeric positive" style="font-size:17px;">${esc(m.pct)}</strong>
+                </div>
+                <div class="tele-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));">
+                  <div class="tele-cell"><small>RVOL</small><strong>${esc(m.rvol)}</strong></div>
+                  <div class="tele-cell"><small>成交額</small><strong>${esc(m.turnover || m.vol || '—')}</strong></div>
+                  <div class="tele-cell"><small>市值</small><strong>${esc(m.mcap)}</strong></div>
+                  <div class="tele-cell"><small>收位</small><strong class="positive">${esc(m.close_pos)}</strong></div>
+                </div>
+                <div class="close-gauge"><div class="close-gauge-pass"></div><div class="close-gauge-pin" style="left:${Math.min(98, Math.max(2, cp))}%;background:var(--positive);"></div></div>
+                ${m.note ? `<p style="font-size:13px;margin-top:8px;">${esc(m.note)}</p>` : ''}
+              </div>`;
+          }).join('')}
         </div>
       </article>
     </section>`;
@@ -1088,7 +1104,12 @@ function renderSectionRRG(r) {
             <button type="button" class="f-btn" data-rrg-quad="Weakening">轉弱 ${qc.Weakening || 0}</button>
             <button type="button" class="f-btn" data-rrg-quad="Improving">改善 ${qc.Improving || 0}</button>
             <button type="button" class="f-btn" data-rrg-quad="Lagging">落後 ${qc.Lagging || 0}</button>
-            <button type="button" class="f-btn" id="rrgZoomBtn" title="放大核心叢集區域，避免極端槓桿股壓縮中心">🔍 聚焦中心</button>
+            <div class="rrg-zoom-group" role="group" aria-label="圖表縮放控制">
+              <button type="button" class="rrg-zoom-btn" id="rrgZoomOut" title="縮小">−</button>
+              <button type="button" class="rrg-zoom-btn rrg-zoom-readout" id="rrgZoomReset" title="點擊還原 100% 視角">100%</button>
+              <button type="button" class="rrg-zoom-btn" id="rrgZoomIn" title="放大">+</button>
+            </div>
+            <button type="button" class="f-btn" id="rrgZoomBtn" title="一鍵放大核心叢集區域">🔍 聚焦中心</button>
             <button type="button" class="f-btn" id="rrgClearSel">重設選取</button>
           </div>
         </div>
@@ -1101,9 +1122,10 @@ function renderSectionRRG(r) {
         <div class="rrg-playback-bar">
           <button type="button" class="button" id="rrgPlayBtn" style="min-height:32px;padding:4px 13px;">${state.rrgPlaying ? '⏸ 暫停循環' : '▶ 播放輪動'}</button>
           <div class="rrg-speed-group" role="group" aria-label="播放速度">
-            <button type="button" class="rrg-speed-btn" data-rrg-speed="0.5">0.5×</button>
-            <button type="button" class="rrg-speed-btn active" data-rrg-speed="1">1×</button>
-            <button type="button" class="rrg-speed-btn" data-rrg-speed="1.5">1.5×</button>
+            <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 0.5 ? 'active' : ''}" data-rrg-speed="0.5">0.5×</button>
+            <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 1 ? 'active' : ''}" data-rrg-speed="1">1×</button>
+            <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 1.5 ? 'active' : ''}" data-rrg-speed="1.5">1.5×</button>
+            <button type="button" class="rrg-speed-btn ${state.rrgSpeed === 2 ? 'active' : ''}" data-rrg-speed="2">2×</button>
           </div>
           <input type="range" id="rrgSlider" class="rrg-slider" min="0" max="${maxSlider}" value="${Math.round(state.rrgPhase * 100)}" aria-label="6 日輪動平滑時間軸">
           <span class="rrg-date-readout" id="rrgDateLabel">${esc(rrg.dates[Math.min(rrg.dates.length - 1, Math.round(state.rrgPhase))] || rrg.as_of)}</span>
@@ -1184,24 +1206,64 @@ function getVisibleRrgStocks(rrg) {
 
 function computeRrgBounds(rrg, visible) {
   const pool = visible.length ? visible : rrg.stocks;
-  let spanX = 6, spanY = 6;
+  let baseSpanX = 6, baseSpanY = 6;
   if (state.rrgZoomCore && state.rrgFilterGroup === 'all' && state.rrgFilterQuad === 'all') {
     const dxs = pool.map((s) => Math.abs(s.x - 100)).sort((a, b) => a - b);
     const dys = pool.map((s) => Math.abs(s.y - 100)).sort((a, b) => a - b);
     const p85x = dxs[Math.min(dxs.length - 1, Math.floor(dxs.length * 0.85))] || 8;
     const p85y = dys[Math.min(dys.length - 1, Math.floor(dys.length * 0.85))] || 10;
-    spanX = Math.max(p85x * 1.48, 7.5);
-    spanY = Math.max(p85y * 1.48, 9.5);
+    baseSpanX = Math.max(p85x * 1.48, 7.5);
+    baseSpanY = Math.max(p85y * 1.48, 9.5);
   } else {
     let minX = 96, maxX = 104, minY = 96, maxY = 104;
     pool.forEach((s) => {
       s.x6.forEach((v) => { if (v < minX) minX = v; if (v > maxX) maxX = v; });
       s.y6.forEach((v) => { if (v < minY) minY = v; if (v > maxY) maxY = v; });
     });
-    spanX = Math.max(maxX - 100, 100 - minX, 4.5) * 1.15;
-    spanY = Math.max(maxY - 100, 100 - minY, 4.5) * 1.16;
+    baseSpanX = Math.max(maxX - 100, 100 - minX, 4.5) * 1.15;
+    baseSpanY = Math.max(maxY - 100, 100 - minY, 4.5) * 1.16;
   }
-  return { xLo: 100 - spanX, xHi: 100 + spanX, yLo: 100 - spanY, yHi: 100 + spanY, spanX, spanY };
+  const zoom = Math.max(0.5, Math.min(6.0, state.rrgZoom || 1.0));
+  const spanX = baseSpanX / zoom;
+  const spanY = baseSpanY / zoom;
+  const maxPanX = baseSpanX * 1.15;
+  const maxPanY = baseSpanY * 1.15;
+  const panX = Math.max(-maxPanX, Math.min(maxPanX, state.rrgPanX || 0));
+  const panY = Math.max(-maxPanY, Math.min(maxPanY, state.rrgPanY || 0));
+  state.rrgPanX = panX;
+  state.rrgPanY = panY;
+  const cxData = 100 + panX;
+  const cyData = 100 + panY;
+  return {
+    xLo: cxData - spanX, xHi: cxData + spanX,
+    yLo: cyData - spanY, yHi: cyData + spanY,
+    spanX, spanY, baseSpanX, baseSpanY
+  };
+}
+
+function syncRrgZoomUI() {
+  const el = document.getElementById('rrgZoomReset');
+  if (el) el.textContent = `${Math.round((state.rrgZoom || 1) * 100)}%`;
+}
+
+function zoomRrgAt(nextZoom, anchorX = null, anchorY = null) {
+  const b = rrgEngine.bounds;
+  const pr = rrgEngine.plotRect;
+  const clamped = Math.max(0.5, Math.min(6.0, nextZoom));
+  if (b && pr && anchorX !== null && anchorY !== null) {
+    const u = Math.max(0, Math.min(1, (anchorX - pr.padL) / pr.plotW));
+    const v = Math.max(0, Math.min(1, (anchorY - pr.padT) / pr.plotH));
+    const dataX = b.xLo + u * (b.xHi - b.xLo);
+    const dataY = b.yHi - v * (b.yHi - b.yLo);
+    const newSpanX = b.baseSpanX / clamped;
+    const newSpanY = b.baseSpanY / clamped;
+    state.rrgPanX = dataX + (1 - 2 * u) * newSpanX - 100;
+    state.rrgPanY = dataY - (1 - 2 * v) * newSpanY - 100;
+  }
+  state.rrgZoom = clamped;
+  rrgEngine.labelPos.clear();
+  syncRrgZoomUI();
+  drawRrgFrame();
 }
 
 function drawRrgFrame() {
@@ -1218,6 +1280,7 @@ function drawRrgFrame() {
   const padB = isMob ? 36 : 44;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
+  rrgEngine.plotRect = { padL, padR, padT, padB, plotW, plotH };
 
   const visible = getVisibleRrgStocks(rrg);
   const b = computeRrgBounds(rrg, visible);
@@ -1226,82 +1289,100 @@ function drawRrgFrame() {
   const sx = (x) => padL + ((x - b.xLo) / (b.xHi - b.xLo)) * plotW;
   const sy = (y) => padT + ((b.yHi - y) / (b.yHi - b.yLo)) * plotH;
   const cx = sx(100), cy = sy(100);
+  const cxClamped = Math.max(padL, Math.min(W - padR, cx));
+  const cyClamped = Math.max(padT, Math.min(H - padB, cy));
 
   // 1. Deep Astronomical / Archival Background
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = isLight ? '#fbf8f0' : '#040d09';
   ctx.fillRect(0, 0, W, H);
 
-  // 2. Four Quadrant Atmospheric Tints (matching 附圖一 + LokiRS palette)
+  // 2 & 3. Quadrant Atmospheric Tints + Watermarks (clipped to plot frame when zoomed/panned)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, plotH);
+  ctx.clip();
+
   const qFills = isLight
     ? { lead: 'rgba(24,121,67,0.06)', impr: 'rgba(14,116,144,0.055)', lagg: 'rgba(147,51,234,0.05)', weak: 'rgba(180,83,9,0.06)' }
     : { lead: 'rgba(46,138,84,0.10)', impr: 'rgba(24,118,132,0.10)', lagg: 'rgba(98,52,126,0.10)', weak: 'rgba(154,104,36,0.10)' };
 
-  ctx.fillStyle = qFills.lead; ctx.fillRect(cx, padT, W - padR - cx, cy - padT);
-  ctx.fillStyle = qFills.impr; ctx.fillRect(padL, padT, cx - padL, cy - padT);
-  ctx.fillStyle = qFills.lagg; ctx.fillRect(padL, cy, cx - padL, H - padB - cy);
-  ctx.fillStyle = qFills.weak; ctx.fillRect(cx, cy, W - padR - cx, H - padB - cy);
+  ctx.fillStyle = qFills.lead; ctx.fillRect(cxClamped, padT, W - padR - cxClamped, cyClamped - padT);
+  ctx.fillStyle = qFills.impr; ctx.fillRect(padL, padT, cxClamped - padL, cyClamped - padT);
+  ctx.fillStyle = qFills.lagg; ctx.fillRect(padL, cyClamped, cxClamped - padL, H - padB - cyClamped);
+  ctx.fillStyle = qFills.weak; ctx.fillRect(cxClamped, cyClamped, W - padR - cxClamped, H - padB - cyClamped);
 
-  // 3. Subtle Giant Quadrant Number Watermarks (1 / 2 / 3 / 4 like 附圖一!)
   const qCenters = [
-    { num: '1', sub: '第 1 象限', x: cx + (W - padR - cx) * 0.52, y: padT + (cy - padT) * 0.52, c: isLight ? 'rgba(24,121,67,0.09)' : 'rgba(141,221,155,0.075)' },
-    { num: '2', sub: '第 2 象限', x: padL + (cx - padL) * 0.48, y: padT + (cy - padT) * 0.52, c: isLight ? 'rgba(14,116,144,0.09)' : 'rgba(98,214,226,0.075)' },
-    { num: '3', sub: '第 3 象限', x: padL + (cx - padL) * 0.48, y: cy + (H - padB - cy) * 0.52, c: isLight ? 'rgba(147,51,234,0.09)' : 'rgba(184,132,240,0.075)' },
-    { num: '4', sub: '第 4 象限', x: cx + (W - padR - cx) * 0.52, y: cy + (H - padB - cy) * 0.52, c: isLight ? 'rgba(180,83,9,0.09)' : 'rgba(235,176,84,0.075)' }
+    { num: '1', sub: '第 1 象限', x: cxClamped + (W - padR - cxClamped) * 0.52, y: padT + (cyClamped - padT) * 0.52, minW: W - padR - cxClamped, minH: cyClamped - padT, c: isLight ? 'rgba(24,121,67,0.09)' : 'rgba(141,221,155,0.075)' },
+    { num: '2', sub: '第 2 象限', x: padL + (cxClamped - padL) * 0.48, y: padT + (cyClamped - padT) * 0.52, minW: cxClamped - padL, minH: cyClamped - padT, c: isLight ? 'rgba(14,116,144,0.09)' : 'rgba(98,214,226,0.075)' },
+    { num: '3', sub: '第 3 象限', x: padL + (cxClamped - padL) * 0.48, y: cyClamped + (H - padB - cyClamped) * 0.52, minW: cxClamped - padL, minH: H - padB - cyClamped, c: isLight ? 'rgba(147,51,234,0.09)' : 'rgba(184,132,240,0.075)' },
+    { num: '4', sub: '第 4 象限', x: cxClamped + (W - padR - cxClamped) * 0.52, y: cyClamped + (H - padB - cyClamped) * 0.52, minW: W - padR - cxClamped, minH: H - padB - cyClamped, c: isLight ? 'rgba(180,83,9,0.09)' : 'rgba(235,176,84,0.075)' }
   ];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const qc of qCenters) {
+    if (qc.minW < 64 || qc.minH < 64) continue;
     ctx.fillStyle = qc.c;
     ctx.font = `800 ${isMob ? 56 : 96}px "Noto Serif TC", Georgia, serif`;
     ctx.fillText(qc.num, qc.x, qc.y - 6);
     ctx.font = `600 ${isMob ? 11 : 14}px "Noto Sans TC", sans-serif`;
     ctx.fillText(qc.sub, qc.x, qc.y + (isMob ? 26 : 44));
   }
+  ctx.restore();
 
-  // 4. Fine Coordinate Gridlines & Tick Labels
+  // 4. Fine Coordinate Gridlines & Tick Labels (Adaptive Step for Deep Zoom)
   const gridCol = isLight ? 'rgba(140,106,34,0.13)' : 'rgba(205,180,119,0.09)';
   const tickCol = isLight ? '#5c6e62' : '#7f9385';
-  const stepX = b.spanX > 16 ? 5 : b.spanX > 7 ? 2 : 1;
-  const stepY = b.spanY > 16 ? 5 : b.spanY > 7 ? 2 : 1;
+  const pickStep = (span) => (span > 16 ? 5 : span > 7 ? 2 : span > 3 ? 1 : 0.5);
+  const stepX = pickStep(b.spanX);
+  const stepY = pickStep(b.spanY);
+  const fmtTick = (v, step) => (step < 1 ? v.toFixed(1) : v.toFixed(0));
 
   ctx.lineWidth = 1;
   ctx.strokeStyle = gridCol;
   ctx.font = `500 ${isMob ? 9.5 : 11}px "IBM Plex Mono", monospace`;
   ctx.fillStyle = tickCol;
 
-  for (let v = Math.ceil(b.xLo / stepX) * stepX; v <= b.xHi; v += stepX) {
+  for (let v = Math.ceil(b.xLo / stepX) * stepX; v <= b.xHi + 1e-6; v += stepX) {
     if (Math.abs(v - 100) < 0.01) continue;
     const gx = Math.round(sx(v)) + 0.5;
+    if (gx < padL + 2 || gx > W - padR - 2) continue;
     ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, H - padB); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText(v.toFixed(0), gx, H - padB + 7);
+    ctx.fillText(fmtTick(v, stepX), gx, H - padB + 7);
   }
-  for (let v = Math.ceil(b.yLo / stepY) * stepY; v <= b.yHi; v += stepY) {
+  for (let v = Math.ceil(b.yLo / stepY) * stepY; v <= b.yHi + 1e-6; v += stepY) {
     if (Math.abs(v - 100) < 0.01) continue;
     const gy = Math.round(sy(v)) + 0.5;
+    if (gy < padT + 2 || gy > H - padB - 2) continue;
     ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.fillText(v.toFixed(0), padL - 8, gy);
+    ctx.fillText(fmtTick(v, stepY), padL - 8, gy);
   }
 
   // 5. Center Brass Crosshairs (100, 100) + Outer Plot Frame
   const brass = isLight ? '#8c6a22' : '#cdb477';
+  const cxIn = cx >= padL && cx <= W - padR;
+  const cyIn = cy >= padT && cy <= H - padB;
   ctx.save();
   ctx.strokeStyle = brass;
   ctx.globalAlpha = 0.72;
   ctx.lineWidth = 1.3;
   ctx.setLineDash([5, 5]);
-  ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(W - padR, cy); ctx.stroke();
+  if (cxIn) { ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB); ctx.stroke(); }
+  if (cyIn) { ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(W - padR, cy); ctx.stroke(); }
   ctx.restore();
 
   ctx.fillStyle = brass;
   ctx.font = `600 ${isMob ? 10 : 11.5}px "IBM Plex Mono", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.fillText('100', cx, H - padB + 7);
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText('100', padL - 8, cy);
+  if (cxIn) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('100', cx, H - padB + 7);
+  }
+  if (cyIn) {
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('100', padL - 8, cy);
+  }
 
   ctx.strokeStyle = isLight ? 'rgba(140,106,34,0.34)' : 'rgba(205,180,119,0.28)';
   ctx.lineWidth = 1;
@@ -1632,7 +1713,7 @@ function drawRrgFrame() {
 
   ctx.restore(); // end clip
 
-  // 10. Floating Live Date HUD Badge (top-center inside plot)
+  // 10. Floating Live Date HUD Badge (pinned cleanly to plot top-center)
   const dateIdx = Math.min(rrg.dates.length - 1, Math.max(0, Math.round(tNow)));
   const curDate = rrg.dates[dateIdx] || rrg.as_of;
   const hudText = `${curDate.slice(5)} (${weekdayZh(curDate)})`;
@@ -1640,7 +1721,7 @@ function drawRrgFrame() {
   ctx.font = `600 ${isMob ? 11 : 13}px "IBM Plex Mono", "Noto Sans TC", monospace`;
   const hudW = ctx.measureText(hudText).width + 32;
   const hudH = isMob ? 24 : 28;
-  const hudX = cx - hudW / 2;
+  const hudX = padL + plotW / 2 - hudW / 2;
   const hudY = padT + 8;
   ctx.fillStyle = isLight ? 'rgba(255,253,247,0.92)' : 'rgba(5,16,12,0.88)';
   ctx.fillRect(hudX, hudY, hudW, hudH);
@@ -1658,7 +1739,19 @@ function drawRrgFrame() {
   ctx.fillText(hudText, hudX + 21, hudY + hudH / 2 + 0.5);
   ctx.restore();
 
-  // Zoom clipped indicator
+  // Desktop zoom / pan hint & zoom clipped indicator
+  if (!isMob) {
+    ctx.save();
+    ctx.font = `500 10.5px "IBM Plex Mono", "Noto Sans TC", sans-serif`;
+    ctx.fillStyle = isLight ? 'rgba(82,100,88,0.72)' : 'rgba(165,177,161,0.58)';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    const zoomNote = Math.abs((state.rrgZoom || 1) - 1) > 0.02 || Math.abs(state.rrgPanX) > 0.05 || Math.abs(state.rrgPanY) > 0.05
+      ? `縮放 ${Math.round((state.rrgZoom || 1) * 100)}% · 滾輪縮放 · 拖曳平移 · 雙擊還原`
+      : '滾輪縮放 · 拖曳平移 · 雙擊還原';
+    ctx.fillText(zoomNote, padL + 12, H - padB - 28);
+    ctx.restore();
+  }
   const clippedCount = visible.length - activeItems.length;
   if (clippedCount > 0) {
     ctx.save();
@@ -1666,7 +1759,7 @@ function drawRrgFrame() {
     ctx.fillStyle = isLight ? '#a85e16' : '#dba15d';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(`已聚焦中心區（${clippedCount} 隻極端標的在視窗外）`, W - padR - 12, H - padB - 28);
+    ctx.fillText(`${clippedCount} 隻標的在目前視窗外（雙擊還原）`, W - padR - 12, H - padB - 28);
     ctx.restore();
   }
 
@@ -1742,8 +1835,66 @@ function hitTestRrg(canvasX, canvasY) {
 
 function bindCanvasPointerEvents(canvas, rrg) {
   const tip = document.getElementById('rrgHoverTip');
+  let dragging = false;
+  let moved = false;
+  let suppressClick = false;
+  let dragStartX = 0, dragStartY = 0;
+  let panStartX = 0, panStartY = 0;
+
+  // PC Mouse Wheel Zoom centered smoothly on cursor position
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const clampedDelta = Math.max(-180, Math.min(180, e.deltaY));
+    const factor = Math.exp(-clampedDelta * 0.0018);
+    zoomRrgAt((state.rrgZoom || 1) * factor, mx, my);
+  }, { passive: false });
+
+  // Double-click anywhere on canvas resets zoom & pan cleanly
+  canvas.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    state.rrgZoom = 1.0;
+    state.rrgPanX = 0;
+    state.rrgPanY = 0;
+    rrgEngine.labelPos.clear();
+    syncRrgZoomUI();
+    drawRrgFrame();
+  });
+
+  // Mouse click-and-drag panning
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    panStartX = state.rrgPanX || 0;
+    panStartY = state.rrgPanY || 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (dragging && rrgEngine.bounds && rrgEngine.plotRect) {
+      const dxPx = e.clientX - dragStartX;
+      const dyPx = e.clientY - dragStartY;
+      if (!moved && Math.hypot(dxPx, dyPx) > 4) {
+        moved = true;
+        canvas.classList.add('is-dragging');
+        tip?.classList.remove('visible');
+      }
+      if (moved) {
+        const b = rrgEngine.bounds;
+        const pr = rrgEngine.plotRect;
+        state.rrgPanX = panStartX - (dxPx / pr.plotW) * (b.xHi - b.xLo);
+        state.rrgPanY = panStartY + (dyPx / pr.plotH) * (b.yHi - b.yLo);
+        rrgEngine.labelPos.clear();
+        drawRrgFrame();
+        return;
+      }
+    }
+
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -1751,7 +1902,7 @@ function bindCanvasPointerEvents(canvas, rrg) {
     const nextHover = hit ? hit.ticker : null;
     if (nextHover !== state.rrgHovered) {
       state.rrgHovered = nextHover;
-      canvas.style.cursor = hit ? 'pointer' : 'default';
+      canvas.style.cursor = hit ? 'pointer' : 'grab';
       if (!state.rrgPlaying) drawRrgFrame();
     }
     if (tip) {
@@ -1769,14 +1920,30 @@ function bindCanvasPointerEvents(canvas, rrg) {
     }
   });
 
+  const endDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    canvas.classList.remove('is-dragging');
+    if (moved) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 60);
+    }
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+  };
+
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
   canvas.addEventListener('pointerleave', () => {
+    if (dragging) return;
     state.rrgHovered = null;
-    canvas.style.cursor = 'default';
+    canvas.style.cursor = 'grab';
     tip?.classList.remove('visible');
     if (!state.rrgPlaying) drawRrgFrame();
   });
 
   canvas.addEventListener('click', (e) => {
+    if (suppressClick) return;
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -2110,9 +2277,27 @@ function bindSectionEvents() {
   const zoomBtn = document.getElementById('rrgZoomBtn');
   zoomBtn?.addEventListener('click', () => {
     state.rrgZoomCore = !state.rrgZoomCore;
+    state.rrgZoom = 1.0;
+    state.rrgPanX = 0;
+    state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
     zoomBtn.classList.toggle('active', state.rrgZoomCore);
     zoomBtn.textContent = state.rrgZoomCore ? '🌐 全景視圖' : '🔍 聚焦中心';
+    syncRrgZoomUI();
+    drawRrgFrame();
+  });
+  document.getElementById('rrgZoomIn')?.addEventListener('click', () => {
+    zoomRrgAt((state.rrgZoom || 1) * 1.28);
+  });
+  document.getElementById('rrgZoomOut')?.addEventListener('click', () => {
+    zoomRrgAt((state.rrgZoom || 1) / 1.28);
+  });
+  document.getElementById('rrgZoomReset')?.addEventListener('click', () => {
+    state.rrgZoom = 1.0;
+    state.rrgPanX = 0;
+    state.rrgPanY = 0;
+    rrgEngine.labelPos.clear();
+    syncRrgZoomUI();
     drawRrgFrame();
   });
   document.getElementById('rrgClearSel')?.addEventListener('click', () => {
@@ -2120,12 +2305,16 @@ function bindSectionEvents() {
     state.rrgFilterGroup = 'all';
     state.rrgFilterQuad = 'all';
     state.rrgZoomCore = false;
+    state.rrgZoom = 1.0;
+    state.rrgPanX = 0;
+    state.rrgPanY = 0;
     rrgEngine.labelPos.clear();
     if (zoomBtn) {
       zoomBtn.classList.remove('active');
       zoomBtn.textContent = '🔍 聚焦中心';
     }
     syncRrgFilterButtons();
+    syncRrgZoomUI();
     if (rrg) renderRrgDeck(rrg);
     drawRrgFrame();
   });

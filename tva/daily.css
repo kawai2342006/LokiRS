@@ -74,18 +74,43 @@ body.daily-body {
   border-color: var(--accent);
 }
 
-/* --- Sticky Chapter Jump Bar (Frosted Obsidian Glass) --- */
+/* --- Zero-Jitter Pinned Chapter Jump Bar (Fixed Compositor Layer on Scroll) --- */
+.jumpbar-sentinel {
+  height: 1px;
+  margin-top: -1px;
+  pointer-events: none;
+}
+
+.daily-jumpbar-slot {
+  position: relative;
+  min-height: 49px;
+}
+
 .daily-jumpbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 40;
   margin: 0 -32px;
   padding: 0 32px;
-  background: linear-gradient(180deg, rgba(10, 29, 22, 0.94) 0%, rgba(6, 18, 13, 0.96) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(10, 29, 22, 0.96) 0%, rgba(6, 18, 13, 0.98) 100%);
   border-bottom: 1px solid rgba(205, 180, 119, 0.36);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
+}
+
+.daily-jumpbar.is-pinned {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: min(1536px, calc(100% - 48px));
+  margin: 0;
+  padding: 0 32px;
+  z-index: 60;
+  border-left: 1px solid rgba(205, 180, 119, 0.38);
+  border-right: 1px solid rgba(205, 180, 119, 0.38);
+  background: linear-gradient(180deg, rgba(9, 27, 20, 0.95) 0%, rgba(5, 16, 12, 0.97) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 18px rgba(205, 180, 119, 0.1);
 }
 
 .daily-jumpbar-inner {
@@ -94,6 +119,7 @@ body.daily-body {
   gap: 6px;
   padding: 9px 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -111,9 +137,9 @@ body.daily-body {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font: 500 12px/1.3 var(--font);
+  font: 600 12px/1.3 var(--font);
   white-space: nowrap;
-  transition: all 0.2s var(--ease-tactile);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
 .jump-btn .jump-idx {
@@ -131,7 +157,6 @@ body.daily-body {
   color: #0b1c14;
   background: linear-gradient(180deg, #e5ce91 0%, #c1a15a 100%);
   border-color: #f6e7be;
-  font-weight: 700;
   box-shadow: 0 4px 14px rgba(205, 180, 119, 0.3), inset 0 1px 0 rgba(255, 250, 232, 0.72);
 }
 
@@ -145,9 +170,37 @@ body.daily-body {
   background: rgba(205, 180, 119, 0.06);
 }
 
+/* --- Specular Brass Cursor Halo (LokiRS-Grade Non-Tilting Panel Spotlight) --- */
+.glow-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.glow-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: var(--glow-o, 0);
+  background: radial-gradient(
+    440px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(240, 222, 174, 0.14),
+    rgba(141, 221, 155, 0.045) 38%,
+    transparent 70%
+  );
+  transition: opacity 0.28s ease;
+}
+
+:root[data-theme="light"] .glow-surface::before,
+:root[data-theme="light"] .tilt-card::before {
+  opacity: 0 !important;
+}
+
 /* --- Hero Executive Verdict & 4 KPI Instrument Tiles --- */
 .daily-hero-verdict {
   position: relative;
+  overflow: hidden;
   padding: 18px 22px;
   margin-bottom: 20px;
   border: 1px solid rgba(205, 180, 119, 0.45);
@@ -189,6 +242,7 @@ body.daily-body {
   flex-direction: column;
   padding: 16px 17px 14px;
   border: 1px solid rgba(205, 180, 119, 0.36);
+  border-top: 2px solid rgba(205, 180, 119, 0.56);
   background: var(--surface-glass);
   box-shadow: var(--elev-1), var(--bevel-frame);
   overflow: hidden;
@@ -196,19 +250,8 @@ body.daily-body {
 }
 
 .daily-kpi-tile:hover {
-  border-color: rgba(205, 180, 119, 0.72);
+  border-color: rgba(205, 180, 119, 0.78);
   box-shadow: var(--elev-glow), inset 0 1px 0 rgba(245, 230, 191, 0.24);
-}
-
-.daily-kpi-tile::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(205, 180, 119, 0.68), transparent);
-  opacity: 0.65;
 }
 
 .daily-kpi-tile::after {
@@ -221,6 +264,7 @@ body.daily-body {
   border-bottom: 1.5px solid var(--accent);
   border-right: 1.5px solid var(--accent);
   opacity: 0.72;
+  pointer-events: none;
 }
 
 .kpi-tile-label {
@@ -624,6 +668,19 @@ body.daily-body {
   padding: 11px 12px;
   background: transparent;
   border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+}
+
+.mag-table th:first-child,
+.mag-table td:first-child {
+  text-align: left;
+}
+
+.mag-stock-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .mag-table tbody tr {
@@ -826,6 +883,8 @@ body.daily-body {
 }
 
 .heat-card {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto;
   align-items: center;
@@ -940,6 +999,8 @@ body.daily-body {
 }
 
 .sec-hl-box {
+  position: relative;
+  overflow: hidden;
   padding: 12px 14px;
   border: 1px solid var(--border-soft);
   border-left: 2px solid var(--accent);
@@ -948,7 +1009,29 @@ body.daily-body {
   line-height: 1.65;
 }
 
-/* --- Section 05: Unusual Volume Funnel --- */
+/* --- Section 05: Unusual Volume Screener --- */
+.movers-empty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.movers-empty-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.movers-empty-zero {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent);
+  padding-right: 14px;
+  border-right: 1px solid var(--border);
+}
 .funnel-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1017,7 +1100,39 @@ body.daily-body {
   width: 100%;
   height: auto;
   user-select: none;
-  touch-action: manipulation;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.rrg-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.rrg-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  background: rgba(3, 10, 7, 0.62);
+}
+
+.rrg-zoom-btn {
+  padding: 5px 8px;
+  font: 600 11.5px/1.2 var(--mono);
+  color: var(--muted);
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.rrg-zoom-btn:hover {
+  color: var(--accent);
+  background: rgba(205, 180, 119, 0.12);
+}
+
+.rrg-zoom-readout {
+  min-width: 48px;
+  text-align: center;
+  color: var(--accent);
+  border-left: 1px solid var(--border-soft);
+  border-right: 1px solid var(--border-soft);
 }
 
 .rrg-hover-tip {
@@ -1163,6 +1278,8 @@ body.daily-body {
 }
 
 .og-card-btn {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   text-align: left;
   padding: 9px 10px;
@@ -1335,6 +1452,8 @@ body.daily-body {
 }
 
 .catalyst-card {
+  position: relative;
+  overflow: hidden;
   padding: 12px 14px;
   border: 1px solid var(--border-soft);
   background: rgba(3, 10, 7, 0.54);
@@ -1397,9 +1516,14 @@ body.daily-body {
   box-shadow: 0 20px 56px rgba(34, 28, 14, 0.12);
 }
 
-:root[data-theme="light"] .daily-jumpbar {
-  background: rgba(251, 247, 238, 0.95);
+:root[data-theme="light"] .daily-jumpbar,
+:root[data-theme="light"] .daily-jumpbar.is-pinned {
+  background: rgba(251, 247, 238, 0.97);
   box-shadow: 0 6px 18px rgba(34, 28, 14, 0.08);
+}
+
+:root[data-theme="light"] .rrg-zoom-group {
+  background: #f5efe1;
 }
 
 :root[data-theme="light"] .panel,
@@ -1489,6 +1613,17 @@ body.daily-body {
 /* ==========================================================================
    Responsive Breakpoints (Tablet & Mobile)
    ========================================================================== */
+@media (max-width: 1280px) {
+  .daily-jumpbar {
+    margin: 0 -25px;
+    padding: 0 25px;
+  }
+  .daily-jumpbar.is-pinned {
+    width: calc(100% - 32px);
+    padding: 0 25px;
+  }
+}
+
 @media (max-width: 1120px) {
   .daily-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1542,6 +1677,25 @@ body.daily-body {
   .daily-jumpbar {
     margin: 0 -13px;
     padding: 0 13px;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .daily-jumpbar.is-pinned {
+    left: 0;
+    right: 0;
+    width: 100%;
+    transform: translate3d(0, 0, 0);
+    margin: 0;
+    padding: env(safe-area-inset-top, 0px) 13px 0;
+    border-left: 0;
+    border-right: 0;
+    background: #071610;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.56);
+  }
+  :root[data-theme="light"] .daily-jumpbar.is-pinned {
+    background: #fbf7ee;
   }
   .site-header.daily-header {
     min-height: auto;
