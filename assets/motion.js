@@ -274,7 +274,7 @@ function initScrollReveal() {
   }
 }
 
-/* 5. Lightweight Ambient Temporal Particle Field (Golden & Emerald Dust Motes) */
+/* 5. Temporal Loom (Yggdrasil Strands) + Ambient Golden & Emerald Dust Field */
 function initTemporalField() {
   if (reducedMotion.matches) return;
   const canvas = document.createElement('canvas');
@@ -290,6 +290,7 @@ function initTemporalField() {
   let height = 0;
   let dpr = 1;
   let particles = [];
+  let strands = [];
   let frame = 0;
   let mouseNX = 0;
   let mouseNY = 0;
@@ -304,9 +305,10 @@ function initTemporalField() {
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = Math.max(24, Math.min(54, Math.round((width * height) / 34000)));
+    const isMob = width < 700;
+    const count = Math.max(22, Math.min(54, Math.round((width * height) / 34000)));
     particles = Array.from({ length: count }, (_, i) => {
-      const layer = 0.35 + (i % 3) * 0.32; // parallax depth layer
+      const layer = 0.35 + (i % 3) * 0.32;
       return {
         x: Math.random() * width,
         y: Math.random() * height,
@@ -315,9 +317,82 @@ function initTemporalField() {
         vy: -(0.08 + Math.random() * 0.22) * layer,
         layer,
         phase: Math.random() * Math.PI * 2,
-        tone: i % 4 === 0 ? 'emerald' : i % 3 === 0 ? 'amber' : 'brass'
+        tone: i % 3 === 0 ? 'emerald' : i % 4 === 0 ? 'amber' : 'brass'
       };
     });
+
+    // Temporal Loom / Yggdrasil flowing fibers (gold + Loki emerald + amber)
+    const strandSpecs = isMob
+      ? [
+          { yFrac: 0.22, amp: 34, freq: 1.5, speed: 0.28, color: 'rgba(205, 180, 119, 0.11)', glow: '#f3dfaa', w: 1.15, phase: 0.4, depth: 0.6 },
+          { yFrac: 0.52, amp: 44, freq: 1.2, speed: 0.22, color: 'rgba(72, 214, 134, 0.11)', glow: '#6ff5a8', w: 1.1, phase: 2.1, depth: 0.9 },
+          { yFrac: 0.80, amp: 30, freq: 1.7, speed: 0.31, color: 'rgba(219, 161, 93, 0.09)', glow: '#ffc278', w: 0.95, phase: 4.0, depth: 0.5 }
+        ]
+      : [
+          { yFrac: 0.14, amp: 46, freq: 1.6, speed: 0.26, color: 'rgba(205, 180, 119, 0.12)', glow: '#f5e2ae', w: 1.25, phase: 0.2, depth: 0.55 },
+          { yFrac: 0.28, amp: 58, freq: 1.25, speed: 0.21, color: 'rgba(66, 214, 132, 0.12)', glow: '#6ef2a8', w: 1.2, phase: 1.7, depth: 0.85 },
+          { yFrac: 0.44, amp: 42, freq: 1.85, speed: 0.30, color: 'rgba(205, 180, 119, 0.095)', glow: '#e8cf8e', w: 1.0, phase: 3.1, depth: 0.45 },
+          { yFrac: 0.60, amp: 64, freq: 1.15, speed: 0.19, color: 'rgba(54, 198, 132, 0.11)', glow: '#58e8a8', w: 1.25, phase: 4.3, depth: 1.0 },
+          { yFrac: 0.76, amp: 48, freq: 1.55, speed: 0.25, color: 'rgba(219, 161, 93, 0.10)', glow: '#ffc072', w: 1.05, phase: 5.4, depth: 0.7 },
+          { yFrac: 0.90, amp: 36, freq: 1.9, speed: 0.29, color: 'rgba(205, 180, 119, 0.085)', glow: '#f3dfaa', w: 0.9, phase: 0.9, depth: 0.4 }
+        ];
+    strands = strandSpecs;
+  };
+
+  const drawLoomStrands = (t, scrollShift) => {
+    const segs = 28;
+    const dx = width / segs;
+    for (let idx = 0; idx < strands.length; idx++) {
+      const s = strands[idx];
+      const baseY = height * s.yFrac + smoothY * 22 * s.depth - (scrollShift * 0.25 * s.depth) % 140;
+      const evalY = (u) => {
+        const w1 = Math.sin(u * Math.PI * s.freq + t * s.speed + s.phase) * s.amp;
+        const w2 = Math.cos(u * Math.PI * (s.freq * 1.75) - t * (s.speed * 0.72) + s.phase * 1.4) * (s.amp * 0.36);
+        const pull = Math.sin(u * Math.PI) * smoothX * 20 * s.depth;
+        return baseY + w1 + w2 + pull;
+      };
+
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const x = i * dx;
+        const y = evalY(u);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.w;
+      ctx.stroke();
+
+      // Travelling Nexus Energy Spark gliding along each Temporal Loom strand
+      const sparkU = ((t * (0.055 + idx * 0.008) + idx * 0.21) % 1.24) - 0.12;
+      if (sparkU > 0.01 && sparkU < 0.99) {
+        const sx = sparkU * width;
+        const sy = evalY(sparkU);
+        const tailStart = Math.max(0, sparkU - 0.065);
+        const g = ctx.createLinearGradient(tailStart * width, evalY(tailStart), sx, sy);
+        g.addColorStop(0, 'rgba(205, 180, 119, 0)');
+        g.addColorStop(1, s.glow);
+        ctx.beginPath();
+        for (let k = 0; k <= 8; k++) {
+          const u = tailStart + (sparkU - tailStart) * (k / 8);
+          if (k === 0) ctx.moveTo(u * width, evalY(u));
+          else ctx.lineTo(u * width, evalY(u));
+        }
+        ctx.strokeStyle = g;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = s.w + 0.75;
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = s.glow;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   };
 
   const draw = now => {
@@ -331,15 +406,27 @@ function initTemporalField() {
     ctx.clearRect(0, 0, width, height);
 
     const t = now * 0.001;
-    // Soft ambient temporal glow behind top-right
+    // Soft ambient temporal glow behind top-right + Loki emerald glow bottom-left
     const glowX = width * 0.82 + smoothX * 26;
     const glowY = height * 0.12 + smoothY * 18;
     const aura = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, Math.max(width * 0.38, 320));
-    aura.addColorStop(0, 'rgba(205, 180, 119, 0.055)');
-    aura.addColorStop(0.45, 'rgba(72, 146, 88, 0.035)');
+    aura.addColorStop(0, 'rgba(205, 180, 119, 0.06)');
+    aura.addColorStop(0.45, 'rgba(72, 146, 88, 0.038)');
     aura.addColorStop(1, 'rgba(3, 10, 7, 0)');
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, width, height);
+
+    const emX = width * 0.16 - smoothX * 22;
+    const emY = height * 0.78 - smoothY * 16;
+    const emAura = ctx.createRadialGradient(emX, emY, 10, emX, emY, Math.max(width * 0.32, 260));
+    emAura.addColorStop(0, 'rgba(54, 198, 126, 0.055)');
+    emAura.addColorStop(0.55, 'rgba(24, 96, 62, 0.024)');
+    emAura.addColorStop(1, 'rgba(3, 10, 7, 0)');
+    ctx.fillStyle = emAura;
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw flowing Temporal Loom / Yggdrasil strands
+    drawLoomStrands(t, scrollShift);
 
     for (const p of particles) {
       p.x += p.vx;
@@ -354,7 +441,7 @@ function initTemporalField() {
 
       const color =
         p.tone === 'emerald'
-          ? `rgba(141, 221, 155, ${(twinkle * 0.48).toFixed(3)})`
+          ? `rgba(110, 238, 162, ${(twinkle * 0.52).toFixed(3)})`
           : p.tone === 'amber'
             ? `rgba(219, 161, 93, ${(twinkle * 0.55).toFixed(3)})`
             : `rgba(205, 180, 119, ${(twinkle * 0.62).toFixed(3)})`;
@@ -364,11 +451,12 @@ function initTemporalField() {
       ctx.fillStyle = color;
       ctx.fill();
 
-      // Subtle temporal halo on the closest foreground motes
       if (p.layer > 0.85) {
         ctx.beginPath();
         ctx.arc(px, py, p.r * 3.4, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(205, 180, 119, ${(twinkle * 0.09).toFixed(3)})`;
+        ctx.fillStyle = p.tone === 'emerald'
+          ? `rgba(92, 232, 148, ${(twinkle * 0.1).toFixed(3)})`
+          : `rgba(205, 180, 119, ${(twinkle * 0.09).toFixed(3)})`;
         ctx.fill();
       }
     }
@@ -406,12 +494,236 @@ function initTemporalField() {
   start();
 }
 
+/* 6. Global Loki Emerald & Brass Cursor Reticle (PC fine pointer only, 0% idle CPU) */
+function initLokiCursor() {
+  if (reducedMotion.matches || !finePointer.matches) return;
+
+  const cursor = document.createElement('div');
+  cursor.id = 'loki-cursor';
+  cursor.className = 'loki-cursor';
+  cursor.setAttribute('aria-hidden', 'true');
+  cursor.innerHTML = '<span class="loki-cursor-ring"></span><span class="loki-cursor-cross"></span><span class="loki-cursor-dot"></span>';
+  document.body.appendChild(cursor);
+
+  const ring = cursor.querySelector('.loki-cursor-ring');
+  const cross = cursor.querySelector('.loki-cursor-cross');
+  const dot = cursor.querySelector('.loki-cursor-dot');
+
+  let tx = -100, ty = -100;
+  let rx = -100, ry = -100;
+  let visible = false;
+  let raf = 0;
+
+  const INTERACTIVE_SEL = 'a,button,select,input,summary,[role="button"],.mag-table tbody tr,.portal-visual-card,.seal';
+
+  const tick = () => {
+    raf = 0;
+    if (!visible || isCalmMode()) return;
+    const dx = tx - rx;
+    const dy = ty - ry;
+    rx += dx * 0.2;
+    ry += dy * 0.2;
+    const tStr = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+    ring.style.transform = tStr;
+    cross.style.transform = tStr;
+    if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
+      raf = requestAnimationFrame(tick);
+    }
+  };
+
+  const syncCursorMode = target => {
+    const isRadar = Boolean(target?.closest?.('#rrgCanvas'));
+    const isInteractive = !isRadar && Boolean(target?.closest?.(INTERACTIVE_SEL));
+    cursor.classList.toggle('is-radar', isRadar);
+    cursor.classList.toggle('is-hovering', isInteractive);
+  };
+
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || isCalmMode()) {
+      cursor.classList.remove('is-visible');
+      visible = false;
+      return;
+    }
+    tx = e.clientX;
+    ty = e.clientY;
+    dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+    if (!visible) {
+      rx = tx;
+      ry = ty;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      cross.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      visible = true;
+      cursor.classList.add('is-visible');
+    }
+    syncCursorMode(e.target);
+    if (!raf) raf = requestAnimationFrame(tick);
+  }, { passive: true });
+
+  window.addEventListener('scroll', () => {
+    if (!visible || isCalmMode()) return;
+    syncCursorMode(document.elementFromPoint(tx, ty));
+  }, { passive: true });
+
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') cursor.classList.add('is-pressed');
+  }, { passive: true });
+
+  document.addEventListener('pointerup', () => {
+    cursor.classList.remove('is-pressed');
+  }, { passive: true });
+
+  document.addEventListener('pointerleave', () => {
+    visible = false;
+    cursor.classList.remove('is-visible', 'is-hovering', 'is-radar', 'is-pressed');
+  });
+
+  const themeObs = new MutationObserver(() => {
+    if (isCalmMode()) {
+      visible = false;
+      cursor.classList.remove('is-visible');
+    }
+  });
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
+/* 7. Iconic TVA Amber-Orange Timedoor Page Transition */
+function initTimedoorTransition() {
+  if (reducedMotion.matches) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'tva-timedoor';
+  overlay.className = 'tva-timedoor';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.innerHTML = `
+    <div class="timedoor-portal">
+      <div class="timedoor-core"></div>
+      <div class="timedoor-scan"></div>
+      <span class="timedoor-stamp">TVA TIMEDOOR // JUMPING BRANCH</span>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  // Arrival dissolve if we just stepped through a Timedoor
+  try {
+    if (sessionStorage.getItem('tva_timedoor_arriving') === '1') {
+      sessionStorage.removeItem('tva_timedoor_arriving');
+      overlay.classList.add('is-arriving');
+      setTimeout(() => overlay.classList.remove('is-arriving'), 360);
+    }
+  } catch (e) {}
+
+  window.addEventListener('pageshow', () => {
+    overlay.classList.remove('is-opening', 'is-arriving');
+  });
+
+  let navigating = false;
+  document.addEventListener('click', event => {
+    if (navigating || event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    if (link.target === '_blank' || link.hasAttribute('download')) return;
+    const rawHref = link.getAttribute('href') || '';
+    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('javascript:')) return;
+
+    let dest;
+    try { dest = new URL(link.href, window.location.href); } catch (e) { return; }
+    if (dest.origin !== window.location.origin) return;
+    if (dest.pathname === window.location.pathname && dest.search === window.location.search) return;
+
+    event.preventDefault();
+    navigating = true;
+    try { sessionStorage.setItem('tva_timedoor_arriving', '1'); } catch (e) {}
+    overlay.classList.remove('is-arriving');
+    overlay.classList.add('is-opening');
+    setTimeout(() => {
+      window.location.href = dest.href;
+    }, 310);
+  });
+}
+
+/* 8. Time-Slipping Seal Easter Egg & Loki Crown Emerald Magic Flare */
+function initTimeSlippingSeal() {
+  const seal = document.querySelector('.seal');
+  const header = document.querySelector('.site-header');
+  const crown = document.querySelector('.brand-symbol');
+  if (!seal || !header) return;
+
+  seal.classList.add('is-interactive');
+  seal.setAttribute('role', 'button');
+  seal.setAttribute('tabindex', '0');
+  seal.setAttribute('title', '點擊觸發時間溜滑（Time-Slipping）');
+  seal.setAttribute('aria-label', '觸發時間溜滑彩蛋');
+
+  let lastHoverAt = 0;
+  let slipTimer = 0;
+  let whisperEl = null;
+
+  const showWhisper = (msg) => {
+    if (!whisperEl) {
+      whisperEl = document.createElement('div');
+      whisperEl.className = 'timeslip-whisper';
+      whisperEl.setAttribute('role', 'status');
+      whisperEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(whisperEl);
+    }
+    whisperEl.textContent = msg;
+    whisperEl.classList.add('visible');
+    clearTimeout(whisperEl._hideT);
+    whisperEl._hideT = setTimeout(() => whisperEl.classList.remove('visible'), 1800);
+  };
+
+  const triggerTimeSlip = (fromClick) => {
+    if (reducedMotion.matches) return;
+    clearTimeout(slipTimer);
+    header.classList.remove('is-timeslipping');
+    crown?.classList.remove('is-crown-charged');
+    void header.offsetWidth; // restart keyframe cleanly
+    header.classList.add('is-timeslipping');
+    crown?.classList.add('is-crown-charged');
+
+    // Expanding brass-emerald shockwave ring from seal
+    const ripple = document.createElement('span');
+    ripple.className = 'seal-ripple';
+    seal.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 650);
+
+    if (fromClick) {
+      showWhisper('⚡ TIME-SLIPPING DETECTED // SACRED TIMELINE STABILIZED');
+    }
+
+    slipTimer = setTimeout(() => {
+      header.classList.remove('is-timeslipping');
+      crown?.classList.remove('is-crown-charged');
+    }, 520);
+  };
+
+  seal.addEventListener('pointerenter', () => {
+    if (isCalmMode()) return;
+    const now = Date.now();
+    if (now - lastHoverAt > 1800) {
+      lastHoverAt = now;
+      triggerTimeSlip(false);
+    }
+  });
+
+  seal.addEventListener('click', () => triggerTimeSlip(true));
+  seal.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      triggerTimeSlip(true);
+    }
+  });
+}
+
 function boot() {
   initSacredTimeline();
   initNavIndicator();
   initCardTilt();
   initScrollReveal();
   initTemporalField();
+  initLokiCursor();
+  initTimedoorTransition();
+  initTimeSlippingSeal();
 }
 
 if (document.readyState === 'loading') {

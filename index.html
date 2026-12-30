@@ -10,8 +10,8 @@
   <link rel="preload" href="./assets/fonts/ibm-plex-mono-400.woff2?v=1.2.0" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
-  <link rel="stylesheet" href="./assets/visuals.css?v=1.8.1">
-  <link rel="stylesheet" href="./assets/portal.css?v=2.1.0">
+  <link rel="stylesheet" href="./assets/visuals.css?v=2.0.0">
+  <link rel="stylesheet" href="./assets/portal.css?v=2.2.0">
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -32,8 +32,8 @@
       } catch (e) {}
     })();
   </script>
-  <script type="module" src="./assets/motion.js?v=1.9.0"></script>
-  <script type="module" src="./assets/portal.js?v=2.0.0"></script>
+  <script type="module" src="./assets/motion.js?v=2.0.0"></script>
+  <script type="module" src="./assets/portal.js?v=2.1.0"></script>
 </head>
 <body id="page-top" class="portal-body">
   <div class="archive-shell portal-shell">
@@ -61,20 +61,31 @@
       <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>TVA</b></span></div>
     </header>
 
-    <div class="timeline-rule portal-timeline" aria-hidden="true">
-      <svg viewBox="0 0 1200 34" preserveAspectRatio="none">
-        <path class="timeline-grid" d="M0 7h1200M0 17h1200M0 27h1200M150 0v34M450 0v34M750 0v34M1050 0v34"/>
-        <path class="timeline-branch" d="M0 22h250c50 0 50-13 100-13h185c50 0 50 18 100 18h215c45 0 45-11 90-11h260"/>
-        <path class="timeline-main" d="M0 22h620c55 0 55-15 110-15h180c50 0 50 15 100 15h190"/>
-        <circle cx="250" cy="22" r="2.6"/><circle cx="730" cy="7" r="2.6"/><circle cx="1010" cy="22" r="2.6"/>
+    <!-- Interactive Loki Branching Nexus Timeline -->
+    <div class="portal-nexus" id="portalNexus" aria-hidden="true">
+      <svg viewBox="0 0 1200 68" preserveAspectRatio="none">
+        <path class="nexus-grid" d="M0 28h1200M294 0v68M600 0v68M906 0v68"/>
+        <!-- Sacred Timeline Spine -->
+        <path class="nexus-spine" d="M600 0v28"/>
+        <!-- Left Branch -> 相對強弱情報局 (Loki Emerald × Gold) -->
+        <path class="nexus-branch nexus-branch-left" d="M600 28 C510 28, 390 28, 294 64"/>
+        <path class="nexus-pulse nexus-pulse-left" d="M600 28 C510 28, 390 28, 294 64"/>
+        <!-- Right Branch -> TVA 財經日報 (TVA Amber × Gold) -->
+        <path class="nexus-branch nexus-branch-right" d="M600 28 C690 28, 810 28, 906 64"/>
+        <path class="nexus-pulse nexus-pulse-right" d="M600 28 C690 28, 810 28, 906 64"/>
+        <!-- Nexus Core & Branch Endpoint Nodes -->
+        <circle class="nexus-core-ring" cx="600" cy="28" r="5"/>
+        <circle class="nexus-core-dot" cx="600" cy="28" r="3.4"/>
+        <circle class="nexus-end nexus-end-left" cx="294" cy="64" r="3.4"/>
+        <circle class="nexus-end nexus-end-right" cx="906" cy="64" r="3.4"/>
       </svg>
-      <span>CHOOSE DIVISION</span>
+      <span class="portal-nexus-label">NEXUS SPLIT // CHOOSE TIMELINE</span>
     </div>
 
     <main class="portal-stage" aria-label="分流入口">
       <div class="portal-visual-grid">
         <!-- Gateway 01: 相對強弱情報局 -->
-        <a href="./rs.html" class="portal-visual-card tilt-card" aria-label="進入相對強弱情報局 LokiRS">
+        <a href="./rs.html" class="portal-visual-card tilt-card" data-branch="left" aria-label="進入相對強弱情報局 LokiRS">
           <div class="portal-art-wrap">
             <img src="./assets/portal-rs.jpg" alt="相對強弱情報局主視覺：黑松綠與黃銅定量雷達控制台" class="portal-art-img" width="1408" height="768">
             <div class="portal-scrim"></div>
@@ -94,7 +105,7 @@
         </a>
 
         <!-- Gateway 02: TVA 財經日報 -->
-        <a href="./daily.html" class="portal-visual-card tilt-card" aria-label="進入 TVA 財經日報">
+        <a href="./daily.html" class="portal-visual-card tilt-card" data-branch="right" aria-label="進入 TVA 財經日報">
           <div class="portal-art-wrap">
             <img src="./assets/portal-daily.jpg" alt="TVA 財經日報主視覺：黑松綠報紙版面、流星輪動雷達與咖啡" class="portal-art-img" width="1408" height="768">
             <div class="portal-scrim"></div>

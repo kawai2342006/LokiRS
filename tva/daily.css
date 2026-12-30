@@ -226,6 +226,106 @@ body.daily-body {
   font: 700 clamp(15.5px, 1.55vw, 18.5px)/1.85 var(--serif);
   color: var(--text);
   letter-spacing: 0.4px;
+  padding-right: 92px;
+}
+
+/* --- Dynamic TVA Timeline Status Beacon --- */
+.timeline-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border: 1px solid rgba(205, 180, 119, 0.42);
+  background: rgba(5, 18, 13, 0.78);
+  font: 600 9px/1.5 var(--mono);
+  letter-spacing: 1.5px;
+  color: var(--accent);
+}
+
+.timeline-status-chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: beaconPulse 2.2s ease-in-out infinite;
+}
+
+.timeline-status-chip.is-stable {
+  color: #7bf5ad;
+  border-color: rgba(123, 245, 173, 0.45);
+  background: rgba(24, 96, 56, 0.22);
+}
+
+.timeline-status-chip.is-monitored {
+  color: #e6ce92;
+  border-color: rgba(205, 180, 119, 0.48);
+  background: rgba(205, 180, 119, 0.1);
+}
+
+.timeline-status-chip.is-warning {
+  color: #ff9c7a;
+  border-color: rgba(241, 138, 115, 0.65);
+  background: rgba(196, 63, 45, 0.18);
+  box-shadow: 0 0 16px rgba(241, 138, 115, 0.22);
+}
+
+.timeline-status-chip.is-warning i {
+  animation-duration: 1.1s;
+}
+
+/* --- TVA Archival Rubber Stamps (TIMELINE CLEAR / VARIANT DETECTED / MOBIUS FILED) --- */
+.tva-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border: 1.5px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: -4px;
+  font: 700 9.5px/1.3 var(--mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transform: rotate(-4.5deg);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.tva-stamp.is-clear {
+  color: rgba(205, 180, 119, 0.85);
+  background: rgba(205, 180, 119, 0.06);
+  box-shadow: 0 0 14px rgba(205, 180, 119, 0.12);
+}
+
+.tva-stamp.is-variant {
+  color: #82f5ae;
+  background: rgba(72, 224, 136, 0.12);
+  box-shadow: 0 0 18px rgba(72, 224, 136, 0.28);
+  text-shadow: 0 0 8px rgba(72, 224, 136, 0.5);
+}
+
+.tva-stamp.is-verdict {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  color: rgba(205, 180, 119, 0.34);
+  font-size: 8.5px;
+  padding: 3px 8px;
+  transform: rotate(-6deg);
+  pointer-events: none;
+  transition: color 0.25s ease;
+}
+
+.daily-hero-verdict:hover .tva-stamp.is-verdict {
+  color: rgba(205, 180, 119, 0.62);
+}
+
+.movers-empty-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
 /* Index Tiles — Exact LokiRS 00 Home Sparkline Tile Aesthetic */
@@ -591,6 +691,11 @@ body.daily-body {
   border: 1px solid currentColor;
   font: 600 13px/1.4 var(--mono);
   letter-spacing: 1.2px;
+}
+
+.regime-pill.negative {
+  box-shadow: 0 0 16px rgba(241, 138, 115, 0.25), inset 0 0 10px rgba(241, 138, 115, 0.12);
+  background: rgba(241, 138, 115, 0.1);
 }
 
 .regime-sub {
@@ -1426,24 +1531,42 @@ body.daily-body {
 }
 
 .cal-node.is-high {
-  border-color: var(--amber);
-  background: repeating-linear-gradient(135deg, rgba(219, 161, 93, 0.055) 0 3px, transparent 3px 8px), rgba(24, 18, 10, 0.6);
+  border-color: rgba(241, 138, 115, 0.62);
+  border-left: 3px solid #f18a73;
+  background:
+    repeating-linear-gradient(135deg, rgba(241, 138, 115, 0.06) 0 3px, transparent 3px 8px),
+    linear-gradient(90deg, rgba(44, 16, 12, 0.68), rgba(20, 14, 10, 0.56));
+  box-shadow: 0 0 18px rgba(241, 138, 115, 0.12);
 }
 
 .cal-node.is-high::before {
-  background: var(--amber);
-  box-shadow: 0 0 10px var(--amber);
+  background: #f18a73;
+  box-shadow: 0 0 12px #f18a73;
+  animation: beaconPulse 1.6s ease-in-out infinite;
 }
 
 .impact-tag {
-  padding: 2px 7px;
-  font: 700 10px/1.4 var(--mono);
-  letter-spacing: 0.8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  font: 700 9.5px/1.4 var(--mono);
+  letter-spacing: 1px;
 }
 
 .impact-tag.high {
-  background: var(--amber);
-  color: #0b1610;
+  background: linear-gradient(135deg, #f39a74 0%, #d9694a 100%);
+  color: #160906;
+  box-shadow: 0 0 14px rgba(241, 138, 115, 0.36);
+}
+
+.nexus-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #160906;
+  animation: beaconPulse 1.2s ease-in-out infinite;
 }
 
 .impact-tag.holiday {
@@ -1763,6 +1886,12 @@ body.daily-body {
   }
   .daily-kpi-strip {
     gap: 9px;
+  }
+  .verdict-text {
+    padding-right: 0;
+  }
+  .tva-stamp.is-verdict {
+    display: none;
   }
   .daily-kpi-tile {
     padding: 12px 11px;

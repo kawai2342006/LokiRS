@@ -65,6 +65,18 @@ const rrgEngine = {
   samplesPerDay: 40,
   labelPos: new Map(),   // ticker -> {x, y} damped screen coords
   hitTargets: [],        // [{ticker, x, y, r, lx, ly, lw, lh}]
+  stars: Array.from({ length: 38 }, (_, i) => {
+    const s1 = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
+    const s2 = Math.sin(i * 78.233 + 1.618) * 24634.6345;
+    const s3 = Math.sin(i * 39.425 + 9.21) * 15731.743;
+    return {
+      u: s1 - Math.floor(s1),
+      v: s2 - Math.floor(s2),
+      r: 0.65 + (s3 - Math.floor(s3)) * 0.9,
+      phase: (i * 1.37) % (Math.PI * 2),
+      emerald: i % 3 === 0
+    };
+  }),
   bounds: null,
   plotRect: null,
   ro: null,
@@ -477,6 +489,17 @@ function renderHero(r) {
 
   const rrgReady = r.rrg?.status === 'ready';
 
+  // Dynamic TVA Timeline Beacon (based strictly on official indices + VIX, independent of NQ100 breadth reference)
+  const vixObj = (r.indices || []).find((x) => x.inverted || String(x.symbol).includes('VIX'));
+  const vixVal = vixObj ? parseFloat(String(vixObj.close).replace(/,/g, '')) : NaN;
+  const eqPcts = (r.indices || []).filter((x) => !x.inverted).map((x) => Number(x.pct)).filter(Number.isFinite);
+  const minEqPct = eqPcts.length ? Math.min(...eqPcts) : 0;
+  const timelineBadge = (vixVal >= 22 || minEqPct <= -1.5)
+    ? { cls: 'is-warning', text: 'NEXUS WARNING' }
+    : (Number.isFinite(vixVal) && vixVal < 15 && minEqPct >= 0)
+      ? { cls: 'is-stable', text: 'TIMELINE STABLE' }
+      : { cls: 'is-monitored', text: 'BRANCH MONITORED' };
+
   return `
     <div class="page-heading">
       <div>
@@ -494,6 +517,7 @@ function renderHero(r) {
           <span class="status-dot ${rrgReady ? '' : 'warning'}"></span>
           <span>${rrgReady ? `RRG ${r.rrg.n_valid}/${r.rrg.n_list} 已合併` : '待 05:55 RRG 合併'}</span>
         </div>
+        <span class="timeline-status-chip ${timelineBadge.cls}"><i></i>${timelineBadge.text}</span>
       </div>
     </div>
 
@@ -513,6 +537,7 @@ function renderHero(r) {
         <span>30-SEC BRIEF</span>
       </div>
       <p class="verdict-text">${esc(r.summary_one_liner)}</p>
+      <span class="tva-stamp is-verdict" aria-hidden="true">MOBIUS FILED</span>
     </div>
 
     <div class="daily-kpi-strip">${kpis}</div>
@@ -974,7 +999,10 @@ function renderSectionMovers(r) {
                 <div style="font-size:12px;color:var(--muted);margin-top:2px;">無符合條件標的</div>
               </div>
             </div>
-            ${uv.streak_zero_days ? `<span class="arch-tag">連續第 ${uv.streak_zero_days} 日零命中</span>` : ''}
+            <div class="movers-empty-right">
+              ${uv.streak_zero_days ? `<span class="arch-tag">連續第 ${uv.streak_zero_days} 日零命中</span>` : ''}
+              <span class="tva-stamp is-clear">TIMELINE CLEAR</span>
+            </div>
           </div>
         </article>
       </section>`;
@@ -991,6 +1019,9 @@ function renderSectionMovers(r) {
       </div>
 
       <article class="panel daily-panel">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+          <span class="tva-stamp is-variant">VARIANT DETECTED</span>
+        </div>
         <div class="bento-two">
           ${movers.map((m) => {
             const cp = parseFloat(String(m.close_pos || '50').replace('%', '')) || 50;
@@ -1327,6 +1358,61 @@ function drawRrgFrame() {
     ctx.fillText(qc.num, qc.x, qc.y - 6);
     ctx.font = `600 ${isMob ? 11 : 14}px "Noto Sans TC", sans-serif`;
     ctx.fillText(qc.sub, qc.x, qc.y + (isMob ? 26 : 44));
+  }
+
+  // 3b. TVA Holo-Radar Layer (Subtle Cosmic Starfield + Nexus Core Pulse Ripples + Faint Sweep)
+  if (!isLight) {
+    const holoT = performance.now() * 0.001;
+    // Micro starfield specks
+    for (const st of rrgEngine.stars) {
+      const sxStar = padL + st.u * plotW;
+      const syStar = padT + st.v * plotH;
+      const tw = 0.45 + 0.55 * Math.sin(holoT * 1.4 + st.phase);
+      ctx.fillStyle = st.emerald
+        ? `rgba(110, 240, 162, ${(0.06 + tw * 0.12).toFixed(3)})`
+        : `rgba(240, 228, 194, ${(0.06 + tw * 0.14).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sxStar, syStar, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Expanding Nexus Core Ripples radiating softly from (100, 100)
+    const maxR = Math.min(plotW, plotH) * 0.54;
+    for (let k = 0; k < 2; k++) {
+      const p = ((holoT * 0.2 + k * 0.5) % 1);
+      const rad = 14 + p * maxR;
+      const alpha = (1 - p) * (1 - p) * 0.18;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = k === 0
+        ? `rgba(110, 238, 162, ${alpha.toFixed(3)})`
+        : `rgba(205, 180, 119, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+
+    // Faint Rotating TVA Control-Room Radar Sweep Wedge
+    const sweepAngle = (holoT * 0.48) % (Math.PI * 2);
+    const sweepR = Math.hypot(plotW, plotH) * 0.72;
+    const sweepSpan = 0.42;
+    const steps = 6;
+    for (let s = 0; s < steps; s++) {
+      const a0 = sweepAngle - sweepSpan * ((s + 1) / steps);
+      const a1 = sweepAngle - sweepSpan * (s / steps);
+      const aAlpha = (1 - s / steps) * 0.032;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, sweepR, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(108, 232, 158, ${aAlpha.toFixed(4)})`;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(sweepAngle) * sweepR, cy + Math.sin(sweepAngle) * sweepR);
+    ctx.strokeStyle = 'rgba(205, 180, 119, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
   ctx.restore();
 
@@ -2148,7 +2234,7 @@ function renderSectionUpcoming(r) {
   const calHtml = (u.calendar || []).map((ev) => {
     const isHi = ev.impact === 'high';
     const badge = isHi
-      ? '<span class="impact-tag high">HIGH IMPACT</span>'
+      ? '<span class="impact-tag high"><i class="nexus-dot"></i>NEXUS · HIGH IMPACT</span>'
       : ev.impact === 'holiday'
         ? '<span class="impact-tag holiday">休市</span>'
         : '';

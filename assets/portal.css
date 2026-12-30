@@ -26,8 +26,170 @@
   padding-left: 20px;
 }
 
-.portal-timeline {
-  margin: 14px 0 18px;
+.portal-nexus {
+  position: relative;
+  margin: 4px 0 6px;
+  height: 62px;
+}
+
+.portal-nexus svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.portal-nexus path {
+  fill: none;
+}
+
+.nexus-grid {
+  stroke: rgba(205, 180, 119, 0.12);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+
+.nexus-spine {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 6px rgba(205, 180, 119, 0.5));
+}
+
+.nexus-branch {
+  stroke-width: 1.6;
+  transition: stroke 0.28s ease, stroke-width 0.28s ease, opacity 0.28s ease, filter 0.28s ease;
+}
+
+.nexus-branch-left {
+  stroke: rgba(114, 232, 158, 0.58);
+}
+
+.nexus-branch-right {
+  stroke: rgba(235, 178, 94, 0.58);
+}
+
+.nexus-pulse {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 72 340;
+  stroke-dashoffset: 412;
+  opacity: 0.72;
+  transition: opacity 0.28s ease, stroke-width 0.28s ease;
+}
+
+.nexus-pulse-left {
+  stroke: #7bf5ad;
+  filter: drop-shadow(0 0 8px rgba(102, 240, 156, 0.9));
+  animation: nexusFlow 3.4s linear infinite;
+}
+
+.nexus-pulse-right {
+  stroke: #ffc46b;
+  filter: drop-shadow(0 0 8px rgba(255, 180, 74, 0.9));
+  animation: nexusFlow 3.4s linear infinite 1.7s;
+}
+
+.nexus-core-dot {
+  fill: #f6e6b8;
+  filter: drop-shadow(0 0 8px rgba(246, 230, 184, 0.95));
+}
+
+.nexus-core-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nexusRipple 3.2s ease-out infinite;
+}
+
+.nexus-end {
+  transition: transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.nexus-end-left {
+  fill: #7bf5ad;
+  filter: drop-shadow(0 0 6px rgba(110, 242, 168, 0.85));
+}
+
+.nexus-end-right {
+  fill: #ffc46b;
+  filter: drop-shadow(0 0 6px rgba(255, 188, 86, 0.85));
+}
+
+.portal-nexus-label {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  background: rgba(5, 16, 12, 0.84);
+  border: 1px solid rgba(205, 180, 119, 0.3);
+  color: var(--accent);
+  font: 500 8.5px/1.4 var(--mono);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+/* Interactive Energy Surge on Card Hover */
+.portal-nexus.hover-left .nexus-branch-left {
+  stroke: #8ef5b8;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 10px rgba(96, 242, 152, 0.85));
+}
+.portal-nexus.hover-left .nexus-pulse-left {
+  opacity: 1;
+  stroke-width: 3.4;
+  animation-duration: 1.4s;
+}
+.portal-nexus.hover-left .nexus-end-left {
+  transform: scale(1.45);
+  filter: drop-shadow(0 0 12px #8ef5b8);
+}
+.portal-nexus.hover-left .nexus-branch-right,
+.portal-nexus.hover-left .nexus-pulse-right,
+.portal-nexus.hover-left .nexus-end-right {
+  opacity: 0.22;
+}
+
+.portal-nexus.hover-right .nexus-branch-right {
+  stroke: #ffcf7d;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 10px rgba(255, 180, 74, 0.88));
+}
+.portal-nexus.hover-right .nexus-pulse-right {
+  opacity: 1;
+  stroke-width: 3.4;
+  animation-duration: 1.4s;
+}
+.portal-nexus.hover-right .nexus-end-right {
+  transform: scale(1.45);
+  filter: drop-shadow(0 0 12px #ffcf7d);
+}
+.portal-nexus.hover-right .nexus-branch-left,
+.portal-nexus.hover-right .nexus-pulse-left,
+.portal-nexus.hover-right .nexus-end-left {
+  opacity: 0.22;
+}
+
+@keyframes nexusFlow {
+  from { stroke-dashoffset: 412; }
+  to { stroke-dashoffset: 0; }
+}
+
+:root[data-theme="light"] .portal-nexus-label {
+  background: #fbf7ee;
+  color: #7a5815;
+}
+
+:root[data-theme="light"] .nexus-branch-left {
+  stroke: rgba(24, 121, 67, 0.55);
+}
+
+:root[data-theme="light"] .nexus-branch-right {
+  stroke: rgba(168, 94, 22, 0.55);
 }
 
 .portal-stage {
@@ -312,8 +474,13 @@
   .seal {
     display: none;
   }
-  .portal-timeline {
-    margin: 10px 0 14px;
+  .portal-nexus {
+    height: 36px;
+    margin: 4px 0 10px;
+  }
+  .portal-nexus-label {
+    font-size: 7.5px;
+    letter-spacing: 1.4px;
   }
   .portal-visual-card {
     min-height: 250px;

@@ -1827,3 +1827,316 @@ button.home-brief-card:hover {
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   V2.0 — Loki × TVA Cinematic Visual Suite
+   CRT TemPad Ambience · Emerald Cursor Reticle · Timedoor Transition · Time-Slipping
+   ========================================================================== */
+
+/* --- 1. Subtle Vintage TVA TemPad CRT Scanlines & Phosphor Vignette --- */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(240, 230, 203, 0.018) 0px,
+      rgba(240, 230, 203, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse 86% 86% at 50% 50%, transparent 62%, rgba(2, 8, 5, 0.42) 100%);
+  opacity: 0.72;
+}
+
+:root[data-theme="light"] body::after,
+:root[data-theme="reading"] body::after {
+  display: none;
+}
+
+/* --- 2. Global Loki Emerald & Brass Cursor Reticle (PC Only) --- */
+.loki-cursor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.loki-cursor.is-visible {
+  opacity: 1;
+}
+
+.loki-cursor-ring,
+.loki-cursor-dot,
+.loki-cursor-cross {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.loki-cursor-ring {
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 50%;
+  border: 1px solid rgba(205, 180, 119, 0.65);
+  box-shadow:
+    0 0 14px rgba(102, 232, 152, 0.24),
+    inset 0 0 10px rgba(205, 180, 119, 0.1);
+  transition: width 0.2s var(--ease-tactile), height 0.2s var(--ease-tactile), margin 0.2s var(--ease-tactile), border-color 0.2s ease, box-shadow 0.2s ease, border-radius 0.2s ease, opacity 0.18s ease;
+}
+
+.loki-cursor-dot {
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: #8ef2b2;
+  box-shadow: 0 0 8px rgba(110, 242, 168, 0.9), 0 0 14px rgba(205, 180, 119, 0.55);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.loki-cursor-cross {
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  opacity: 0;
+  background:
+    linear-gradient(#cdb477, #cdb477) left top / 7px 1.5px,
+    linear-gradient(#cdb477, #cdb477) left top / 1.5px 7px,
+    linear-gradient(#cdb477, #cdb477) right top / 7px 1.5px,
+    linear-gradient(#cdb477, #cdb477) right top / 1.5px 7px,
+    linear-gradient(#cdb477, #cdb477) left bottom / 7px 1.5px,
+    linear-gradient(#cdb477, #cdb477) left bottom / 1.5px 7px,
+    linear-gradient(#cdb477, #cdb477) right bottom / 7px 1.5px,
+    linear-gradient(#cdb477, #cdb477) right bottom / 1.5px 7px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 6px rgba(110, 242, 168, 0.6));
+  transition: opacity 0.18s ease;
+}
+
+.loki-cursor.is-hovering .loki-cursor-ring {
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  margin-top: -20px;
+  border-color: rgba(116, 240, 164, 0.85);
+  box-shadow:
+    0 0 20px rgba(96, 232, 148, 0.36),
+    inset 0 0 12px rgba(245, 226, 174, 0.16);
+}
+
+.loki-cursor.is-pressed .loki-cursor-ring {
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-color: #f6e4b4;
+}
+
+.loki-cursor.is-radar .loki-cursor-ring {
+  opacity: 0.25;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+}
+
+.loki-cursor.is-radar .loki-cursor-cross {
+  opacity: 0.95;
+}
+
+:root[data-theme="light"] .loki-cursor,
+:root[data-theme="reading"] .loki-cursor {
+  display: none !important;
+}
+
+/* --- 3. Iconic TVA Amber-Orange Timedoor Page Transition --- */
+.tva-timedoor {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(3, 10, 7, 0);
+  transition: opacity 0.2s ease, background 0.24s ease;
+}
+
+.timedoor-portal {
+  position: relative;
+  width: min(360px, 68vw);
+  height: min(74vh, 560px);
+  border: 2px solid #ffae42;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 50%, rgba(255, 198, 106, 0.92) 0%, rgba(235, 134, 34, 0.72) 48%, rgba(124, 52, 10, 0.88) 85%, rgba(22, 10, 4, 0.96) 100%);
+  box-shadow:
+    0 0 42px rgba(255, 152, 36, 0.88),
+    0 0 110px rgba(255, 128, 22, 0.56),
+    inset 0 0 44px rgba(255, 232, 178, 0.78);
+  transform: scaleX(0.015) scaleY(0.72);
+  opacity: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.timedoor-core {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 240, 200, 0.14) 0px,
+    rgba(255, 240, 200, 0.14) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.timedoor-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28%;
+  background: linear-gradient(180deg, transparent, rgba(255, 246, 214, 0.42), transparent);
+  animation: timedoorSweep 0.55s linear infinite;
+}
+
+.timedoor-stamp {
+  position: relative;
+  z-index: 2;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 244, 212, 0.78);
+  background: rgba(24, 12, 4, 0.72);
+  color: #fff2cc;
+  font: 600 10px/1.4 var(--mono);
+  letter-spacing: 2.2px;
+  text-shadow: 0 0 10px rgba(255, 176, 68, 0.9);
+  white-space: nowrap;
+}
+
+.tva-timedoor.is-opening {
+  opacity: 1;
+  pointer-events: all;
+  background: rgba(3, 10, 7, 0.86);
+}
+
+.tva-timedoor.is-opening .timedoor-portal {
+  animation: timedoorOpen 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tva-timedoor.is-arriving {
+  opacity: 1;
+  background: rgba(3, 10, 7, 0.74);
+  animation: timedoorFadeOut 0.34s ease-out forwards;
+}
+
+.tva-timedoor.is-arriving .timedoor-portal {
+  animation: timedoorClose 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes timedoorOpen {
+  0% { transform: scaleX(0.015) scaleY(0.65); opacity: 0.3; }
+  45% { transform: scaleX(1.04) scaleY(1.01); opacity: 1; }
+  100% { transform: scaleX(1.55) scaleY(1.25); opacity: 1; }
+}
+
+@keyframes timedoorClose {
+  0% { transform: scaleX(1.35) scaleY(1.12); opacity: 0.92; }
+  100% { transform: scaleX(0.02) scaleY(0.75); opacity: 0; }
+}
+
+@keyframes timedoorFadeOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes timedoorSweep {
+  from { transform: translateY(-180%); }
+  to { transform: translateY(340%); }
+}
+
+/* --- 4. Time-Slipping Seal Easter Egg & Crown Emerald Magic Flare --- */
+.seal.is-interactive {
+  cursor: pointer;
+}
+
+.seal-ripple {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid #72f0a8;
+  box-shadow: 0 0 18px rgba(100, 236, 152, 0.75), inset 0 0 12px rgba(240, 214, 146, 0.5);
+  pointer-events: none;
+  animation: sealShockwave 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sealShockwave {
+  0% { transform: scale(0.95); opacity: 0.95; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+
+.site-header.is-timeslipping .brand-wordmark,
+.site-header.is-timeslipping .seal {
+  animation: timeSlipGlitch 0.48s steps(2, end);
+}
+
+.brand-symbol.is-crown-charged {
+  filter:
+    drop-shadow(0 0 18px rgba(72, 238, 146, 0.9))
+    drop-shadow(0 0 36px rgba(205, 180, 119, 0.72)) !important;
+  transform: translateY(-4px) scale(1.08) !important;
+}
+
+@keyframes timeSlipGlitch {
+  0% { transform: translate(0, 0) skewX(0deg); filter: drop-shadow(0 0 0 transparent); }
+  16% { transform: translate(-4px, 1px) skewX(-6deg); filter: drop-shadow(5px 0 0 rgba(72, 238, 146, 0.72)) drop-shadow(-4px 0 0 rgba(255, 174, 66, 0.65)); }
+  34% { transform: translate(4px, -1px) skewX(5deg); filter: drop-shadow(-5px 0 0 rgba(72, 238, 146, 0.72)) drop-shadow(4px 0 0 rgba(245, 224, 166, 0.75)); }
+  52% { transform: translate(-2px, 1px) skewX(-3deg); opacity: 0.78; }
+  74% { transform: translate(2px, 0) skewX(2deg); filter: drop-shadow(3px 0 10px rgba(72, 238, 146, 0.55)); }
+  100% { transform: translate(0, 0) skewX(0deg); opacity: 1; }
+}
+
+.timeslip-whisper {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  z-index: 9990;
+  padding: 7px 16px;
+  border: 1px solid rgba(110, 240, 162, 0.62);
+  background: rgba(5, 18, 13, 0.94);
+  color: #b4f8cc;
+  font: 600 10px/1.4 var(--mono);
+  letter-spacing: 1.8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.62), 0 0 22px rgba(72, 238, 146, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s var(--ease-tactile);
+  white-space: nowrap;
+}
+
+.timeslip-whisper.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after,
+  .loki-cursor,
+  .tva-timedoor {
+    display: none !important;
+  }
+}

@@ -49,5 +49,26 @@ async function loadDateChips() {
   } catch (e) {}
 }
 
+function initBranchingNexus() {
+  const nexus = $('#portalNexus');
+  if (!nexus) return;
+  document.querySelectorAll('.portal-visual-card[data-branch]').forEach((card) => {
+    const side = card.getAttribute('data-branch');
+    const cls = side === 'left' ? 'hover-left' : 'hover-right';
+    const onEnter = () => {
+      nexus.classList.remove('hover-left', 'hover-right');
+      nexus.classList.add(cls);
+    };
+    const onLeave = () => {
+      nexus.classList.remove(cls);
+    };
+    card.addEventListener('pointerenter', onEnter);
+    card.addEventListener('pointerleave', onLeave);
+    card.addEventListener('focus', onEnter);
+    card.addEventListener('blur', onLeave);
+  });
+}
+
 initTheme();
+initBranchingNexus();
 loadDateChips();
