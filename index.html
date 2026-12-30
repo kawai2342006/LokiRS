@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#091b14">
-  <meta name="description" content="TVA 金融情報總局 · THE VARIANT ARCHIVE：分流進入 LokiRS 相對強弱情報局 或 TVA 財經日報（每日美股走勢與 RRG 輪動圖）。">
+  <meta name="description" content="TVA 金融情報總局 — 分流入口：相對強弱情報局（LokiRS）與 TVA 財經日報。">
   <title>TVA 金融情報總局 — THE VARIANT ARCHIVE</title>
   <link rel="icon" href="./assets/favicon.svg?v=1.2.0" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/ibm-plex-mono-400.woff2?v=1.2.0" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
   <link rel="stylesheet" href="./assets/visuals.css?v=1.8.1">
-  <link rel="stylesheet" href="./assets/portal.css?v=1.0.0">
+  <link rel="stylesheet" href="./assets/portal.css?v=2.0.0">
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -26,35 +26,34 @@
       }
       try {
         var saved = localStorage.getItem('tva_theme_mode');
-        if (saved === 'reading' || saved === 'light' || saved === 'dark') {
+        if (saved === 'light' || saved === 'dark') {
           document.documentElement.dataset.theme = saved;
         }
       } catch (e) {}
     })();
   </script>
   <script type="module" src="./assets/motion.js?v=1.8.0"></script>
-  <script type="module" src="./assets/portal.js?v=1.0.0"></script>
+  <script type="module" src="./assets/portal.js?v=2.0.0"></script>
 </head>
 <body id="page-top" class="portal-body">
   <div class="archive-shell portal-shell">
     <div class="archive-line">
       <span>TVA / FINANCIAL INTELLIGENCE</span>
-      <span>THE VARIANT ARCHIVE <span class="archive-line-divider">/</span> <span id="portal-date">COMMAND PORTAL</span></span>
+      <span>THE VARIANT ARCHIVE <span class="archive-line-divider">/</span> <span id="portal-date">SELECT DIVISION</span></span>
     </div>
 
-    <header class="site-header">
+    <header class="site-header portal-header">
       <a class="brand" href="./" aria-label="TVA 金融情報總局">
-        <img class="brand-symbol" src="./assets/crown.svg" width="58" height="76" alt="">
+        <img class="brand-symbol" src="./assets/crown.svg" width="52" height="68" alt="">
         <span class="brand-copy">
           <span class="brand-wordmark">Loki<span class="brand-rs">TVA</span></span>
-          <span class="brand-caption">金融情報總局<span>THE VARIANT ARCHIVE / EST. 2026</span></span>
+          <span class="brand-caption">金融情報總局<span>SELECT YOUR TIMELINE</span></span>
         </span>
       </a>
       <div class="header-actions">
-        <span class="free-label"><i></i> 雙情報局統一入口 · 每日自動更新</span>
         <div class="header-buttons">
           <button type="button" class="button quiet theme-button" id="portal-theme-toggle" aria-label="切換顯示模式">
-            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM6 6h6M6 9h6M6 12h4"/></svg>
+            <span class="theme-icon" aria-hidden="true">☀</span>
             <span id="portal-theme-label">淺色報紙</span>
           </button>
         </div>
@@ -62,167 +61,63 @@
       <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>TVA</b></span></div>
     </header>
 
-    <nav class="main-nav" aria-label="情報局分流導覽">
-      <div class="nav-items">
-        <a class="nav-item active" href="./" aria-current="page"><span class="nav-index">00</span>總局分流</a>
-        <a class="nav-item" href="./rs.html"><span class="nav-index">01</span>相對強弱情報局</a>
-        <a class="nav-item" href="./daily.html"><span class="nav-index">02</span>TVA 財經日報</a>
-        <a class="nav-item" href="./daily.html#sec-rrg"><span class="nav-index">03</span>RRG 輪動圖</a>
+    <div class="timeline-rule portal-timeline" aria-hidden="true">
+      <svg viewBox="0 0 1200 34" preserveAspectRatio="none">
+        <path class="timeline-grid" d="M0 7h1200M0 17h1200M0 27h1200M150 0v34M450 0v34M750 0v34M1050 0v34"/>
+        <path class="timeline-branch" d="M0 22h250c50 0 50-13 100-13h185c50 0 50 18 100 18h215c45 0 45-11 90-11h260"/>
+        <path class="timeline-main" d="M0 22h620c55 0 55-15 110-15h180c50 0 50 15 100 15h190"/>
+        <circle cx="250" cy="22" r="2.6"/><circle cx="730" cy="7" r="2.6"/><circle cx="1010" cy="22" r="2.6"/>
+      </svg>
+      <span>CHOOSE DIVISION</span>
+    </div>
+
+    <main class="portal-stage" aria-label="分流入口">
+      <div class="portal-visual-grid">
+        <!-- Gateway 01: 相對強弱情報局 -->
+        <a href="./rs.html" class="portal-visual-card tilt-card" aria-label="進入相對強弱情報局 LokiRS">
+          <div class="portal-art-wrap">
+            <img src="./assets/portal-rs.jpg" alt="相對強弱情報局主視覺：黑松綠與黃銅定量雷達控制台" class="portal-art-img" width="1408" height="768">
+            <div class="portal-scrim"></div>
+          </div>
+
+          <div class="portal-card-bar">
+            <span class="portal-div-tag">01 · RS TERMINAL</span>
+            <span class="portal-date-chip" id="rs-asof-tag">LIVE</span>
+          </div>
+
+          <div class="portal-card-overlay">
+            <span class="portal-en-sub numeric">LokiRS · RELATIVE STRENGTH</span>
+            <h2>相對強弱情報局</h2>
+            <p>跨市場強弱 · 596 美股 RS 排名</p>
+            <span class="portal-enter-pill">進入情報局 <span class="enter-arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <!-- Gateway 02: TVA 財經日報 -->
+        <a href="./daily.html" class="portal-visual-card tilt-card" aria-label="進入 TVA 財經日報">
+          <div class="portal-art-wrap">
+            <img src="./assets/portal-daily.jpg" alt="TVA 財經日報主視覺：黑松綠報紙版面、流星輪動雷達與咖啡" class="portal-art-img" width="1408" height="768">
+            <div class="portal-scrim"></div>
+          </div>
+
+          <div class="portal-card-bar">
+            <span class="portal-div-tag">02 · DAILY BROADSHEET</span>
+            <span class="portal-date-chip" id="tva-asof-tag">LATEST</span>
+          </div>
+
+          <div class="portal-card-overlay">
+            <span class="portal-en-sub numeric">MOBIUS DISPATCH · RRG METEOR RADAR</span>
+            <h2>TVA 財經日報</h2>
+            <p>每日美股報告 · 流星 RRG 輪動圖</p>
+            <span class="portal-enter-pill">閱讀今日日報 <span class="enter-arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
       </div>
-      <div class="nav-note">FOR ALL TIME. ALWAYS.</div>
-    </nav>
-
-    <main>
-      <div class="page-heading portal-heading">
-        <div>
-          <p class="eyebrow">
-            <span class="file-tab">PORTAL / 000</span>
-            <span>TIME VARIANCE AUTHORITY · DUAL INTELLIGENCE DESK</span>
-          </p>
-          <h1>選擇你的情報時間線，<span>看清資金與敘事。</span></h1>
-          <p class="page-subtitle">左翼定量追蹤全球跨市場與 596 隻美股相對強弱；右翼每日收市直出 Mobius 深度拆解與互動式 RRG 相對強弱輪動圖。</p>
-        </div>
-        <div class="snapshot-meta">
-          <span class="meta-kicker">ARCHIVE STATUS</span>
-          <span id="portal-sync-date">正在同步雙局最新紀錄…</span>
-          <div>
-            <span class="status-dot" id="portal-status-dot"></span>
-            <span id="portal-sync-note">兩大情報局連線正常</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="timeline-rule" aria-hidden="true">
-        <svg viewBox="0 0 1200 38" preserveAspectRatio="none">
-          <path class="timeline-grid" d="M0 8h1200M0 19h1200M0 30h1200M150 0v38M450 0v38M750 0v38M1050 0v38"/>
-          <path class="timeline-branch" d="M0 24h250c50 0 50-14 100-14h185c50 0 50 20 100 20h215c45 0 45-12 90-12h260"/>
-          <path class="timeline-main" d="M0 24h620c55 0 55-17 110-17h180c50 0 50 17 100 17h190"/>
-          <circle cx="250" cy="24" r="2.8"/><circle cx="730" cy="7" r="2.8"/><circle cx="1010" cy="24" r="2.8"/>
-        </svg>
-        <span>SELECT YOUR DIVISION / SACRED TIMELINE</span>
-      </div>
-
-      <!-- Dual Division Gateway Grid -->
-      <section class="portal-grid" aria-label="情報局分流選擇">
-        <!-- Division 01: LokiRS 相對強弱情報局 -->
-        <article class="panel tilt-card portal-card portal-card-rs">
-          <div class="portal-card-top">
-            <p class="panel-code">DIVISION 01 / QUANTITATIVE RELATIVE STRENGTH</p>
-            <span class="source-tag" id="rs-asof-tag">LOADING…</span>
-          </div>
-
-          <div class="portal-card-head">
-            <div>
-              <h2>相對強弱情報局</h2>
-              <p class="portal-card-en numeric">LokiRS · CROSS-MARKET &amp; 596 U.S. EQUITIES</p>
-            </div>
-            <div class="portal-monogram numeric">01</div>
-          </div>
-
-          <p class="portal-card-desc">
-            獨立公開公式重算全球 32 項跨市場資產與 596 隻美股五時段綜合相對強弱分數；內建板塊熱力圖、8 大策略快篩、盤中 60 分鐘快照與多股走勢定基比較。
-          </p>
-
-          <div class="portal-telemetry" id="rs-telemetry">
-            <div class="portal-metric"><span>基準 SPY</span><strong class="numeric">—</strong><small>載入中</small></div>
-            <div class="portal-metric"><span>跨市場最強</span><strong class="numeric">—</strong><small>20D 超額</small></div>
-            <div class="portal-metric"><span>美股池覆蓋</span><strong class="numeric">—</strong><small>收市 / 60m</small></div>
-          </div>
-
-          <div class="portal-tags">
-            <span>跨市場 32 資產</span>
-            <span>596 美股 RS 排名</span>
-            <span>8 大策略快篩</span>
-            <span>盤中 60m 快照</span>
-          </div>
-
-          <div class="portal-actions">
-            <a href="./rs.html" class="button portal-cta">
-              <span>進入相對強弱情報局</span>
-              <span class="cta-arrow" aria-hidden="true">→</span>
-            </a>
-            <div class="portal-shortcuts">
-              <a href="./rs.html?tab=home">00 跨市場首頁</a>
-              <a href="./rs.html?tab=stocks">01 美股排名</a>
-              <a href="./rs.html?tab=watchlist">02 自選清單</a>
-              <a href="./rs.html?tab=compare">03 走勢比較</a>
-            </div>
-          </div>
-        </article>
-
-        <!-- Division 02: TVA 財經日報 -->
-        <article class="panel tilt-card portal-card portal-card-tva">
-          <div class="portal-card-top">
-            <p class="panel-code">DIVISION 02 / DAILY DISPATCH &amp; RRG ROTATION</p>
-            <span class="source-tag" id="tva-asof-tag">LOADING…</span>
-          </div>
-
-          <div class="portal-card-head">
-            <div>
-              <h2>TVA 財經日報</h2>
-              <p class="portal-card-en numeric">MOBIUS DAILY REPORT · INTERACTIVE RRG V5</p>
-            </div>
-            <div class="portal-monogram numeric">02</div>
-          </div>
-
-          <div class="portal-headline-preview" id="tva-headline-preview">
-            <span class="portal-preview-kicker">LATEST HEADLINE</span>
-            <strong id="tva-headline-text">正在讀取最新一期頭條…</strong>
-            <p id="tva-summary-text"></p>
-          </div>
-
-          <div class="portal-telemetry" id="tva-telemetry">
-            <div class="portal-metric"><span>S&amp;P 500</span><strong class="numeric">—</strong><small>收市</small></div>
-            <div class="portal-metric"><span>納斯達克</span><strong class="numeric">—</strong><small>收市</small></div>
-            <div class="portal-metric"><span>RRG 輪動圖</span><strong class="numeric">—</strong><small>Futu Top20</small></div>
-          </div>
-
-          <div class="portal-tags">
-            <span>Mobius 8 節深度拆解</span>
-            <span>富途熱度 TOP 20</span>
-            <span>全寬互動 RRG 輪動</span>
-            <span>HKT 經濟日曆</span>
-          </div>
-
-          <div class="portal-actions">
-            <a href="./daily.html" class="button portal-cta">
-              <span>進入 TVA 財經日報</span>
-              <span class="cta-arrow" aria-hidden="true">→</span>
-            </a>
-            <div class="portal-shortcuts">
-              <a href="./daily.html#sec-overview">01 大市結構</a>
-              <a href="./daily.html#sec-heat">03 富途熱度</a>
-              <a href="./daily.html#sec-rrg">06 全寬 RRG 圖</a>
-              <a href="./daily.html#sec-news">07 重大新聞</a>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <!-- Dual Division Comparison Reference Strip -->
-      <section class="panel portal-brief-strip" aria-label="兩大情報局分工說明">
-        <div class="portal-brief-item">
-          <span class="panel-code">WORKFLOW / 01</span>
-          <h3>先睇 TVA 財經日報，掌握大市敘事與輪動</h3>
-          <p>每個美股交易日 05:30 HKT 由 Hermes Agent 自動產出 8 節結構化分析，05:55 HKT 自動併入富途 TOP 20 互動式 RRG 輪動軌跡，30 秒睇清資金走向與風險催化劑。</p>
-        </div>
-        <div class="portal-brief-item">
-          <span class="panel-code">WORKFLOW / 02</span>
-          <h3>再入相對強弱情報局，精準量化選股與比價</h3>
-          <p>從跨市場資產強弱切入，再用 8 大策略快篩、37 板塊熱力圖與 596 隻美股五時段超額排名，鎖定真正跑贏 SPY 同所屬板塊嘅領跑標的。</p>
-        </div>
-      </section>
     </main>
 
-    <footer class="site-footer">
-      <div>
-        <a class="footer-brand" href="./">LokiTVA<span> / THE VARIANT ARCHIVE</span></a>
-        <p>相對強弱情報局 × TVA 財經日報 · 統一檔案入口 · FOR ALL TIME. ALWAYS.</p>
-      </div>
-      <div class="footer-right">
-        <p>所有數據與日報分析僅供個人市場研究與資訊整理參考，唔構成任何投資建議。</p>
-        <span id="portal-footer-stamp">TVA / FINANCIAL INTELLIGENCE DIVISION</span>
-      </div>
+    <footer class="portal-min-footer">
+      <span>TVA / FINANCIAL INTELLIGENCE DIVISION</span>
+      <span>FOR ALL TIME. ALWAYS.</span>
     </footer>
   </div>
 </body>

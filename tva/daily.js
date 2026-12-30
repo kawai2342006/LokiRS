@@ -1,8 +1,9 @@
 /* ==========================================================================
-   TVA 財經日報 · LokiRS-Grade Interactive Daily Dispatch Controller
-   - Fixed smooth jump scrolling (top jumpbar + floating bookmarks dock + hash)
-   - Full-width large SVG RRG chart with bottom telemetry & One-Glance deck
-   - Dark TVA Obsidian & Brass (default) + Archival Paper Light mode
+   TVA 財經日報 · LokiRS-Grade Interactive Daily Dispatch Controller v2.5
+   - Exact LokiRS 00 Home sparkline KPI tiles
+   - Side-by-side MAG9 table + observations
+   - 60fps Luminous Meteor-Trail RRG Canvas with Catmull-Rom smooth loop
+   - Default panoramic overview (rrgSelected = null) + auto-looping playback
    ========================================================================== */
 
 const Q_ZH = { Leading: '領先', Weakening: '轉弱', Improving: '改善', Lagging: '落後' };
@@ -13,11 +14,19 @@ const GROUP_META = {
   downward: { label: '回落 / 向下', en: 'PULLBACK',       color: 'var(--muted)' }
 };
 
+// High-contrast distinct per-ticker palette (luminous on dark obsidian, legible on light paper)
 const RRG_PALETTE = [
-  '#8ddd9b', '#e6bc6e', '#6cc0eb', '#f18a73', '#b89af8',
-  '#56d4c4', '#f2a44c', '#ee82ab', '#92de76', '#83acf8',
-  '#e5a56d', '#6ecdb7', '#da91d8', '#b0d16b', '#f27e7e',
-  '#6db8dd', '#d9be6c', '#91a9ea', '#82dbae', '#e8997e'
+  '#5bf096', '#ffbe55', '#42d4ff', '#ff7b6b', '#c19bff',
+  '#3fe8d2', '#ff9f43', '#ff79b0', '#9ef066', '#6fa8ff',
+  '#ffaa64', '#5ae0be', '#e78cff', '#bce35a', '#ff6b81',
+  '#59c3f0', '#f0cf65', '#8aa5ff', '#72ebad', '#f79c7e'
+];
+
+const RRG_PALETTE_LIGHT = [
+  '#15803d', '#b45309', '#0369a1', '#dc2626', '#7c3aed',
+  '#0f766e', '#c2410c', '#be185d', '#4d7c0f', '#1d4ed8',
+  '#b45309', '#047857', '#9333ea', '#65a30d', '#e11d48',
+  '#0284c7', '#a16207', '#4338ca', '#059669', '#c2410c'
 ];
 
 const state = {
@@ -32,15 +41,35 @@ const state = {
   heatSort: 'heat',
   heatQuery: '',
   sectorMode: 'diverging',
+  // RRG Meteor Radar state
   rrgFilterGroup: 'all',
   rrgFilterQuad: 'all',
-  rrgSelected: null,
+  rrgSelected: null,     // DEFAULT: null (panoramic full overview!)
+  rrgHovered: null,
   rrgZoomCore: false,
-  rrgStep: 5,
-  rrgPlaying: false,
-  rrgTimer: null,
+  rrgPhase: 5.0,         // continuous float [0 .. N-1]
+  rrgHoldTimer: 0,       // pause cleanly at final day before looping
+  rrgPlaying: true,      // DEFAULT: auto-looping smooth animation!
+  rrgSpeed: 1.0,
+  rrgRaf: 0,
+  rrgLastTs: 0,
   newsCat: 'all'
 };
+
+// Runtime cache for pre-sampled splines & smooth damped labels
+const rrgEngine = {
+  splines: new Map(),    // ticker -> [{x, y}, ...] (40 samples per day)
+  samplesPerDay: 40,
+  labelPos: new Map(),   // ticker -> {x, y} damped screen coords
+  hitTargets: [],        // [{ticker, x, y, r, lx, ly, lw, lh}]
+  bounds: null,
+  canvas: null,
+  ctx: null,
+  w: 1160,
+  h: 620
+};
+
+let jumpLockUntil = 0;
 
 function esc(v) {
   return String(v == null ? '' : v)
@@ -61,17 +90,56 @@ function signClass(n) {
   return Number(n) > 0 ? 'positive' : Number(n) < 0 ? 'negative' : '';
 }
 
-/* --------------------------------------------------------------------------
-   Bulletproof Smooth Section Jump & Active State
-   -------------------------------------------------------------------------- */
-let jumpLockUntil = 0;
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
+function weekdayZh(dateStr) {
+  if (!dateStr) return '';
+  const dt = new Date(`${dateStr}T12:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return '';
+  return ['日', '一', '二', '三', '四', '五', '六'][dt.getUTCDay()];
+}
+
+/* --------------------------------------------------------------------------
+   Sparkline SVG (matching LokiRS charts.js + home.css glow)
+   -------------------------------------------------------------------------- */
+function renderSparklineSvg(values, isPositive) {
+  const valid = (values || []).map(Number).filter(Number.isFinite);
+  if (valid.length < 2) return '<span class="muted">—</span>';
+  const width = 180, height = 32;
+  const min = Math.min(...valid), max = Math.max(...valid);
+  const span = max - min || 1;
+  const pts = valid.map((v, i) => {
+    const x = 2 + (i / (valid.length - 1)) * (width - 4);
+    const y = height - 4 - ((v - min) / span) * (height - 8);
+    return [x, y];
+  });
+  const linePts = pts.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
+  const areaPts = `2,${height} ${linePts} ${(width - 2).toFixed(2)},${height}`;
+  const pos = isPositive !== undefined ? isPositive : valid[valid.length - 1] >= valid[0];
+  const stroke = pos ? 'var(--positive)' : 'var(--negative)';
+  const fill = pos ? 'rgba(141, 221, 155, 0.12)' : 'rgba(241, 138, 115, 0.12)';
+  const cls = pos ? 'spark-line-pos' : 'spark-line-neg';
+  const last = pts[pts.length - 1];
+  return `
+    <svg class="sparkline" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="${areaPts}" fill="${fill}"/>
+      <polyline class="${cls}" points="${linePts}" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="2.4" fill="${stroke}"/>
+    </svg>`;
+}
+
+/* --------------------------------------------------------------------------
+   Smooth Section Jump & Scroll Spy (Zero Window Scroll Cancellation)
+   -------------------------------------------------------------------------- */
 function setActiveJump(id) {
   const nav = document.getElementById('sectionNav');
   document.querySelectorAll('#sectionNav .jump-btn, #daily-bookmarks button').forEach((btn) => {
     const match = btn.getAttribute('data-jump') === id;
     btn.classList.toggle('active', match);
-    // Scroll ONLY the horizontal jumpbar container — NEVER call scrollIntoView() which cancels window.scrollTo!
     if (match && nav && btn.closest('#sectionNav')) {
       const targetLeft = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
       nav.scrollLeft = Math.max(0, targetLeft);
@@ -94,9 +162,7 @@ function jumpToSection(targetId) {
   const top = target.getBoundingClientRect().top + window.scrollY - offset;
   setActiveJump(targetId);
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-  try {
-    window.history.replaceState(null, '', `#${targetId}`);
-  } catch (e) {}
+  try { window.history.replaceState(null, '', `#${targetId}`); } catch (e) {}
 }
 
 function bindJumpControls() {
@@ -111,7 +177,7 @@ function bindJumpControls() {
 }
 
 /* --------------------------------------------------------------------------
-   Top Controls & Theme Sync
+   Header Controls & Theme Sync
    -------------------------------------------------------------------------- */
 function syncThemeUI() {
   const cur = document.documentElement.dataset.theme || 'dark';
@@ -134,6 +200,7 @@ function initHeaderControls() {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('tva_theme_mode', next); } catch (e) {}
     syncThemeUI();
+    drawRrgFrame();
   });
 
   const expandBtn = document.getElementById('expandAllBtn');
@@ -157,10 +224,18 @@ function initHeaderControls() {
     window.history.replaceState({}, '', url.toString());
     loadReport(date);
   });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopRrgLoop(false);
+    } else if (state.rrgPlaying && state.report?.rrg?.status === 'ready') {
+      startRrgLoop();
+    }
+  });
 }
 
 /* --------------------------------------------------------------------------
-   Data Loader
+   Boot & Data Loader
    -------------------------------------------------------------------------- */
 async function boot() {
   initHeaderControls();
@@ -189,7 +264,6 @@ async function boot() {
     populateDateSelect(state.manifest, targetDate);
     await loadReport(targetDate);
 
-    // Honor deep-link hash (e.g. daily.html#sec-rrg) after DOM mounts
     const hashId = window.location.hash.replace('#', '');
     if (hashId && document.getElementById(hashId)) {
       setTimeout(() => jumpToSection(hashId), 120);
@@ -214,7 +288,7 @@ function populateDateSelect(manifest, selectedDate) {
 }
 
 async function loadReport(date) {
-  stopRrgPlayback();
+  stopRrgLoop(true);
   const res = await fetch(`./tva/data/${encodeURIComponent(date)}.json?v=${Date.now()}`);
   if (!res.ok) throw new Error(`找不到 ${date} 日報檔案`);
   const report = await res.json();
@@ -229,10 +303,16 @@ function applyReport(report) {
   state.heatQuery = '';
   state.rrgFilterGroup = 'all';
   state.rrgFilterQuad = 'all';
+  // DEFAULT: NO stock pre-selected — panoramic view first!
+  state.rrgSelected = null;
+  state.rrgHovered = null;
   state.rrgZoomCore = false;
-  state.rrgStep = (report.rrg?.dates?.length || 6) - 1;
-  const g = report.rrg?.groups || {};
-  state.rrgSelected = g.strong?.[0] || g.momentum?.[0] || g.weak?.[0] || report.rrg?.stocks?.[0]?.ticker || null;
+  const maxStep = Math.max(1, (report.rrg?.dates?.length || 6) - 1);
+  // Start smoothly playing from the start of the week, looping continuously
+  state.rrgPhase = 0.0;
+  state.rrgHoldTimer = 0;
+  state.rrgPlaying = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!state.rrgPlaying) state.rrgPhase = maxStep;
   state.newsCat = 'all';
 
   document.title = `TVA 財經日報 · ${report.report_date}`;
@@ -247,6 +327,9 @@ function applyReport(report) {
   const footStamp = document.getElementById('daily-footer-stamp');
   if (footStamp) footStamp.textContent = `ARCHIVE № ${report.issue_no || '—'} · UPDATED ${report.updated_at_hkt || report.report_date}`;
 
+  if (report.rrg?.status === 'ready') {
+    precomputeRrgSplines(report.rrg);
+  }
   renderAll(report);
 }
 
@@ -301,25 +384,30 @@ function enhanceTimelineRule() {
 }
 
 /* --------------------------------------------------------------------------
-   Hero Masthead + Living Sacred Timeline + Verdict + 4 KPIs + Macro Pulse
+   Hero + LokiRS-Style Sparkline Index Tiles
    -------------------------------------------------------------------------- */
 function renderHero(r) {
   const kpis = (r.indices || []).map((idx) => {
-    const isGood = idx.inverted ? idx.pct < 0 : idx.pct >= 0;
-    const toneCls = isGood ? 'positive' : 'negative';
-    const arrow = idx.pct > 0 ? '▲' : idx.pct < 0 ? '▼' : '·';
+    const isGood1d = idx.inverted ? idx.pct < 0 : idx.pct >= 0;
+    const cls1d = isGood1d ? 'positive' : 'negative';
+    const has5d = idx.pct_5d !== null && idx.pct_5d !== undefined;
+    const isGood5d = has5d ? (idx.inverted ? idx.pct_5d <= 0 : idx.pct_5d >= 0) : isGood1d;
+    const cls5d = isGood5d ? 'positive' : 'negative';
+
+    // Sparkline color follows 21-day net trajectory (inverted for VIX)
+    const sp = idx.sparkline || [];
+    const sparkUp = sp.length >= 2 ? (idx.inverted ? sp[sp.length - 1] <= sp[0] : sp[sp.length - 1] >= sp[0]) : isGood1d;
+
     return `
       <div class="daily-kpi-tile tilt-card">
-        <div class="kpi-top-row">
-          <span class="kpi-label">${esc(idx.name)}</span>
-          <span class="kpi-pct-tag ${toneCls}">${arrow} ${esc(fmtPct(idx.pct))}</span>
+        <span class="kpi-tile-label">${esc(idx.name)} <b>${esc(idx.symbol)}</b></span>
+        <strong class="kpi-big-num">${esc(idx.close)}</strong>
+        <div class="kpi-returns-row">
+          <span>1D <b class="${cls1d}">${esc(fmtPct(idx.pct))}</b></span>
+          <span>${has5d ? `5D <b class="${cls5d}">${esc(fmtPct(idx.pct_5d))}</b>` : `<b class="${cls1d}">${esc(idx.points)} pt</b>`}</span>
         </div>
-        <div class="kpi-big-num">${esc(idx.close)}</div>
-        <div class="kpi-sub-row">
-          <span class="${toneCls}">${esc(idx.points)} pt</span>
-          <span>${esc(idx.symbol)}</span>
-        </div>
-        ${idx.note ? `<div class="kpi-foot-note">${esc(idx.note)}</div>` : ''}
+        <span class="kpi-spark-wrap" title="最近 21 個交易日收市走勢">${renderSparklineSvg(sp, sparkUp)}</span>
+        <small class="kpi-foot-note">${esc(idx.note || `${r.report_date} · 21D 走勢`)}</small>
       </div>`;
   }).join('');
 
@@ -343,7 +431,7 @@ function renderHero(r) {
           <span>${esc(r.kicker || '時間線審判 · THE SACRED TIMELINE')}</span>
         </p>
         <h1>${esc(r.headline || '每日美股走勢分析')} <span>· ${esc(r.report_date_hk || r.report_date)}</span></h1>
-        <p class="page-subtitle">由 Mobius 財經組每日自動整理收市結構、板塊流向、富途熱度與互動 RRG 相對強弱輪動軌跡。</p>
+        <p class="page-subtitle">由 Mobius 財經組每日自動整理收市結構、板塊流向、富途熱度與流星式互動 RRG 輪動軌跡。</p>
       </div>
       <div class="snapshot-meta">
         <span class="meta-kicker">EDITION TELEMETRY</span>
@@ -460,13 +548,13 @@ function renderSectionOverview(r) {
 }
 
 /* --------------------------------------------------------------------------
-   Section 02: MAG9 Surveillance
+   Section 02: MAG9 Surveillance — Side-by-Side Split Layout!
    -------------------------------------------------------------------------- */
 function renderSectionMag9(r) {
   const m = r.mag9 || { stocks: [], commentary: [] };
-  const commItems = (m.commentary || []).map((c) => `
-    <div class="acc-item">
-      <button type="button" class="acc-trigger" aria-expanded="false">
+  const commItems = (m.commentary || []).map((c, i) => `
+    <div class="acc-item ${i === 0 ? 'open' : ''}">
+      <button type="button" class="acc-trigger" aria-expanded="${i === 0 ? 'true' : 'false'}">
         <span class="acc-head-left"><span class="acc-title">${esc(c.title)}</span></span>
         <span class="acc-arrow" aria-hidden="true">▾</span>
       </button>
@@ -480,24 +568,28 @@ function renderSectionMag9(r) {
           <span class="section-number">02</span>
           <h2>MAG9 核心變異體追蹤</h2>
         </div>
-        <span class="daily-sec-code">SURVEILLANCE 02 / CLICK ROW TO INSPECT</span>
+        <span class="daily-sec-code">SURVEILLANCE 02 / TABLE &amp; OBSERVATIONS</span>
       </div>
 
-      <article class="panel daily-panel">
-        <div class="toolbar-row">
-          <span class="arch-tag">${esc(m.summary_stat || 'MAG9')}</span>
-          <span class="muted" style="font-size:11.5px;">點擊表頭可按收市 / 今日 / 5日排序 · 點擊任何一行查看單股點評</span>
-        </div>
-        <div class="mag-table-wrap" id="mag9TableWrap"></div>
-        <div id="mag9Spotlight"></div>
-        <div style="margin-top:18px;">
-          <div class="panel-heading" style="margin-bottom:12px;">
+      <div class="mag9-split">
+        <article class="panel daily-panel">
+          <div class="toolbar-row">
+            <span class="arch-tag">${esc(m.summary_stat || 'MAG9')}</span>
+            <span class="muted" style="font-size:11px;">點擊表頭排序 · 點擊行睇單股點評</span>
+          </div>
+          <div class="mag-table-wrap" id="mag9TableWrap"></div>
+          <div id="mag9Spotlight"></div>
+        </article>
+
+        <article class="panel daily-panel">
+          <p class="panel-code">MOBIUS NOTES / MAG9 COHORT</p>
+          <div class="panel-heading">
             <h3>💬 MAG9 整體觀察（${(m.commentary || []).length} 點）</h3>
             <span class="source-tag">按需展開</span>
           </div>
           <div class="acc-stack">${commItems}</div>
-        </div>
-      </article>
+        </article>
+      </div>
     </section>`;
 }
 
@@ -517,7 +609,6 @@ function updateMag9UI() {
 
   const max1d = Math.max(...list.map((s) => Math.abs(s.chg_1d || 0)), 1);
   const max5d = Math.max(...list.map((s) => Math.abs(s.chg_5d || 0)), 1);
-
   const sortArrow = (k) => state.magSortKey !== k ? '<span style="opacity:.35">⇅</span>' : (state.magSortDir === 'desc' ? '▼' : '▲');
 
   const miniBar = (val, maxVal) => {
@@ -542,7 +633,7 @@ function updateMag9UI() {
       <tbody>
         ${list.map((s) => `
           <tr class="${state.magSelected === s.ticker ? 'selected' : ''}" data-mag-row="${esc(s.ticker)}">
-            <td><span class="sym-tag">${esc(s.ticker)}</span> <span style="margin-left:8px;font-weight:600;">${esc(s.name)}</span></td>
+            <td><span class="sym-tag">${esc(s.ticker)}</span> <span style="margin-left:6px;font-weight:600;">${esc(s.name)}</span></td>
             <td class="num numeric ${key === 'close' ? 'sorted-col' : ''}">$${Number(s.close).toFixed(2)}</td>
             <td class="num numeric ${signClass(s.chg_1d)} ${key === 'chg_1d' ? 'sorted-col' : ''}"><span class="bar-inline">${miniBar(s.chg_1d, max1d)}<span>${esc(fmtPct(s.chg_1d))}</span></span></td>
             <td class="num numeric ${signClass(s.chg_5d)} ${key === 'chg_5d' ? 'sorted-col' : ''}"><span class="bar-inline">${miniBar(s.chg_5d, max5d)}<span>${esc(fmtPct(s.chg_5d))}</span></span></td>
@@ -557,7 +648,7 @@ function updateMag9UI() {
         <span class="spotlight-badge">${esc(cur.ticker)}</span>
         <div>
           <strong style="color:var(--text);">${esc(cur.name)}（$${Number(cur.close).toFixed(2)} · 今日 <span class="${signClass(cur.chg_1d)}">${esc(fmtPct(cur.chg_1d))}</span> · 5日 <span class="${signClass(cur.chg_5d)}">${esc(fmtPct(cur.chg_5d))}</span>）</strong>
-          <p style="margin-top:4px;font-size:13.5px;line-height:1.75;color:var(--text);opacity:.92;">${esc(cur.note || '暫無單股點評。')}</p>
+          <p style="margin-top:4px;font-size:13px;line-height:1.72;color:var(--text);opacity:.92;">${esc(cur.note || '暫無單股點評。')}</p>
         </div>
       </div>`;
   }
@@ -909,8 +1000,44 @@ function renderSectionMovers(r) {
 }
 
 /* --------------------------------------------------------------------------
-   Section 06: MASSIVE FULL-WIDTH RRG CHART + BOTTOM CONTROL & TELEMETRY DECK
+   Section 06: 60FPS LUMINOUS METEOR-TRAIL RRG RADAR + BOTTOM CONTROL DECK
    -------------------------------------------------------------------------- */
+function catmullRom(p0, p1, p2, p3, u) {
+  const u2 = u * u, u3 = u2 * u;
+  return 0.5 * (
+    (2 * p1) +
+    (-p0 + p2) * u +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 +
+    (-p0 + 3 * p1 - 3 * p2 + p3) * u3
+  );
+}
+
+function precomputeRrgSplines(rrg) {
+  rrgEngine.splines.clear();
+  rrgEngine.labelPos.clear();
+  const S = rrgEngine.samplesPerDay;
+  for (const st of rrg.stocks) {
+    const xs = st.x6, ys = st.y6;
+    const n = xs.length;
+    const pts = [];
+    for (let seg = 0; seg < n - 1; seg++) {
+      const i0 = Math.max(0, seg - 1);
+      const i1 = seg;
+      const i2 = seg + 1;
+      const i3 = Math.min(n - 1, seg + 2);
+      for (let k = 0; k < S; k++) {
+        const u = k / S;
+        pts.push({
+          x: catmullRom(xs[i0], xs[i1], xs[i2], xs[i3], u),
+          y: catmullRom(ys[i0], ys[i1], ys[i2], ys[i3], u)
+        });
+      }
+    }
+    pts.push({ x: xs[n - 1], y: ys[n - 1] });
+    rrgEngine.splines.set(st.ticker, pts);
+  }
+}
+
 function renderSectionRRG(r) {
   const rrg = r.rrg;
   if (!rrg || rrg.status !== 'ready') {
@@ -933,6 +1060,7 @@ function renderSectionRRG(r) {
 
   const qc = rrg.quadrant_counts || {};
   const grps = rrg.groups || {};
+  const maxSlider = Math.max(1, (rrg.dates.length - 1)) * 100;
 
   return `
     <section class="report-section" id="sec-rrg">
@@ -941,10 +1069,10 @@ function renderSectionRRG(r) {
           <span class="section-number">06</span>
           <h2>RRG 相對強弱輪動圖 &amp; 一圖流</h2>
         </div>
-        <span class="daily-sec-code">RRG V5 MERGED / ${esc(rrg.list_name)} vs ${esc(rrg.benchmark)} · ${rrg.n_valid}/${rrg.n_list}</span>
+        <span class="daily-sec-code">METEOR RADAR V5 / ${esc(rrg.list_name)} vs ${esc(rrg.benchmark)} · ${rrg.n_valid}/${rrg.n_list}</span>
       </div>
 
-      <!-- FULL-WIDTH LARGE RRG CANVAS PANEL -->
+      <!-- FULL-WIDTH LUMINOUS METEOR RRG CANVAS -->
       <article class="panel rrg-full-chart-panel">
         <div class="rrg-toolbar">
           <div class="ctrl-group" id="rrgGroupFilters">
@@ -965,12 +1093,20 @@ function renderSectionRRG(r) {
           </div>
         </div>
 
-        <div class="rrg-canvas-frame" id="rrgSvgWrap"></div>
+        <div class="rrg-canvas-frame" id="rrgCanvasWrap">
+          <canvas id="rrgCanvas" class="rrg-canvas" aria-label="RRG 流星相對強弱輪動雷達"></canvas>
+          <div id="rrgHoverTip" class="rrg-hover-tip" aria-hidden="true"></div>
+        </div>
 
         <div class="rrg-playback-bar">
-          <button type="button" class="button" id="rrgPlayBtn" style="min-height:32px;padding:4px 13px;">▶ 播放 6 日輪動</button>
-          <input type="range" id="rrgSlider" class="rrg-slider" min="0" max="${(rrg.dates.length || 6) - 1}" value="${state.rrgStep}" aria-label="6 日輪動時間軸">
-          <span class="rrg-date-readout" id="rrgDateLabel">${esc(rrg.dates[state.rrgStep] || rrg.as_of)}</span>
+          <button type="button" class="button" id="rrgPlayBtn" style="min-height:32px;padding:4px 13px;">${state.rrgPlaying ? '⏸ 暫停循環' : '▶ 播放輪動'}</button>
+          <div class="rrg-speed-group" role="group" aria-label="播放速度">
+            <button type="button" class="rrg-speed-btn" data-rrg-speed="0.5">0.5×</button>
+            <button type="button" class="rrg-speed-btn active" data-rrg-speed="1">1×</button>
+            <button type="button" class="rrg-speed-btn" data-rrg-speed="1.5">1.5×</button>
+          </div>
+          <input type="range" id="rrgSlider" class="rrg-slider" min="0" max="${maxSlider}" value="${Math.round(state.rrgPhase * 100)}" aria-label="6 日輪動平滑時間軸">
+          <span class="rrg-date-readout" id="rrgDateLabel">${esc(rrg.dates[Math.min(rrg.dates.length - 1, Math.round(state.rrgPhase))] || rrg.as_of)}</span>
         </div>
 
         ${rrg.mobius_note ? `
@@ -979,13 +1115,13 @@ function renderSectionRRG(r) {
           </div>` : ''}
       </article>
 
-      <!-- BOTTOM CONTROL & TELEMETRY DECK (BELOW THE LARGE CHART) -->
+      <!-- BOTTOM CONTROL & TELEMETRY DECK -->
       <div class="rrg-bottom-deck">
         <article class="panel daily-panel">
           <p class="panel-code">SELECTED VARIANT / LIVE TELEMETRY</p>
           <div class="panel-heading">
             <h3>🎯 單股遙測讀數</h3>
-            <span class="source-tag">點擊圖上或右方卡片切換</span>
+            <span class="source-tag">點擊流星或右方卡片鎖定</span>
           </div>
           <div id="rrgTelemetryWrap"></div>
           <div id="rrgDownwardWrap"></div>
@@ -1007,237 +1143,651 @@ function renderSectionRRG(r) {
     </section>`;
 }
 
-function updateRrgUI() {
+function initRrgCanvas() {
   const rrg = state.report?.rrg;
   if (!rrg || rrg.status !== 'ready') return;
-  renderRrgSvg(rrg);
+  const canvas = document.getElementById('rrgCanvas');
+  if (!canvas) return;
+  rrgEngine.canvas = canvas;
+  rrgEngine.ctx = canvas.getContext('2d');
+  resizeRrgCanvas();
+  bindCanvasPointerEvents(canvas, rrg);
   renderRrgDeck(rrg);
-  const lbl = document.getElementById('rrgDateLabel');
-  const slider = document.getElementById('rrgSlider');
-  if (lbl) lbl.textContent = rrg.dates[state.rrgStep] || rrg.as_of;
-  if (slider) slider.value = String(state.rrgStep);
+  drawRrgFrame();
+  if (state.rrgPlaying) startRrgLoop();
 }
 
-function renderRrgSvg(rrg) {
-  const wrap = document.getElementById('rrgSvgWrap');
-  if (!wrap) return;
+function resizeRrgCanvas() {
+  const canvas = rrgEngine.canvas;
+  const wrap = document.getElementById('rrgCanvasWrap');
+  if (!canvas || !wrap) return;
+  const cssW = Math.max(300, Math.round(wrap.clientWidth));
+  const isMobile = cssW < 640;
+  const cssH = isMobile ? Math.round(cssW * 0.96) : Math.max(540, Math.min(680, Math.round(cssW * 0.52)));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  rrgEngine.w = cssW;
+  rrgEngine.h = cssH;
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  rrgEngine.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
-  // HUGE full-width SVG canvas for crystal-clear readability
-  const isMobile = window.innerWidth <= 700;
-  const W = isMobile ? 680 : 1160;
-  const H = isMobile ? 540 : 600;
-  const padL = 62, padR = 32, padT = 30, padB = 48;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-  const step = state.rrgStep;
-
-  const visible = rrg.stocks.filter((s) => {
+function getVisibleRrgStocks(rrg) {
+  return rrg.stocks.filter((s) => {
     if (state.rrgFilterGroup !== 'all' && s.group !== state.rrgFilterGroup) return false;
     if (state.rrgFilterQuad !== 'all' && s.q1 !== state.rrgFilterQuad) return false;
     return true;
   });
+}
 
-  const boundPool = visible.length ? visible : rrg.stocks;
+function computeRrgBounds(rrg, visible) {
+  const pool = visible.length ? visible : rrg.stocks;
   let spanX = 6, spanY = 6;
   if (state.rrgZoomCore && state.rrgFilterGroup === 'all' && state.rrgFilterQuad === 'all') {
-    const dxs = boundPool.map((s) => Math.abs(s.x - 100)).sort((a, b) => a - b);
-    const dys = boundPool.map((s) => Math.abs(s.y - 100)).sort((a, b) => a - b);
+    const dxs = pool.map((s) => Math.abs(s.x - 100)).sort((a, b) => a - b);
+    const dys = pool.map((s) => Math.abs(s.y - 100)).sort((a, b) => a - b);
     const p85x = dxs[Math.min(dxs.length - 1, Math.floor(dxs.length * 0.85))] || 8;
     const p85y = dys[Math.min(dys.length - 1, Math.floor(dys.length * 0.85))] || 10;
-    spanX = Math.max(p85x * 1.45, 7);
-    spanY = Math.max(p85y * 1.45, 9);
+    spanX = Math.max(p85x * 1.48, 7.5);
+    spanY = Math.max(p85y * 1.48, 9.5);
   } else {
     let minX = 96, maxX = 104, minY = 96, maxY = 104;
-    boundPool.forEach((s) => {
+    pool.forEach((s) => {
       s.x6.forEach((v) => { if (v < minX) minX = v; if (v > maxX) maxX = v; });
       s.y6.forEach((v) => { if (v < minY) minY = v; if (v > maxY) maxY = v; });
     });
-    spanX = Math.max(maxX - 100, 100 - minX, 4) * 1.15;
-    spanY = Math.max(maxY - 100, 100 - minY, 4) * 1.16;
+    spanX = Math.max(maxX - 100, 100 - minX, 4.5) * 1.15;
+    spanY = Math.max(maxY - 100, 100 - minY, 4.5) * 1.16;
   }
+  return { xLo: 100 - spanX, xHi: 100 + spanX, yLo: 100 - spanY, yHi: 100 + spanY, spanX, spanY };
+}
 
-  const xLo = 100 - spanX, xHi = 100 + spanX;
-  const yLo = 100 - spanY, yHi = 100 + spanY;
-  const sx = (x) => padL + ((x - xLo) / (xHi - xLo)) * plotW;
-  const sy = (y) => padT + ((yHi - y) / (yHi - yLo)) * plotH;
+function drawRrgFrame() {
+  const rrg = state.report?.rrg;
+  const ctx = rrgEngine.ctx;
+  if (!rrg || rrg.status !== 'ready' || !ctx) return;
+
+  const W = rrgEngine.w, H = rrgEngine.h;
+  const isLight = document.documentElement.dataset.theme === 'light';
+  const isMob = W < 560;
+  const padL = isMob ? 40 : 58;
+  const padR = isMob ? 16 : 28;
+  const padT = isMob ? 24 : 30;
+  const padB = isMob ? 36 : 44;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const visible = getVisibleRrgStocks(rrg);
+  const b = computeRrgBounds(rrg, visible);
+  rrgEngine.bounds = b;
+
+  const sx = (x) => padL + ((x - b.xLo) / (b.xHi - b.xLo)) * plotW;
+  const sy = (y) => padT + ((b.yHi - y) / (b.yHi - b.yLo)) * plotH;
   const cx = sx(100), cy = sy(100);
 
+  // 1. Deep Astronomical / Archival Background
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = isLight ? '#fbf8f0' : '#040d09';
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Four Quadrant Atmospheric Tints (matching 附圖一 + LokiRS palette)
+  const qFills = isLight
+    ? { lead: 'rgba(24,121,67,0.06)', impr: 'rgba(14,116,144,0.055)', lagg: 'rgba(147,51,234,0.05)', weak: 'rgba(180,83,9,0.06)' }
+    : { lead: 'rgba(46,138,84,0.10)', impr: 'rgba(24,118,132,0.10)', lagg: 'rgba(98,52,126,0.10)', weak: 'rgba(154,104,36,0.10)' };
+
+  ctx.fillStyle = qFills.lead; ctx.fillRect(cx, padT, W - padR - cx, cy - padT);
+  ctx.fillStyle = qFills.impr; ctx.fillRect(padL, padT, cx - padL, cy - padT);
+  ctx.fillStyle = qFills.lagg; ctx.fillRect(padL, cy, cx - padL, H - padB - cy);
+  ctx.fillStyle = qFills.weak; ctx.fillRect(cx, cy, W - padR - cx, H - padB - cy);
+
+  // 3. Subtle Giant Quadrant Number Watermarks (1 / 2 / 3 / 4 like 附圖一!)
+  const qCenters = [
+    { num: '1', sub: '第 1 象限', x: cx + (W - padR - cx) * 0.52, y: padT + (cy - padT) * 0.52, c: isLight ? 'rgba(24,121,67,0.09)' : 'rgba(141,221,155,0.075)' },
+    { num: '2', sub: '第 2 象限', x: padL + (cx - padL) * 0.48, y: padT + (cy - padT) * 0.52, c: isLight ? 'rgba(14,116,144,0.09)' : 'rgba(98,214,226,0.075)' },
+    { num: '3', sub: '第 3 象限', x: padL + (cx - padL) * 0.48, y: cy + (H - padB - cy) * 0.52, c: isLight ? 'rgba(147,51,234,0.09)' : 'rgba(184,132,240,0.075)' },
+    { num: '4', sub: '第 4 象限', x: cx + (W - padR - cx) * 0.52, y: cy + (H - padB - cy) * 0.52, c: isLight ? 'rgba(180,83,9,0.09)' : 'rgba(235,176,84,0.075)' }
+  ];
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const qc of qCenters) {
+    ctx.fillStyle = qc.c;
+    ctx.font = `800 ${isMob ? 56 : 96}px "Noto Serif TC", Georgia, serif`;
+    ctx.fillText(qc.num, qc.x, qc.y - 6);
+    ctx.font = `600 ${isMob ? 11 : 14}px "Noto Sans TC", sans-serif`;
+    ctx.fillText(qc.sub, qc.x, qc.y + (isMob ? 26 : 44));
+  }
+
+  // 4. Fine Coordinate Gridlines & Tick Labels
+  const gridCol = isLight ? 'rgba(140,106,34,0.13)' : 'rgba(205,180,119,0.09)';
+  const tickCol = isLight ? '#5c6e62' : '#7f9385';
+  const stepX = b.spanX > 16 ? 5 : b.spanX > 7 ? 2 : 1;
+  const stepY = b.spanY > 16 ? 5 : b.spanY > 7 ? 2 : 1;
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = gridCol;
+  ctx.font = `500 ${isMob ? 9.5 : 11}px "IBM Plex Mono", monospace`;
+  ctx.fillStyle = tickCol;
+
+  for (let v = Math.ceil(b.xLo / stepX) * stepX; v <= b.xHi; v += stepX) {
+    if (Math.abs(v - 100) < 0.01) continue;
+    const gx = Math.round(sx(v)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, H - padB); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(v.toFixed(0), gx, H - padB + 7);
+  }
+  for (let v = Math.ceil(b.yLo / stepY) * stepY; v <= b.yHi; v += stepY) {
+    if (Math.abs(v - 100) < 0.01) continue;
+    const gy = Math.round(sy(v)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(v.toFixed(0), padL - 8, gy);
+  }
+
+  // 5. Center Brass Crosshairs (100, 100) + Outer Plot Frame
+  const brass = isLight ? '#8c6a22' : '#cdb477';
+  ctx.save();
+  ctx.strokeStyle = brass;
+  ctx.globalAlpha = 0.72;
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(W - padR, cy); ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = brass;
+  ctx.font = `600 ${isMob ? 10 : 11.5}px "IBM Plex Mono", monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('100', cx, H - padB + 7);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText('100', padL - 8, cy);
+
+  ctx.strokeStyle = isLight ? 'rgba(140,106,34,0.34)' : 'rgba(205,180,119,0.28)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  // 6. Corner Quadrant Headers
+  const qFont = `700 ${isMob ? 11 : 13}px "Noto Sans TC", sans-serif`;
+  ctx.font = qFont;
+  const qPad = isMob ? 8 : 12;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = isLight ? '#187943' : '#8ddd9b';
+  ctx.fillText(isMob ? '領先' : 'LEADING 領先', W - padR - qPad, padT + 10);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = isLight ? '#0e7490' : '#6be0e8';
+  ctx.fillText(isMob ? '改善' : 'IMPROVING 改善', padL + qPad, padT + 10);
+
+  ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = isLight ? '#7c3aed' : '#c79dff';
+  ctx.fillText(isMob ? '落後' : 'LAGGING 落後', padL + qPad, H - padB - 10);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = isLight ? '#b45309' : '#f2be63';
+  ctx.fillText(isMob ? '轉弱' : 'WEAKENING 轉弱', W - padR - qPad, H - padB - 10);
+
+  // Axis Titles
+  ctx.fillStyle = tickCol;
+  ctx.font = `500 ${isMob ? 9.5 : 11.5}px "Noto Sans TC", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(isMob ? `RS-Ratio 相對強度（${rrg.benchmark}）→` : `RS-Ratio 相對強度（vs ${rrg.benchmark}）→`, padL + plotW / 2, H - 5);
+  if (isMob) {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('動能 ↑', 6, padT - 6);
+  } else {
+    ctx.save();
+    ctx.translate(15, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = 'top';
+    ctx.fillText('RS-Momentum 相對動能 ↑', 0, 0);
+    ctx.restore();
+  }
+
+  // 7. Compute Current Meteor Head & Smooth Spline Tail for Every Visible Stock
+  const pal = isLight ? RRG_PALETTE_LIGHT : RRG_PALETTE;
   const colorMap = {};
-  rrg.stocks.forEach((s, i) => { colorMap[s.ticker] = RRG_PALETTE[i % RRG_PALETTE.length]; });
+  rrg.stocks.forEach((s, i) => { colorMap[s.ticker] = pal[i % pal.length]; });
 
-  const items = visible.map((s) => {
-    const pts = [];
-    for (let i = 0; i <= step; i++) pts.push([sx(s.x6[i]), sy(s.y6[i])]);
-    const [hx, hy] = pts[pts.length - 1];
-    const inView = hx >= padL - 2 && hx <= W - padR + 2 && hy >= padT - 2 && hy <= H - padB + 2;
-    return { s, pts, hx, hy, inView };
-  }).filter((it) => it.inView || it.s.ticker === state.rrgSelected);
+  const S = rrgEngine.samplesPerDay;
+  const maxPhase = Math.max(1, rrg.dates.length - 1);
+  const tNow = Math.max(0, Math.min(maxPhase, state.rrgPhase));
+  const headIdxFloat = tNow * S;
+  const headIdx = Math.floor(headIdxFloat);
+  const frac = headIdxFloat - headIdx;
 
-  // Force-repulsion label layout with generous spacing on large canvas
-  const nodes = items.map((it, idx) => {
-    const w = it.s.ticker.length * 8.4 + 14;
-    const h = 19;
+  // Tail window: sleek 3.2-day meteor wake in flight; full 5-day wake at rest / when spotlighted
+  const showFullTail = Boolean(state.rrgSelected) || !state.rrgPlaying || tNow >= maxPhase - 0.02;
+  const tailDays = showFullTail ? maxPhase : 3.2;
+
+  const activeItems = [];
+  for (const st of visible) {
+    const pts = rrgEngine.splines.get(st.ticker);
+    if (!pts || !pts.length) continue;
+    const pA = pts[Math.min(pts.length - 1, headIdx)];
+    const pB = pts[Math.min(pts.length - 1, headIdx + 1)];
+    const curX = pA.x + (pB.x - pA.x) * frac;
+    const curY = pA.y + (pB.y - pA.y) * frac;
+    const hx = sx(curX), hy = sy(curY);
+    const inView = hx >= padL - 6 && hx <= W - padR + 6 && hy >= padT - 6 && hy <= H - padB + 6;
+    if (!inView && st.ticker !== state.rrgSelected) continue;
+
+    // Slice smooth tail points from startIdx -> headIdx + interpolated head
+    const startIdx = Math.max(0, Math.floor((tNow - tailDays) * S));
+    const tailPts = [];
+    for (let k = startIdx; k <= Math.min(pts.length - 1, headIdx); k++) {
+      tailPts.push([sx(pts[k].x), sy(pts[k].y)]);
+    }
+    tailPts.push([hx, hy]);
+
+    const heatNorm = Math.max(0, Math.min(1, ((st.heat || 20) - 15) / 85));
+    const baseR = (isMob ? 4.4 : 5.2) + heatNorm * (isMob ? 2.6 : 3.8);
+    activeItems.push({ st, curX, curY, hx, hy, tailPts, baseR, color: colorMap[st.ticker] });
+  }
+
+  // Clip meteor trails inside plot frame
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, plotH);
+  ctx.clip();
+
+  // Order: dimmed first, normal middle, hovered/selected on top
+  activeItems.sort((a, bItem) => {
+    const pa = a.st.ticker === state.rrgSelected ? 3 : a.st.ticker === state.rrgHovered ? 2 : 1;
+    const pb = bItem.st.ticker === state.rrgSelected ? 3 : bItem.st.ticker === state.rrgHovered ? 2 : 1;
+    return pa - pb;
+  });
+
+  // 8. Draw Luminous Tapered Meteor Tails + Glowing Comet Orbs!
+  for (const item of activeItems) {
+    const { st, hx, hy, tailPts, baseR, color } = item;
+    const isSel = state.rrgSelected === st.ticker;
+    const isHov = state.rrgHovered === st.ticker;
+    const isDim = Boolean(state.rrgSelected) && !isSel;
+    const alphaMul = isDim ? 0.14 : (isSel || isHov ? 1.0 : 0.92);
+    const [cr, cg, cb] = hexToRgb(color);
+    const orbR = isSel ? baseR + 2.5 : isHov ? baseR + 1.6 : baseR;
+
+    // 8a. Luminous Tapered Comet Tail (quadratic width & opacity ramp)
+    if (tailPts.length >= 2) {
+      const m = tailPts.length;
+      const stepStride = m > 80 ? 2 : 1;
+
+      // Soft outer neon plasma halo pass (dark mode additive glow!)
+      ctx.save();
+      if (!isLight) ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = stepStride; i < m; i += stepStride) {
+        const p0 = tailPts[Math.max(0, i - stepStride)];
+        const p1 = tailPts[i];
+        const ratio = i / (m - 1); // 0 at faded tail tip -> 1 at bright head
+        const ease = ratio * ratio;
+        const glowAlpha = (0.015 + ease * (isSel ? 0.34 : 0.22)) * alphaMul;
+        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${glowAlpha.toFixed(3)})`;
+        ctx.lineWidth = (0.8 + ease * (orbR * 1.95));
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]);
+        ctx.lineTo(p1[0], p1[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Core bright tapered meteor streak
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = stepStride; i < m; i += stepStride) {
+        const p0 = tailPts[Math.max(0, i - stepStride)];
+        const p1 = tailPts[i];
+        const ratio = i / (m - 1);
+        const ease = Math.pow(ratio, 1.55);
+        const coreAlpha = (0.04 + ease * 0.9) * alphaMul;
+        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${coreAlpha.toFixed(3)})`;
+        ctx.lineWidth = 0.55 + ease * (orbR * 0.85);
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]);
+        ctx.lineTo(p1[0], p1[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 8b. Exact daily close beads when a specific stock is spotlighted
+    if (isSel) {
+      for (let d = 0; d < st.x6.length; d++) {
+        if (d > tNow + 0.05) break;
+        const dx = sx(st.x6[d]), dy = sy(st.y6[d]);
+        ctx.beginPath();
+        ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = isLight ? '#fffdf7' : '#ffffff';
+        ctx.globalAlpha = 0.85;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 8c. Glowing Multi-Layer Meteor Head Orb (Nebula Bloom + Colored Body + White-Hot Core)
+    ctx.save();
+    if (!isLight && !isDim) ctx.globalCompositeOperation = 'lighter';
+    const haloR = orbR * (isSel ? 3.5 : 2.75);
+    const halo = ctx.createRadialGradient(hx, hy, orbR * 0.15, hx, hy, haloR);
+    halo.addColorStop(0, `rgba(${cr},${cg},${cb},${(0.75 * alphaMul).toFixed(3)})`);
+    halo.addColorStop(0.42, `rgba(${cr},${cg},${cb},${(0.28 * alphaMul).toFixed(3)})`);
+    halo.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(hx, hy, haloR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Solid luminous orb body
+    ctx.save();
+    ctx.globalAlpha = alphaMul;
+    const bodyGrad = ctx.createRadialGradient(hx - orbR * 0.25, hy - orbR * 0.25, orbR * 0.1, hx, hy, orbR);
+    bodyGrad.addColorStop(0, isLight ? '#ffffff' : '#fffdf4');
+    bodyGrad.addColorStop(0.42, color);
+    bodyGrad.addColorStop(1, `rgba(${cr},${cg},${cb},0.9)`);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(hx, hy, orbR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp hot core
+    ctx.fillStyle = isLight ? 'rgba(255,255,255,0.82)' : 'rgba(255,253,242,0.92)';
+    ctx.beginPath();
+    ctx.arc(hx, hy, orbR * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 9. Smooth Velocity-Damped De-Collided Labels
+  const labelNodes = activeItems.map((it, idx) => {
+    const isSel = state.rrgSelected === it.st.ticker;
+    const isHov = state.rrgHovered === it.st.ticker;
+    const fontSize = isSel ? (isMob ? 11.5 : 13) : (isMob ? 9.5 : 11.2);
+    const w = it.st.ticker.length * (fontSize * 0.65) + 10;
+    const h = fontSize + 5;
+    const prev = rrgEngine.labelPos.get(it.st.ticker);
     const ang = ((idx * 137.5) % 360) * Math.PI / 180;
+    const targetX = it.hx + Math.cos(ang) * (it.baseR + 14);
+    const targetY = it.hy + Math.sin(ang) * (it.baseR + 11);
     return {
-      ticker: it.s.ticker,
+      item: it,
+      ticker: it.st.ticker,
       ax: it.hx, ay: it.hy,
-      x: it.hx + Math.cos(ang) * 22,
-      y: it.hy + Math.sin(ang) * 18,
-      w, h
+      x: prev ? prev.x + (targetX - prev.x) * 0.25 : targetX,
+      y: prev ? prev.y + (targetY - prev.y) * 0.25 : targetY,
+      w, h, fontSize, isSel, isHov
     };
   });
 
-  for (let iter = 0; iter < 48; iter++) {
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i];
-      a.x += (a.ax - a.x) * 0.04;
-      a.y += (a.ay - a.y) * 0.04;
+  // Fast 14-iteration box repulsion so labels never pile on top of each other
+  for (let iter = 0; iter < 14; iter++) {
+    for (let i = 0; i < labelNodes.length; i++) {
+      const a = labelNodes[i];
+      a.x += (a.ax - a.x) * 0.05;
+      a.y += (a.ay - a.y) * 0.05;
       const dxa = a.x - a.ax, dya = a.y - a.ay;
-      const distA = Math.hypot(dxa, dya) || 0.1;
-      if (distA < 18) {
-        a.x += (dxa / distA) * 3;
-        a.y += (dya / distA) * 3;
+      const da = Math.hypot(dxa, dya) || 0.1;
+      const minRad = a.item.baseR + 13;
+      if (da < minRad) {
+        a.x += (dxa / da) * (minRad - da) * 0.55;
+        a.y += (dya / da) * (minRad - da) * 0.55;
       }
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j];
-        const ox = (a.w + b.w) * 0.56 - Math.abs(a.x - b.x);
-        const oy = (a.h + b.h) * 0.62 - Math.abs(a.y - b.y);
+      for (let j = i + 1; j < labelNodes.length; j++) {
+        const bNode = labelNodes[j];
+        const ox = (a.w + bNode.w) * 0.54 - Math.abs(a.x - bNode.x);
+        const oy = (a.h + bNode.h) * 0.58 - Math.abs(a.y - bNode.y);
         if (ox > 0 && oy > 0) {
           if (ox < oy) {
-            const push = ox * 0.52;
-            const dir = a.x < b.x ? -1 : 1;
-            a.x += dir * push; b.x -= dir * push;
+            const push = ox * 0.45;
+            const dir = a.x < bNode.x ? -1 : 1;
+            a.x += dir * push; bNode.x -= dir * push;
           } else {
-            const push = oy * 0.52;
-            const dir = a.y < b.y ? -1 : 1;
-            a.y += dir * push; b.y -= dir * push;
+            const push = oy * 0.45;
+            const dir = a.y < bNode.y ? -1 : 1;
+            a.y += dir * push; bNode.y -= dir * push;
           }
         }
       }
-      a.x = Math.max(padL + a.w / 2 + 6, Math.min(W - padR - a.w / 2 - 6, a.x));
-      a.y = Math.max(padT + 32, Math.min(H - padB - 24, a.y));
+      a.x = Math.max(padL + a.w / 2 + 5, Math.min(W - padR - a.w / 2 - 5, a.x));
+      a.y = Math.max(padT + 30, Math.min(H - padB - 24, a.y));
     }
   }
-  const labelMap = Object.fromEntries(nodes.map((n) => [n.ticker, n]));
-  const ordered = [...items].sort((a, b) => (a.s.ticker === state.rrgSelected ? 1 : b.s.ticker === state.rrgSelected ? -1 : 0));
 
-  const trailsSvg = ordered.map(({ s, pts, hx, hy }) => {
-    const col = colorMap[s.ticker];
-    const isSel = state.rrgSelected === s.ticker;
-    const dim = state.rrgSelected && !isSel;
-    const op = dim ? 0.14 : (isSel ? 1 : 0.92);
-    const poly = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-    const lb = labelMap[s.ticker];
-    const distLbl = Math.hypot(lb.x - hx, lb.y - hy);
+  rrgEngine.hitTargets = [];
+  for (const n of labelNodes) {
+    rrgEngine.labelPos.set(n.ticker, { x: n.x, y: n.y });
+    const isDim = Boolean(state.rrgSelected) && !n.isSel;
+    const op = isDim ? 0.18 : (n.isSel || n.isHov ? 1 : 0.94);
 
-    const dots = pts.slice(0, -1).map((p, idx) =>
-      `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${isSel ? 4.2 : 2.6}" fill="${col}" opacity="${(0.36 + idx * 0.12).toFixed(2)}"/>`
-    ).join('');
-
-    let arrowTip = '';
-    if (pts.length >= 2) {
-      const [px0, py0] = pts[pts.length - 2];
-      const ang = Math.atan2(hy - py0, hx - px0);
-      const len = isSel ? 11 : 8.5;
-      const x1 = hx - len * Math.cos(ang - 0.48), y1 = hy - len * Math.sin(ang - 0.48);
-      const x2 = hx - len * Math.cos(ang + 0.48), y2 = hy - len * Math.sin(ang + 0.48);
-      arrowTip = `<polygon points="${hx.toFixed(1)},${hy.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="${col}" pointer-events="none"/>`;
+    // Subtle leader hairline when nudged away from orb
+    const dist = Math.hypot(n.x - n.ax, n.y - n.ay);
+    if (dist > n.item.baseR + 18) {
+      ctx.save();
+      ctx.strokeStyle = n.item.color;
+      ctx.globalAlpha = op * 0.42;
+      ctx.lineWidth = 0.85;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(n.ax, n.ay); ctx.lineTo(n.x, n.y); ctx.stroke();
+      ctx.restore();
     }
 
-    let selDates = '';
-    if (isSel && pts.length >= 2) {
-      const [sx0, sy0] = pts[0];
+    ctx.save();
+    ctx.globalAlpha = op;
+    ctx.font = `${n.isSel || n.isHov ? 700 : 600} ${n.fontSize}px "IBM Plex Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Crisp subtle backing pill on selected/hovered, clean halo stroke on all others
+    if (n.isSel || n.isHov) {
+      ctx.fillStyle = isLight ? 'rgba(255,253,247,0.96)' : 'rgba(5,16,12,0.92)';
+      ctx.fillRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
+      ctx.strokeStyle = n.item.color;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
+      ctx.fillStyle = isLight ? '#15261d' : '#f6ecd2';
+      ctx.fillText(n.ticker, n.x, n.y + 0.5);
+    } else {
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = isLight ? 'rgba(251,248,240,0.9)' : 'rgba(4,13,9,0.88)';
+      ctx.strokeText(n.ticker, n.x, n.y + 0.5);
+      ctx.fillStyle = n.item.color;
+      ctx.fillText(n.ticker, n.x, n.y + 0.5);
+    }
+    ctx.restore();
+
+    // Start & End date callouts for spotlighted comet
+    if (n.isSel) {
+      const sPts = n.item.st;
+      const sx0 = sx(sPts.x6[0]), sy0 = sy(sPts.y6[0]);
       const dStart = (rrg.dates[0] || '').slice(5);
-      const dEnd = (rrg.dates[pts.length - 1] || '').slice(5);
-      const startLeft = sx0 <= hx;
-      selDates = `
-        <text x="${(sx0 + (startLeft ? -10 : 10)).toFixed(1)}" y="${(sy0 + 4).toFixed(1)}" text-anchor="${startLeft ? 'end' : 'start'}" font-size="11.5" font-weight="600" font-family="IBM Plex Mono, monospace" fill="var(--accent)" paint-order="stroke" stroke="var(--deep)" stroke-width="3">${esc(dStart)}</text>
-        <text x="${(hx + (startLeft ? 12 : -12)).toFixed(1)}" y="${(hy + 18).toFixed(1)}" text-anchor="${startLeft ? 'start' : 'end'}" font-size="11.5" font-weight="600" font-family="IBM Plex Mono, monospace" fill="var(--text)" paint-order="stroke" stroke="var(--deep)" stroke-width="3">${esc(dEnd)}</text>`;
+      const dEnd = (rrg.dates[Math.min(rrg.dates.length - 1, Math.round(tNow))] || '').slice(5);
+      ctx.save();
+      ctx.font = `600 ${isMob ? 9.5 : 11}px "IBM Plex Mono", monospace`;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = isLight ? '#fbf8f0' : '#040d09';
+      ctx.fillStyle = brass;
+      ctx.textAlign = sx0 <= n.ax ? 'right' : 'left';
+      ctx.strokeText(dStart, sx0 + (sx0 <= n.ax ? -8 : 8), sy0);
+      ctx.fillText(dStart, sx0 + (sx0 <= n.ax ? -8 : 8), sy0);
+
+      ctx.fillStyle = isLight ? '#15261d' : '#f6ecd2';
+      ctx.textAlign = sx0 <= n.ax ? 'left' : 'right';
+      ctx.strokeText(dEnd, n.ax + (sx0 <= n.ax ? 12 : -12), n.ay + 15);
+      ctx.fillText(dEnd, n.ax + (sx0 <= n.ax ? 12 : -12), n.ay + 15);
+      ctx.restore();
     }
 
-    const leader = distLbl > 20
-      ? `<line x1="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" x2="${lb.x.toFixed(1)}" y2="${lb.y.toFixed(1)}" stroke="${col}" stroke-width="1" stroke-dasharray="2 2" opacity="${isSel ? 0.88 : 0.48}"/>`
-      : '';
-
-    return `
-      <g class="rrg-node" data-rrg-pick="${esc(s.ticker)}" data-ticker="${esc(s.ticker)}" style="cursor:pointer;opacity:${op};transition:opacity .18s ease;" pointer-events="all">
-        ${pts.length > 1 ? `<polyline points="${poly}" fill="none" stroke="${col}" stroke-width="${isSel ? 3.5 : 2.1}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-        ${dots}
-        ${leader}
-        ${isSel ? `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="13" fill="${col}" opacity="0.22"/>` : ''}
-        <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${isSel ? 6 : 4.2}" fill="${col}" stroke="var(--deep)" stroke-width="1.4"/>
-        ${arrowTip}
-        <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="16" fill="transparent"/>
-        <rect x="${(lb.x - lb.w / 2).toFixed(1)}" y="${(lb.y - 13).toFixed(1)}" width="${lb.w.toFixed(1)}" height="18" fill="var(--panel)" opacity="${isSel ? 0.96 : 0.84}" stroke="${isSel ? col : 'rgba(205,180,119,0.22)'}" stroke-width="${isSel ? 1.4 : 0.8}"/>
-        <text x="${lb.x.toFixed(1)}" y="${(lb.y + 0.5).toFixed(1)}" text-anchor="middle" font-size="${isSel ? 13 : 11.5}" font-weight="${isSel ? 700 : 600}" font-family="IBM Plex Mono, monospace" fill="${isSel ? 'var(--text)' : col}">${esc(s.ticker)}</text>
-        ${selDates}
-      </g>`;
-  }).join('');
-
-  const stepTick = spanX > 16 ? 5 : spanX > 7 ? 2 : 1;
-  let gridSvg = '';
-  for (let v = Math.ceil(xLo / stepTick) * stepTick; v <= xHi; v += stepTick) {
-    if (Math.abs(v - 100) < 0.01) continue;
-    const gx = sx(v);
-    gridSvg += `<line x1="${gx.toFixed(1)}" y1="${padT}" x2="${gx.toFixed(1)}" y2="${H - padB}" stroke="var(--border-soft)" stroke-width="1"/>`;
-    gridSvg += `<text x="${gx.toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="var(--muted)">${v.toFixed(0)}</text>`;
-  }
-  const stepTickY = spanY > 16 ? 5 : spanY > 7 ? 2 : 1;
-  for (let v = Math.ceil(yLo / stepTickY) * stepTickY; v <= yHi; v += stepTickY) {
-    if (Math.abs(v - 100) < 0.01) continue;
-    const gy = sy(v);
-    gridSvg += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="var(--border-soft)" stroke-width="1"/>`;
-    gridSvg += `<text x="${padL - 10}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" font-family="IBM Plex Mono, monospace" fill="var(--muted)">${v.toFixed(0)}</text>`;
-  }
-
-  const clippedCount = visible.length - items.length;
-  const zoomNote = clippedCount > 0
-    ? `<text x="${W - padR - 12}" y="${H - padB - 32}" text-anchor="end" font-size="11" fill="var(--amber)">已聚焦中心區（${clippedCount} 隻極端標的在視窗外，點「全景視圖」還原）</text>`
-    : '';
-
-  wrap.innerHTML = `
-    <svg class="rrg-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="RRG 相對強弱輪動圖">
-      <defs><clipPath id="rrgPlotClip"><rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"/></clipPath></defs>
-      <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" data-rrg-clear="1"/>
-      <rect x="${cx.toFixed(1)}" y="${padT}" width="${Math.max(0, W - padR - cx).toFixed(1)}" height="${Math.max(0, cy - padT).toFixed(1)}" fill="var(--q-lead-bg)" data-rrg-clear="1"/>
-      <rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="${Math.max(0, W - padR - cx).toFixed(1)}" height="${Math.max(0, H - padB - cy).toFixed(1)}" fill="var(--q-weak-bg)" data-rrg-clear="1"/>
-      <rect x="${padL}" y="${padT}" width="${Math.max(0, cx - padL).toFixed(1)}" height="${Math.max(0, cy - padT).toFixed(1)}" fill="var(--q-impr-bg)" data-rrg-clear="1"/>
-      <rect x="${padL}" y="${cy.toFixed(1)}" width="${Math.max(0, cx - padL).toFixed(1)}" height="${Math.max(0, H - padB - cy).toFixed(1)}" fill="var(--q-lagg-bg)" data-rrg-clear="1"/>
-      ${gridSvg}
-      <line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.82"/>
-      <line x1="${padL}" y1="${cy.toFixed(1)}" x2="${W - padR}" y2="${cy.toFixed(1)}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.82"/>
-      <text x="${cx.toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" font-size="11.5" font-weight="600" font-family="IBM Plex Mono, monospace" fill="var(--accent)">100</text>
-      <text x="${padL - 10}" y="${(cy + 4).toFixed(1)}" text-anchor="end" font-size="11.5" font-weight="600" font-family="IBM Plex Mono, monospace" fill="var(--accent)">100</text>
-      <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--border)" stroke-width="1.2"/>
-
-      <text x="${W - padR - 14}" y="${padT + 22}" text-anchor="end" font-size="13" font-weight="700" fill="var(--q-lead)" opacity="0.92">領先 LEADING</text>
-      <text x="${W - padR - 14}" y="${H - padB - 12}" text-anchor="end" font-size="13" font-weight="700" fill="var(--q-weak)" opacity="0.92">轉弱 WEAKENING</text>
-      <text x="${padL + 14}" y="${padT + 22}" text-anchor="start" font-size="13" font-weight="700" fill="var(--q-impr)" opacity="0.92">改善 IMPROVING</text>
-      <text x="${padL + 14}" y="${H - padB - 12}" text-anchor="start" font-size="13" font-weight="700" fill="var(--q-lagg)" opacity="0.92">落後 LAGGING</text>
-      ${zoomNote}
-
-      <text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--muted)">RS-Ratio 相對強度（vs ${esc(rrg.benchmark)}）→</text>
-      <text x="18" y="${padT + plotH / 2}" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 18 ${padT + plotH / 2})">RS-Momentum 相對動能 ↑</text>
-
-      <g clip-path="url(#rrgPlotClip)">${trailsSvg}</g>
-    </svg>`;
-
-  wrap.querySelectorAll('[data-rrg-pick]').forEach((g) => {
-    g.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const t = g.getAttribute('data-rrg-pick');
-      state.rrgSelected = state.rrgSelected === t ? null : t;
-      updateRrgUI();
+    rrgEngine.hitTargets.push({
+      ticker: n.ticker,
+      x: n.ax, y: n.ay, r: Math.max(14, n.item.baseR + 7),
+      lx: n.x - n.w / 2, ly: n.y - n.h / 2, lw: n.w, lh: n.h,
+      curX: n.item.curX, curY: n.item.curY, st: n.item.st
     });
+  }
+
+  ctx.restore(); // end clip
+
+  // 10. Floating Live Date HUD Badge (top-center inside plot)
+  const dateIdx = Math.min(rrg.dates.length - 1, Math.max(0, Math.round(tNow)));
+  const curDate = rrg.dates[dateIdx] || rrg.as_of;
+  const hudText = `${curDate.slice(5)} (${weekdayZh(curDate)})`;
+  ctx.save();
+  ctx.font = `600 ${isMob ? 11 : 13}px "IBM Plex Mono", "Noto Sans TC", monospace`;
+  const hudW = ctx.measureText(hudText).width + 32;
+  const hudH = isMob ? 24 : 28;
+  const hudX = cx - hudW / 2;
+  const hudY = padT + 8;
+  ctx.fillStyle = isLight ? 'rgba(255,253,247,0.92)' : 'rgba(5,16,12,0.88)';
+  ctx.fillRect(hudX, hudY, hudW, hudH);
+  ctx.strokeStyle = isLight ? 'rgba(140,106,34,0.45)' : 'rgba(205,180,119,0.52)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(hudX, hudY, hudW, hudH);
+  // Live dot
+  ctx.fillStyle = state.rrgPlaying ? (isLight ? '#187943' : '#8ddd9b') : brass;
+  ctx.beginPath();
+  ctx.arc(hudX + 12, hudY + hudH / 2, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = isLight ? '#15261d' : '#f0e6cb';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(hudText, hudX + 21, hudY + hudH / 2 + 0.5);
+  ctx.restore();
+
+  // Zoom clipped indicator
+  const clippedCount = visible.length - activeItems.length;
+  if (clippedCount > 0) {
+    ctx.save();
+    ctx.font = `500 ${isMob ? 9.5 : 11}px "Noto Sans TC", sans-serif`;
+    ctx.fillStyle = isLight ? '#a85e16' : '#dba15d';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`已聚焦中心區（${clippedCount} 隻極端標的在視窗外）`, W - padR - 12, H - padB - 28);
+    ctx.restore();
+  }
+
+  // Sync slider & date label cleanly
+  const slider = document.getElementById('rrgSlider');
+  const lbl = document.getElementById('rrgDateLabel');
+  if (slider && document.activeElement !== slider) slider.value = String(Math.round(tNow * 100));
+  if (lbl) lbl.textContent = curDate;
+}
+
+function tickRrgLoop(ts) {
+  if (!state.rrgPlaying) {
+    state.rrgRaf = 0;
+    return;
+  }
+  const rrg = state.report?.rrg;
+  if (!rrg || rrg.status !== 'ready') {
+    state.rrgRaf = 0;
+    return;
+  }
+  if (!state.rrgLastTs) state.rrgLastTs = ts;
+  const dt = Math.min(0.06, (ts - state.rrgLastTs) / 1000);
+  state.rrgLastTs = ts;
+
+  const maxPhase = Math.max(1, rrg.dates.length - 1);
+  // 1x speed: ~0.55 trading days / sec (~9s per week) + 2.4s calm hold at final day
+  if (state.rrgPhase >= maxPhase) {
+    state.rrgHoldTimer += dt;
+    if (state.rrgHoldTimer >= 2.4) {
+      state.rrgHoldTimer = 0;
+      state.rrgPhase = 0.0;
+    }
+  } else {
+    state.rrgPhase = Math.min(maxPhase, state.rrgPhase + dt * 0.56 * state.rrgSpeed);
+  }
+
+  drawRrgFrame();
+  state.rrgRaf = requestAnimationFrame(tickRrgLoop);
+}
+
+function startRrgLoop() {
+  if (state.rrgRaf) return;
+  state.rrgPlaying = true;
+  state.rrgLastTs = 0;
+  const btn = document.getElementById('rrgPlayBtn');
+  if (btn) btn.textContent = '⏸ 暫停循環';
+  state.rrgRaf = requestAnimationFrame(tickRrgLoop);
+}
+
+function stopRrgLoop(updateState = true) {
+  if (state.rrgRaf) {
+    cancelAnimationFrame(state.rrgRaf);
+    state.rrgRaf = 0;
+  }
+  if (updateState) {
+    state.rrgPlaying = false;
+    const btn = document.getElementById('rrgPlayBtn');
+    if (btn) btn.textContent = '▶ 播放輪動';
+  }
+}
+
+function hitTestRrg(canvasX, canvasY) {
+  // Check top-most targets first
+  for (let i = rrgEngine.hitTargets.length - 1; i >= 0; i--) {
+    const t = rrgEngine.hitTargets[i];
+    if (Math.hypot(canvasX - t.x, canvasY - t.y) <= t.r) return t;
+    if (canvasX >= t.lx - 3 && canvasX <= t.lx + t.lw + 3 && canvasY >= t.ly - 3 && canvasY <= t.ly + t.lh + 3) {
+      return t;
+    }
+  }
+  return null;
+}
+
+function bindCanvasPointerEvents(canvas, rrg) {
+  const tip = document.getElementById('rrgHoverTip');
+
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hit = hitTestRrg(x, y);
+    const nextHover = hit ? hit.ticker : null;
+    if (nextHover !== state.rrgHovered) {
+      state.rrgHovered = nextHover;
+      canvas.style.cursor = hit ? 'pointer' : 'default';
+      if (!state.rrgPlaying) drawRrgFrame();
+    }
+    if (tip) {
+      if (hit) {
+        const s = hit.st;
+        tip.innerHTML = `<strong style="color:var(--accent);">${esc(s.ticker)}</strong> · ${esc(s.q1_zh)} · X ${hit.curX.toFixed(1)} / Y ${hit.curY.toFixed(1)} · 熱度 ${s.heat}`;
+        const tx = Math.min(rect.width - 210, Math.max(10, x + 14));
+        const ty = Math.max(10, y - 36);
+        tip.style.left = `${tx}px`;
+        tip.style.top = `${ty}px`;
+        tip.classList.add('visible');
+      } else {
+        tip.classList.remove('visible');
+      }
+    }
   });
 
-  wrap.querySelectorAll('[data-rrg-clear]').forEach((rect) => {
-    rect.addEventListener('click', () => {
-      if (state.rrgSelected) {
-        state.rrgSelected = null;
-        updateRrgUI();
-      }
-    });
+  canvas.addEventListener('pointerleave', () => {
+    state.rrgHovered = null;
+    canvas.style.cursor = 'default';
+    tip?.classList.remove('visible');
+    if (!state.rrgPlaying) drawRrgFrame();
+  });
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hit = hitTestRrg(x, y);
+    if (hit) {
+      state.rrgSelected = state.rrgSelected === hit.ticker ? null : hit.ticker;
+    } else if (state.rrgSelected) {
+      state.rrgSelected = null;
+    }
+    renderRrgDeck(rrg);
+    drawRrgFrame();
   });
 }
 
@@ -1274,10 +1824,17 @@ function renderRrgDeck(rrg) {
         </div>
       </div>`;
   } else {
+    const qc = rrg.quadrant_counts || {};
     teleWrap.innerHTML = `
       <div class="tele-box" style="border-style:dashed;">
-        <strong style="color:var(--accent);font-size:13.5px;">💡 點選上方輪動圖或右方任何一圖流卡片</strong>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:5px;">即刻在上方全寬大圖單獨亮起該股 6 日軌跡，並顯示即時強度、動能、推進速度與 6 日象限路徑。</p>
+        <strong style="color:var(--accent);font-size:13.5px;">🌌 全局全景模式（${rrg.n_valid} 隻流星同步輪動中）</strong>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:5px;">目前展示全部標的 6 日流星軌跡。點擊上方圖中任何流星光點、或右方一圖流卡片，即可鎖定追蹤該股完整路徑與遙測數值。</p>
+        <div class="tele-metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0;">
+          <div class="tele-cell"><small>領先</small><strong class="positive">${qc.Leading || 0}</strong></div>
+          <div class="tele-cell"><small>轉弱</small><strong>${qc.Weakening || 0}</strong></div>
+          <div class="tele-cell"><small>改善</small><strong style="color:var(--accent);">${qc.Improving || 0}</strong></div>
+          <div class="tele-cell"><small>落後</small><strong class="negative">${qc.Lagging || 0}</strong></div>
+        </div>
       </div>`;
   }
 
@@ -1333,7 +1890,8 @@ function renderRrgDeck(rrg) {
         state.rrgFilterQuad = 'all';
         syncRrgFilterButtons();
       }
-      updateRrgUI();
+      renderRrgDeck(rrg);
+      drawRrgFrame();
     });
   });
 }
@@ -1345,16 +1903,6 @@ function syncRrgFilterButtons() {
   document.querySelectorAll('[data-rrg-quad]').forEach((b) => {
     b.classList.toggle('active', b.getAttribute('data-rrg-quad') === state.rrgFilterQuad);
   });
-}
-
-function stopRrgPlayback() {
-  if (state.rrgTimer) {
-    clearInterval(state.rrgTimer);
-    state.rrgTimer = null;
-  }
-  state.rrgPlaying = false;
-  const btn = document.getElementById('rrgPlayBtn');
-  if (btn) btn.textContent = '▶ 播放 6 日輪動';
 }
 
 /* --------------------------------------------------------------------------
@@ -1541,68 +2089,97 @@ function bindSectionEvents() {
   });
   updateSectorsUI();
 
+  // RRG Controls
+  const rrg = state.report?.rrg;
   document.querySelectorAll('[data-rrg-grp]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.rrgFilterGroup = btn.getAttribute('data-rrg-grp');
+      rrgEngine.labelPos.clear();
       syncRrgFilterButtons();
-      updateRrgUI();
+      drawRrgFrame();
     });
   });
   document.querySelectorAll('[data-rrg-quad]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.rrgFilterQuad = btn.getAttribute('data-rrg-quad');
+      rrgEngine.labelPos.clear();
       syncRrgFilterButtons();
-      updateRrgUI();
+      drawRrgFrame();
     });
   });
   const zoomBtn = document.getElementById('rrgZoomBtn');
   zoomBtn?.addEventListener('click', () => {
     state.rrgZoomCore = !state.rrgZoomCore;
+    rrgEngine.labelPos.clear();
     zoomBtn.classList.toggle('active', state.rrgZoomCore);
     zoomBtn.textContent = state.rrgZoomCore ? '🌐 全景視圖' : '🔍 聚焦中心';
-    updateRrgUI();
+    drawRrgFrame();
   });
   document.getElementById('rrgClearSel')?.addEventListener('click', () => {
     state.rrgSelected = null;
     state.rrgFilterGroup = 'all';
     state.rrgFilterQuad = 'all';
     state.rrgZoomCore = false;
+    rrgEngine.labelPos.clear();
     if (zoomBtn) {
       zoomBtn.classList.remove('active');
       zoomBtn.textContent = '🔍 聚焦中心';
     }
     syncRrgFilterButtons();
-    updateRrgUI();
+    if (rrg) renderRrgDeck(rrg);
+    drawRrgFrame();
+  });
+  document.getElementById('rrgPlayBtn')?.addEventListener('click', () => {
+    if (state.rrgPlaying) {
+      stopRrgLoop(true);
+    } else {
+      startRrgLoop();
+    }
+  });
+  document.querySelectorAll('[data-rrg-speed]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.rrgSpeed = Number(btn.getAttribute('data-rrg-speed')) || 1;
+      document.querySelectorAll('[data-rrg-speed]').forEach((b) => b.classList.toggle('active', b === btn));
+    });
   });
   document.getElementById('rrgSlider')?.addEventListener('input', (e) => {
-    stopRrgPlayback();
-    state.rrgStep = Number(e.target.value);
-    updateRrgUI();
+    stopRrgLoop(true);
+    state.rrgPhase = Number(e.target.value) / 100;
+    state.rrgHoldTimer = 0;
+    drawRrgFrame();
   });
-  const playBtn = document.getElementById('rrgPlayBtn');
-  if (playBtn && state.report?.rrg?.dates?.length) {
-    const maxStep = state.report.rrg.dates.length - 1;
-    playBtn.addEventListener('click', () => {
-      if (state.rrgPlaying) {
-        stopRrgPlayback();
-        return;
-      }
-      state.rrgPlaying = true;
-      playBtn.textContent = '⏸ 暫停播放';
-      if (state.rrgStep >= maxStep) state.rrgStep = 0;
-      updateRrgUI();
-      state.rrgTimer = setInterval(() => {
-        if (state.rrgStep >= maxStep) {
-          stopRrgPlayback();
-          return;
-        }
-        state.rrgStep += 1;
-        updateRrgUI();
-      }, 780);
-    });
-  }
-  updateRrgUI();
 
+  initRrgCanvas();
+
+  // Responsive canvas resize (rAF-debounced to avoid ResizeObserver loop warning)
+  if (typeof ResizeObserver !== 'undefined') {
+    if (rrgEngine.ro) {
+      rrgEngine.ro.disconnect();
+      rrgEngine.ro = null;
+    }
+    const wrap = document.getElementById('rrgCanvasWrap');
+    if (wrap) {
+      let lastW = Math.round(wrap.clientWidth);
+      let roRaf = 0;
+      const ro = new ResizeObserver(() => {
+        const w = Math.round(wrap.clientWidth);
+        if (w && Math.abs(w - lastW) > 4) {
+          lastW = w;
+          if (roRaf) cancelAnimationFrame(roRaf);
+          roRaf = requestAnimationFrame(() => {
+            roRaf = 0;
+            rrgEngine.labelPos.clear();
+            resizeRrgCanvas();
+            drawRrgFrame();
+          });
+        }
+      });
+      ro.observe(wrap);
+      rrgEngine.ro = ro;
+    }
+  }
+
+  // News
   document.querySelectorAll('[data-news-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.newsCat = btn.getAttribute('data-news-cat');
@@ -1611,16 +2188,6 @@ function bindSectionEvents() {
     });
   });
   updateNewsUI();
-
-  // Re-render responsive SVG viewBox smoothly if crossing 700px breakpoint
-  let lastMob = window.innerWidth <= 700;
-  window.addEventListener('resize', () => {
-    const curMob = window.innerWidth <= 700;
-    if (curMob !== lastMob) {
-      lastMob = curMob;
-      updateRrgUI();
-    }
-  }, { passive: true });
 }
 
 function setupScrollSpy() {

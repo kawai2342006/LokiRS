@@ -14,9 +14,11 @@ Usage:
 """
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
+import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -27,6 +29,45 @@ DEFAULT_DAILY_URL = os.environ.get(
     "TVA_DAILY_URL",
     "https://kawai2342006.github.io/LokiRS/daily.html",
 )
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+
+def enrich_index_sparklines(payload: dict):
+    """Auto-populate 21-day Yahoo Finance sparkline & 5D% for Hero KPI tiles if absent."""
+    target = payload.get("report_date")
+    if not target:
+        return
+    ny = timezone(timedelta(hours=-5))
+    for idx in payload.get("indices", []):
+        if idx.get("sparkline") and len(idx["sparkline"]) >= 5:
+            continue
+        sym = idx.get("symbol")
+        if not sym:
+            continue
+        try:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(sym)}?interval=1d&range=3mo"
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            res = data["chart"]["result"][0]
+            ts = res.get("timestamp") or []
+            closes = res["indicators"]["quote"][0]["close"]
+            pts = []
+            for t, c in zip(ts, closes):
+                if c is None or (isinstance(c, float) and math.isnan(c)):
+                    continue
+                d = datetime.fromtimestamp(t, tz=ny).strftime("%Y-%m-%d")
+                if d <= target:
+                    pts.append((d, round(float(c), 2)))
+            tail = pts[-21:]
+            vals = [v for _, v in tail]
+            if len(vals) >= 2:
+                idx["sparkline"] = vals
+                idx["spark_dates"] = [d for d, _ in tail]
+            if len(vals) >= 6 and vals[-6] != 0 and idx.get("pct_5d") is None:
+                idx["pct_5d"] = round((vals[-1] / vals[-6] - 1.0) * 100.0, 2)
+        except Exception:
+            continue
 
 
 def hkt_now_str():
@@ -109,6 +150,7 @@ def cmd_job_a(args):
 
     payload.setdefault("schema_version", "1.0")
     payload.setdefault("rrg", {"status": "pending"})
+    enrich_index_sparklines(payload)
     payload["updated_at_hkt"] = hkt_now_str()
 
     save_json(target, payload)
