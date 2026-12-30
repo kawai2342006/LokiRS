@@ -8,11 +8,12 @@
   <title>TVA 金融情報總局 — THE VARIANT ARCHIVE</title>
   <link rel="icon" href="./assets/favicon.svg?v=1.2.0" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/ibm-plex-mono-400.woff2?v=1.2.0" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./assets/portal-bg.jpg" as="image">
   <link rel="stylesheet" href="./assets/fonts/fonts.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
   <link rel="stylesheet" href="./assets/visuals.css?v=2.3.0">
-  <link rel="stylesheet" href="./assets/portal.css?v=2.3.0">
+  <link rel="preload" href="./assets/temporal-hall.webp" as="image">
+  <link rel="stylesheet" href="./assets/bureau.css?v=1.0.0">
+  <link rel="stylesheet" href="./assets/portal.css?v=3.0.0">
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -41,20 +42,30 @@
   <script type="module" src="./assets/motion.js?v=2.3.0"></script>
   <script type="module" src="./assets/portal.js?v=2.1.0"></script>
 </head>
-<body id="page-top" class="portal-body">
+<body id="page-top" class="bureau portal-body">
   <div class="archive-shell portal-shell">
-    <div class="archive-line">
-      <span>TVA / FINANCIAL INTELLIGENCE</span>
-      <span>THE VARIANT ARCHIVE <span class="archive-line-divider">/</span> <span id="portal-date">SELECT DIVISION</span></span>
+    <div class="hall-scene" aria-hidden="true">
+      <svg class="scene-currents" viewBox="0 0 1672 466" preserveAspectRatio="none">
+        <path pathLength="100" d="M665 371Q733 321 790 286C850 243 850 191 812 151S752 92 625 91Q577 93 500 46"/>
+        <path pathLength="100" d="M697 369Q768 349 816 272T811 89Q763 64 706 0"/>
+        <path pathLength="100" d="M858 369Q785 274 858 186C905 128 951 105 1013 88L1177 0"/>
+        <path pathLength="100" d="M1043 369C907 330 834 300 857 218S960 160 1087 151Q1164 153 1208 114"/>
+        <path pathLength="100" d="M809 373Q888 278 831 184Q814 135 840 94T855 2"/>
+        <path pathLength="100" d="M894 373Q825 281 874 205C921 130 1019 164 1128 181T1370 171"/>
+      </svg>
     </div>
-
-    <header class="site-header portal-header">
+    <header class="site-header bureau-mast portal-header">
       <a class="brand" href="./" aria-label="TVA 金融情報總局">
-        <img class="brand-symbol" src="./assets/crown.svg" width="52" height="68" alt="">
-        <span class="brand-copy">
-          <span class="brand-wordmark">Loki<span class="brand-rs">TVA</span></span>
-          <span class="brand-caption">金融情報總局<span>SELECT YOUR TIMELINE</span></span>
-        </span>
+      <svg class="brand-symbol" aria-hidden="true" viewBox="20 0 95 99">
+        <clipPath id="helmet-cut">
+          <path d="M48 6C33 7 36 41 54 49Q67 37 81 49C98 38 102 8 87 6C89 -2 106 10 105 31Q105 50 88 59L89 73Q89 86 78 94L80 81L84 76L84 62L75 64L67 73L60 64L50 62L51 76L55 81L57 94Q46 87 46 73L47 59Q30 50 30 31C29 11 46 -2 48 6Z"/>
+        </clipPath>
+        <image href="./tva/helmet.png" width="137" height="99" clip-path="url(#helmet-cut)"/>
+      </svg>
+        <h1 class="brand-copy">
+          <span class="brand-wordmark">TVA<span class="brand-rs">金融情報總局</span></span>
+          <span class="bureau-subtitle">THE VARIANT ARCHIVE</span>
+        </h1>
       </a>
       <div class="header-actions">
         <div class="header-buttons">
@@ -64,28 +75,24 @@
           </button>
         </div>
       </div>
-      <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>TVA</b></span></div>
+      <div class="seal"><img src="./assets/archive-seal.svg" width="72" height="72" alt=""></div>
     </header>
 
     <!-- Interactive Loki Branching Nexus Timeline -->
     <div class="portal-nexus" id="portalNexus" aria-hidden="true">
-      <svg viewBox="0 0 1200 68" preserveAspectRatio="none">
-        <path class="nexus-grid" d="M0 28h1200M294 0v68M600 0v68M906 0v68"/>
-        <!-- Sacred Timeline Spine -->
-        <path class="nexus-spine" d="M600 0v28"/>
-        <!-- Left Branch -> 相對強弱情報局 (Loki Emerald × Gold) -->
-        <path class="nexus-branch nexus-branch-left" d="M600 28 C510 28, 390 28, 294 64"/>
-        <path class="nexus-pulse nexus-pulse-left" d="M600 28 C510 28, 390 28, 294 64"/>
-        <!-- Right Branch -> TVA 財經日報 (TVA Amber × Gold) -->
-        <path class="nexus-branch nexus-branch-right" d="M600 28 C690 28, 810 28, 906 64"/>
-        <path class="nexus-pulse nexus-pulse-right" d="M600 28 C690 28, 810 28, 906 64"/>
-        <!-- Nexus Core & Branch Endpoint Nodes -->
-        <circle class="nexus-core-ring" cx="600" cy="28" r="5"/>
-        <circle class="nexus-core-dot" cx="600" cy="28" r="3.4"/>
-        <circle class="nexus-end nexus-end-left" cx="294" cy="64" r="3.4"/>
-        <circle class="nexus-end nexus-end-right" cx="906" cy="64" r="3.4"/>
+      <svg viewBox="0 0 1200 72" preserveAspectRatio="none">
+        <path class="nexus-spine" d="M600 0V19"/>
+        <path class="nexus-forks" d="M600 19Q553 19 515 42H459C398 42 427 60 355 60H310M515 42Q481 63 425 67M600 19Q647 19 685 42H741C802 42 773 60 845 60H890M685 42Q719 63 775 67"/>
+        <path class="nexus-branch nexus-branch-left" d="M600 19H471C415 19 425 39 367 39H330Q292 39 292 68"/>
+        <path class="nexus-pulse nexus-pulse-left" d="M600 19H471C415 19 425 39 367 39H330Q292 39 292 68"/>
+        <path class="nexus-branch nexus-branch-right" d="M600 19H729C785 19 775 39 833 39H870Q908 39 908 68"/>
+        <path class="nexus-pulse nexus-pulse-right" d="M600 19H729C785 19 775 39 833 39H870Q908 39 908 68"/>
+        <circle class="nexus-core-ring" cx="600" cy="19" r="6"/>
+        <circle class="nexus-core-dot" cx="600" cy="19" r="4"/>
+        <circle class="nexus-end nexus-end-left" cx="292" cy="68" r="4"/>
+        <circle class="nexus-end nexus-end-right" cx="908" cy="68" r="4"/>
       </svg>
-      <span class="portal-nexus-label">NEXUS SPLIT // CHOOSE TIMELINE</span>
+      <span class="portal-nexus-label">SELECT YOUR TIMELINE</span>
     </div>
 
     <main class="portal-stage" aria-label="分流入口">
@@ -98,12 +105,12 @@
           </div>
 
           <div class="portal-card-bar">
-            <span class="portal-div-tag">01 · RS TERMINAL</span>
+            <span class="portal-div-tag">01</span>
             <span class="portal-date-chip" id="rs-asof-tag">LIVE</span>
           </div>
 
           <div class="portal-card-overlay">
-            <span class="portal-en-sub numeric">LokiRS · RELATIVE STRENGTH</span>
+            <span class="portal-en-sub">LokiRS · RELATIVE STRENGTH</span>
             <h2>相對強弱情報局</h2>
             <p>跨市場強弱 · 596 美股 RS 排名</p>
             <span class="portal-enter-pill">進入情報局 <span class="enter-arrow" aria-hidden="true">→</span></span>
@@ -118,12 +125,12 @@
           </div>
 
           <div class="portal-card-bar">
-            <span class="portal-div-tag">02 · DAILY BROADSHEET</span>
+            <span class="portal-div-tag">02</span>
             <span class="portal-date-chip" id="tva-asof-tag">LATEST</span>
           </div>
 
           <div class="portal-card-overlay">
-            <span class="portal-en-sub numeric">MOBIUS DISPATCH · RRG METEOR RADAR</span>
+            <span class="portal-en-sub">MOBIUS DAILY DISPATCH</span>
             <h2>TVA 財經日報</h2>
             <p>每日美股報告 · 流星 RRG 輪動圖</p>
             <span class="portal-enter-pill">閱讀今日日報 <span class="enter-arrow" aria-hidden="true">→</span></span>
@@ -133,7 +140,8 @@
     </main>
 
     <footer class="portal-min-footer">
-      <span>TVA / FINANCIAL INTELLIGENCE DIVISION</span>
+      <span>TVA / FINANCIAL INTELLIGENCE</span>
+      <span id="portal-date"></span>
       <span>FOR ALL TIME. ALWAYS.</span>
     </footer>
   </div>

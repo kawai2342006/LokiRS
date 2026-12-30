@@ -1,7 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from '../tva/observatory.js';
+import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from '../tva/observatory.js';
+
+test('auto fit uses both asymmetric limits, keeps the benchmark and every sampled point in view', () => {
+  const points = [{ x: 83, y: 134 }, { x: 89, y: 74 }, { x: 111, y: 105 }];
+  for (const [plotW, plotH] of [[232, 280], [1250, 410]]) {
+    const domain = fitTrajectories(points.map(p => trajectoryExtent([p])), { plotW, plotH });
+    assert.equal(domain.originX, 97);
+    assert.equal(domain.originY, 104);
+    for (const { x, y } of [...points, { x: 100, y: 100 }]) {
+      assert.ok(Math.abs(x - domain.originX) / domain.baseSpanX <= 1 - 29 / plotW);
+      assert.ok(Math.abs(y - domain.originY) / domain.baseSpanY <= 1 - 29 / plotH);
+    }
+    assert.ok(domain.baseSpanX < 17 * 1.15 && domain.baseSpanY < 34 * 1.16);
+  }
+});
+
+test('single quadrant and flat paths allow stable touch interaction at the fitted origin', () => {
+  const plot = { padL: 40, padT: 30, plotW: 300, plotH: 400 };
+  const fit = fitTrajectories([trajectoryExtent([{ x: 105, y: 100 }])], plot);
+  assert.ok(fit.baseSpanY > 0 && fit.baseSpanX > 2.5);
+  const b = { ...fit, xLo: fit.originX - fit.baseSpanX, xHi: fit.originX + fit.baseSpanX,
+    yLo: 100 - fit.baseSpanY, yHi: 100 + fit.baseSpanY };
+  const fingers = [{ x: 100, y: 150 }];
+  assert.deepEqual(touchView(fingers, fingers, plot, b, 1), { zoom: 1, panX: 0, panY: 0 });
+});
 
 test('touch pan uses plot pixels and the RRG Y axis points up', () => {
   const plot = { padL: 40, padT: 20, plotW: 300, plotH: 400 };
@@ -69,17 +93,26 @@ test('labels survive dense clusters, corner observations and playback', () => {
   }
 });
 
-test('desktop report references all local assets and eight chapter buttons', () => {
-  const html = readFileSync(new URL('../daily.html', import.meta.url), 'utf8');
-  for (const [, path] of html.matchAll(/(?:src|href)="\.\/((?:tva|assets)\/[^"?]+)/g)) {
-    assert.ok(readFileSync(new URL('../' + path, import.meta.url)).length > 0);
+test('all three entrances and their styles resolve local visuals and scripts', () => {
+  for (const file of ['index.html', 'rs.html', 'daily.html']) {
+    const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    for (const [, path] of html.matchAll(/(?:src|href)="\.\/((?:tva|assets)\/[^"?]+)/g)) {
+      const asset = new URL('../' + path, import.meta.url);
+      const data = readFileSync(asset);
+      assert.ok(data.length, path);
+      if (!path.endsWith('.css')) continue;
+      for (const [, illustration] of data.toString().matchAll(/url\(['"]?([^'")?]+\.webp)/g)) {
+        const image = readFileSync(new URL(illustration, asset));
+        assert.equal(image.toString('ascii', 8, 12), 'WEBP', illustration);
+      }
+    }
   }
+});
+
+test('desktop report retains eight timeline targets', () => {
+  const html = readFileSync(new URL('../daily.html', import.meta.url), 'utf8');
   const nav = html.split('id="sectionNav"')[1].split('</nav>')[0];
   assert.equal(new Set(nav.match(/data-jump="sec-[a-z0-9]+"/g)).size, 8);
-  const stylesheet = new URL('../tva/chapters.css', import.meta.url);
-  for (const [, path] of readFileSync(stylesheet, 'utf8').matchAll(/url\('(.+?\.webp)'\)/g)) {
-    assert.equal(readFileSync(new URL(path, stylesheet)).toString('ascii', 8, 12), 'WEBP');
-  }
 });
 
 test('light trails follow every spline sample, including short tails and reversals', () => {

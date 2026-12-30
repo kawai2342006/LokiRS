@@ -1123,9 +1123,31 @@ body.daily-body {
   gap: 8px;
 }
 
+.sector-id {
+  display: grid;
+  grid-template-columns: 30px 44px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sector-id svg {
+  grid-row: 1 / -1;
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  background: var(--accent-bg);
+  border-radius: 50%;
+}
+.sector-id .numeric { color: var(--accent); font-weight: 600; }
+[data-theme=dark] .sector-id svg { background: radial-gradient(circle,#174334,#03130c); }
+.sector-row:hover .sector-id svg { color: var(--dept); border-color: currentColor; }
+
 .sector-row {
   display: grid;
-  grid-template-columns: 145px minmax(0, 1fr) 76px;
+  grid-template-columns: 172px minmax(0, 1fr) 76px;
   align-items: center;
   gap: 14px;
   padding: 6px 8px;
@@ -2026,8 +2048,15 @@ body.daily-body {
   .heat-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .sector-id {
+    grid-template-columns: 28px minmax(0,1fr);
+    grid-template-rows: auto auto;
+    gap: 0 7px;
+    font-size: 12px;
+  }
+  .sector-id svg { width: 28px; height: 28px; }
   .sector-row {
-    grid-template-columns: 112px minmax(0, 1fr) 62px;
+    grid-template-columns: 98px minmax(0, 1fr) 62px;
     gap: 8px;
     padding: 6px 2px;
   }

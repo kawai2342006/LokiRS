@@ -98,6 +98,38 @@ export function arrangeMobileLabels(nodes, bounds, prevVisible) {
   return placed;
 }
 
+// Fit the whole sampled path once per stock, including spline overshoot
+// between closes. Interpolation during playback stays inside this envelope.
+export function trajectoryExtent(points) {
+  let minX = 100, minY = 100, maxX = 100, maxY = 100;
+  for (const { x, y } of points) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+// The quadrant origin is still 100 / 100. Let it move off the screen
+// centre to give asymmetric markets more room without cropping a trail.
+export function fitTrajectories(extents, plot) {
+  let minX = 100, minY = 100, maxX = 100, maxY = 100;
+  for (const box of extents) {
+    minX = Math.min(minX, box.minX);
+    maxX = Math.max(maxX, box.maxX);
+    minY = Math.min(minY, box.minY);
+    maxY = Math.max(maxY, box.maxY);
+  }
+  const span = (range, size) => Math.max(1, range) / (2 * (1 - Math.min(.36, 30 / Math.max(1, size))));
+  return {
+    originX: (minX + maxX) / 2, originY: (minY + maxY) / 2,
+    baseSpanX: span(maxX - minX, plot.plotW),
+    baseSpanY: span(maxY - minY, plot.plotH)
+  };
+}
+
 // Keep the market coordinate under the midpoint of the fingers, even when
 // their midpoint moves during a pinch. Coordinates are canvas CSS pixels.
 export function touchView(start, current, plot, bounds, zoom) {
@@ -109,9 +141,9 @@ export function touchView(start, current, plot, bounds, zoom) {
   const offsetY = (p, q) => 1 - (p.y + q.y - 2 * plot.padT) / plot.plotH;
   return {
     zoom: scale,
-    panX: (bounds.xLo + bounds.xHi) / 2 - 100 +
+    panX: (bounds.xLo + bounds.xHi) / 2 - (bounds.originX ?? 100) +
       bounds.baseSpanX * (offsetX(a, b) / zoom - offsetX(c, d) / scale),
-    panY: (bounds.yLo + bounds.yHi) / 2 - 100 +
+    panY: (bounds.yLo + bounds.yHi) / 2 - (bounds.originY ?? 100) +
       bounds.baseSpanY * (offsetY(a, b) / zoom - offsetY(c, d) / scale)
   };
 }

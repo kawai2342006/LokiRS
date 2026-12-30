@@ -1,7 +1,8 @@
 import {sparkline, comparisonChart, palette, seriesDashes, escapeHTML as esc} from './charts.js?v=1.2.0';
 import {STRATEGY_PRESETS, filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from './rankings.js?v=1.8.1';
 import {createRankingUI} from './ranking-ui.js?v=1.8.0';
-import {createHome} from './home.js?v=1.4.0';
+import {createHome} from './home.js?v=1.5.0';
+import {branchDiagram} from './branches.js?v=1.0.0';
 import {createSentiment} from './sentiment.js?v=1.8.0';
 import {createSnapshotLoader, publicationAge, reloadMessage, createAutoRefresh} from './publication.js?v=1.6.1';
 
@@ -48,6 +49,14 @@ function setTheme(theme) {
   $('#theme-label').textContent=reading?'檔案模式':'閱讀模式';
 }
 setTheme(storage.get('theme','dark'));
+$('.market-hero .timeline-rule').insertAdjacentHTML('afterbegin', branchDiagram());
+if ('IntersectionObserver' in window) {
+  const hero = $('.market-hero');
+  const visibility = new IntersectionObserver(([entry]) => {
+    hero.classList.toggle('offscreen', !entry.isIntersecting);
+  });
+  visibility.observe(hero);
+}
 const rankingUI=createRankingUI({document,window,getView:()=>state.view,getRows:()=>filteredRows(),getResilient:()=>state.resilient});
 const snapshotLoader=createSnapshotLoader({fetch:(...args)=>fetch(...args)});
 const closeColumnTitles=new Map($$('#stock-table th[data-sort]').map(th=>[th.dataset.sort,th.title]));
@@ -304,6 +313,7 @@ function switchView(view,navigate=true) {
   view=['home','stocks','watchlist','compare'].includes(view)?view:'home';
   const changed=state.view!==view;
   state.view=view;state.page=1;$('#stocks-bookmarks').hidden=view!=='stocks'||!state.data;
+  document.body.dataset.viewName = view;
   $$('[data-view]').forEach(b=>{const active=b.dataset.view===view;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   $('#home-section').hidden=view!=='home';$('#equity-strip').hidden=view==='home';
   $('#overview-section').hidden=view!=='stocks'; $('#top-section').hidden=view!=='stocks';

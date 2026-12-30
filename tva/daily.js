@@ -6,7 +6,8 @@
    - Default panoramic overview (rrgSelected = null) + auto-looping playback
    ========================================================================== */
 
-import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from './observatory.js?v=3.5.1';
+import { branchDiagram } from '../assets/branches.js?v=1.0.0';
+import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from './observatory.js?v=3.6.0';
 
 const desktop = matchMedia('(min-width: 1024px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -69,7 +70,7 @@ const state = {
   rrgSelected: null,     // DEFAULT: null (panoramic full overview!)
   rrgHovered: null,
   rrgZoomCore: false,
-  rrgZoom: 1.0,          // Interactive PC mouse-wheel zoom [0.5 .. 6.0]
+  rrgZoom: 1.0,          // Button and pinch zoom [0.5 .. 6.0]
   rrgPanX: 0,            // Pan offset in RRG data X units
   rrgPanY: 0,            // Pan offset in RRG data Y units
   rrgPhase: 5.0,         // continuous float [0 .. N-1]
@@ -86,6 +87,7 @@ const state = {
 const rrgEngine = {
   illuminated: true,
   splines: new Map(),    // ticker -> [{x, y}, ...] (40 samples per day)
+  extents: new Map(),    // ticker -> full playback envelope
   samplesPerDay: 40,
   labelPos: new Map(),   // ticker -> last screen position and offset from observation
   mobileVisible: new Set(), // ticker set visible on mobile for anti-flicker hysteresis
@@ -518,7 +520,6 @@ function renderAll(r) {
         '<span class="pc-only chapter-art" aria-hidden="true"></span>');
     }
   }
-  enhanceTimelineRule();
   bindJumpControls();
   bindSectionEvents();
   setupScrollSpy();
@@ -555,27 +556,6 @@ function initArchiveDepth() {
   window.addEventListener('pointermove', (e) => { pointer = e.clientX / innerWidth - 0.5; queue(); }, { passive: true });
   window.addEventListener('scroll', queue, { passive: true });
   queue();
-}
-
-function enhanceTimelineRule() {
-  const svg = document.querySelector('#dashboard .timeline-rule svg');
-  if (!svg || svg.dataset.enhanced) return;
-  svg.dataset.enhanced = 'true';
-  const ns = 'http://www.w3.org/2000/svg';
-  const mainP = svg.querySelector('.timeline-main');
-  const branchP = svg.querySelector('.timeline-branch');
-  if (branchP) {
-    const eb = document.createElementNS(ns, 'path');
-    eb.setAttribute('d', branchP.getAttribute('d') || '');
-    eb.setAttribute('class', 'timeline-energy-branch');
-    branchP.insertAdjacentElement('afterend', eb);
-  }
-  if (mainP) {
-    const em = document.createElementNS(ns, 'path');
-    em.setAttribute('d', mainP.getAttribute('d') || '');
-    em.setAttribute('class', 'timeline-energy-main');
-    mainP.insertAdjacentElement('afterend', em);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -620,7 +600,6 @@ function renderHero(r) {
     const title = button.textContent.trim().replace(/^(\d{2})\s*/, '$1 ') + (nexus ? ` · ${events.map(e => e.event).join('、')}` : '');
     return `<button type="button" class="line-node${nexus ? ' nexus' : ''}" data-jump="${esc(id)}" aria-label="${esc(title)}" data-label="${esc(title)}"></button>`;
   }).join('');
-  const wave = 22 - amplitude;
   return `
     <div class="dispatch-hero is-${status}">
       <div class="page-heading">
@@ -639,11 +618,7 @@ function renderHero(r) {
       </div>
       <div class="timeline-rule">
         <div class="timeline-track">
-          <svg viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">
-            <path class="timeline-grid" d="M0 8h1200M0 22h1200M0 36h1200"/>
-            <path class="timeline-main" d="M0 22H745C805 22 810 ${wave} 872 ${wave}S952 22 1056 22H1200"/>
-            ${split ? `<path class="timeline-branch" d="M0 22H220C280 22 300 ${wave} 350 ${wave}H475C560 ${wave} 580 ${44 - wave} 680 ${44 - wave}H790C880 ${44 - wave} 915 22 1010 22H1200"/>` : ''}
-          </svg>
+          ${branchDiagram(split, amplitude)}
           <nav class="pc-only timeline-nodes" aria-label="時間線章節">${nodes}</nav>
         </div>
         <span>MOBIUS DAILY DISPATCH</span>
@@ -1021,6 +996,31 @@ function updateHeatUI() {
 /* --------------------------------------------------------------------------
    Section 04: 13 Sector ETFs Diverging Flow Chart
    -------------------------------------------------------------------------- */
+// Symbol-keyed so that sorting, ties and both sector views share the same mark.
+const sectorMarks = {
+  XLE: 'M12 2C9 7 4.8 10.5 4.8 15a7.2 7.2 0 0 0 14.4 0C19.2 10.5 15 7 12 2ZM13 10l-4 5h4l-2 4',
+  XLB: 'M12 2 4 7v10l8 5 8-5V7zM4 7l8 5 8-5M12 12v10M8 5l8 5v4',
+  XLV: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  XLF: 'M2 9l10-6 10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20',
+  XLP: 'M2 4h3l3 12h10l3-9H6M10 10v3m5-3v3M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+  XLY: 'M5 8h14l2 13H3L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 4q3 4 6 0',
+  XLU: 'M14 2 4 14h7l-1 8 10-13h-7z',
+  XLI: 'M3 21V10l6 4v-4l6 4 1-11h4l1 18H3Zm4-4h1m3 0h1m3 0h2',
+  XLK: 'M3 4h18v13H3zM9 21h6m-3-4v4m-3-8-2-2 2-2m6 0 2 2-2 2',
+  XLRE: 'M2 21h20M5 21V6l9-3v18m0-12h5v12M8 9h2m-2 4h2m-2 4h2',
+  XLC: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14m-7-5v7',
+  SMH: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  BITW: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM8 7h6a2.5 2.5 0 0 1 0 5h-4 4a2.5 2.5 0 0 1 0 5H8m2-10v10m1-12v2m3-2v2m-3 10v2m3-2v2'
+};
+
+function sectorLabel(s) {
+  const mark = sectorMarks[s.ticker] || glyphs.flow;
+  return `<div class="sector-id">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${mark}"/></svg>
+    <span class="numeric">${esc(s.ticker)}</span><span>${esc(s.name)}</span>
+  </div>`;
+}
+
 function renderSectionSectors(r) {
   const sec = r.sectors || { items: [], highlights: [], commentary: '' };
   const upN = sec.items.filter((x) => x.pct > 0).length;
@@ -1074,10 +1074,7 @@ function updateSectorsUI() {
       const pos = s.pct >= 0;
       return `
         <div class="sector-row">
-          <div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap;">
-            <span class="numeric" style="color:var(--accent);font-weight:600;width:44px;">${esc(s.ticker)}</span>
-            <span style="font-size:13px;">${esc(s.name)}</span>
-          </div>
+          ${sectorLabel(s)}
           <div class="sec-track">
             <span class="sec-zero"></span>
             <span class="sec-fill ${pos ? 'pos' : 'neg'}" style="width:${w.toFixed(2)}%"></span>
@@ -1092,10 +1089,7 @@ function updateSectorsUI() {
       const w = Math.max(2, (Math.abs(s.pct) / maxAbs) * 100);
       return `
         <div class="sector-row">
-          <div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap;">
-            <span class="numeric" style="color:var(--accent);font-weight:600;width:44px;">${esc(s.ticker)}</span>
-            <span style="font-size:13px;">${esc(s.name)}</span>
-          </div>
+          ${sectorLabel(s)}
           <div class="sec-track">
             <span class="sec-fill" style="left:0;width:${w.toFixed(2)}%;background:${isPos ? 'var(--positive)' : 'var(--negative)'}"></span>
           </div>
@@ -1207,6 +1201,7 @@ function catmullRom(p0, p1, p2, p3, u) {
 
 function precomputeRrgSplines(rrg) {
   rrgEngine.splines.clear();
+  rrgEngine.extents.clear();
   rrgEngine.labelPos.clear();
   rrgEngine.mobileVisible.clear();
   const S = rrgEngine.samplesPerDay;
@@ -1229,6 +1224,7 @@ function precomputeRrgSplines(rrg) {
     }
     pts.push({ x: xs[n - 1], y: ys[n - 1] });
     rrgEngine.splines.set(st.ticker, pts);
+    rrgEngine.extents.set(st.ticker, trajectoryExtent(pts));
   }
 }
 
@@ -1473,7 +1469,10 @@ function resizeRrgCanvas() {
   const canvas = rrgEngine.canvas;
   const wrap = document.getElementById('rrgCanvasWrap');
   if (!canvas || !wrap) return;
-  const cssW = Math.max(1, Math.round(wrap.clientWidth));
+  // Skipped chapters can report zero during a resize. Keep the previous
+  // backing store until ResizeObserver reports a usable chart again.
+  const cssW = Math.round(wrap.clientWidth);
+  if (!cssW) return;
   const isMobile = cssW < 640;
   const expanded = wrap.closest('#observatory:is(:fullscreen, .expanded)');
   let cssH = expanded ? wrap.clientHeight
@@ -1487,6 +1486,7 @@ function resizeRrgCanvas() {
     const controls = section.querySelector('.rrg-playback-bar').offsetHeight;
     cssH = Math.max(350, Math.min(cssH, Math.floor(innerHeight - above - bar - controls - 44)));
   }
+  if (!cssH) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   rrgEngine.w = cssW;
   rrgEngine.h = cssH;
@@ -1507,7 +1507,7 @@ function getVisibleRrgStocks(rrg) {
 
 function computeRrgBounds(rrg, visible) {
   const pool = visible.length ? visible : rrg.stocks;
-  let baseSpanX = 6, baseSpanY = 6;
+  let originX = 100, originY = 100, baseSpanX, baseSpanY;
   if (state.rrgZoomCore && state.rrgFilterGroup === 'all' && state.rrgFilterQuad === 'all') {
     const dxs = pool.map((s) => Math.abs(s.x - 100)).sort((a, b) => a - b);
     const dys = pool.map((s) => Math.abs(s.y - 100)).sort((a, b) => a - b);
@@ -1516,13 +1516,8 @@ function computeRrgBounds(rrg, visible) {
     baseSpanX = Math.max(p85x * 1.48, 7.5);
     baseSpanY = Math.max(p85y * 1.48, 9.5);
   } else {
-    let minX = 96, maxX = 104, minY = 96, maxY = 104;
-    pool.forEach((s) => {
-      s.x6.forEach((v) => { if (v < minX) minX = v; if (v > maxX) maxX = v; });
-      s.y6.forEach((v) => { if (v < minY) minY = v; if (v > maxY) maxY = v; });
-    });
-    baseSpanX = Math.max(maxX - 100, 100 - minX, 4.5) * 1.15;
-    baseSpanY = Math.max(maxY - 100, 100 - minY, 4.5) * 1.16;
+    const extents = pool.map(s => rrgEngine.extents.get(s.ticker));
+    ({ originX, originY, baseSpanX, baseSpanY } = fitTrajectories(extents, rrgEngine.plotRect));
   }
   const zoom = Math.max(0.5, Math.min(6.0, state.rrgZoom || 1.0));
   const spanX = baseSpanX / zoom;
@@ -1533,9 +1528,10 @@ function computeRrgBounds(rrg, visible) {
   const panY = Math.max(-maxPanY, Math.min(maxPanY, state.rrgPanY || 0));
   state.rrgPanX = panX;
   state.rrgPanY = panY;
-  const cxData = 100 + panX;
-  const cyData = 100 + panY;
+  const cxData = originX + panX;
+  const cyData = originY + panY;
   return {
+    originX, originY,
     xLo: cxData - spanX, xHi: cxData + spanX,
     yLo: cyData - spanY, yHi: cyData + spanY,
     spanX, spanY, baseSpanX, baseSpanY
@@ -1547,21 +1543,21 @@ function syncRrgZoomUI() {
   if (el) el.textContent = `${Math.round((state.rrgZoom || 1) * 100)}%`;
 }
 
-function zoomRrgAt(nextZoom, anchorX = null, anchorY = null) {
-  const b = rrgEngine.bounds;
-  const pr = rrgEngine.plotRect;
-  const clamped = Math.max(0.5, Math.min(6.0, nextZoom));
-  if (b && pr && anchorX !== null && anchorY !== null) {
-    const u = Math.max(0, Math.min(1, (anchorX - pr.padL) / pr.plotW));
-    const v = Math.max(0, Math.min(1, (anchorY - pr.padT) / pr.plotH));
-    const dataX = b.xLo + u * (b.xHi - b.xLo);
-    const dataY = b.yHi - v * (b.yHi - b.yLo);
-    const newSpanX = b.baseSpanX / clamped;
-    const newSpanY = b.baseSpanY / clamped;
-    state.rrgPanX = dataX + (1 - 2 * u) * newSpanX - 100;
-    state.rrgPanY = dataY - (1 - 2 * v) * newSpanY - 100;
-  }
-  state.rrgZoom = clamped;
+function resetRrgView(core = false) {
+  state.rrgZoomCore = core;
+  state.rrgZoom = 1;
+  state.rrgPanX = 0;
+  state.rrgPanY = 0;
+  rrgEngine.labelPos.clear();
+  rrgEngine.mobileVisible.clear();
+  const btn = document.getElementById('rrgZoomBtn');
+  btn.classList.toggle('active', core);
+  btn.innerHTML = core ? `${icon('orbit')} 全景視圖` : `${icon('focus')} 聚焦中心`;
+  syncRrgZoomUI();
+}
+
+function zoomRrg(nextZoom) {
+  state.rrgZoom = Math.max(0.5, Math.min(6, nextZoom));
   rrgEngine.labelPos.clear();
   rrgEngine.mobileVisible.clear();
   syncRrgZoomUI();
@@ -1580,10 +1576,11 @@ function drawRrgFrame() {
   const phase = reduced.matches ? 0 : state.rrgPhase / Math.max(1, rrg.dates.length - 1);
   const padL = isMob ? 40 : 58;
   const padR = isMob ? 16 : 28;
-  const padT = isMob ? 24 : 30;
+  const padT = isMob ? 31 : 36;
   const padB = isMob ? 36 : 44;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
+  if (plotW <= 0 || plotH <= 0) return;
   rrgEngine.plotRect = { padL, padR, padT, padB, plotW, plotH };
 
   const visible = getVisibleRrgStocks(rrg);
@@ -1665,13 +1662,13 @@ function drawRrgFrame() {
   const gridCol = isLight ? 'rgba(140,106,34,0.13)' : 'rgba(205,180,119,0.09)';
   const tickCol = isLight ? '#5c6e62' : illuminated ? '#d1dac9' : '#7f9385';
   const pickStep = (span, pxSpan, minPx) => {
-    for (const step of [0.5, 1, 2, 5, 10, 20]) {
+    for (const step of [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]) {
       if ((step / span) * pxSpan >= minPx) return step;
     }
-    return 20;
+    return 100;
   };
-  const stepX = pickStep(b.spanX, plotW, isMob ? 36 : 48);
-  const stepY = pickStep(b.spanY, plotH, isMob ? 26 : 34);
+  const stepX = pickStep(2 * b.spanX, plotW, isMob ? 32 : 40);
+  const stepY = pickStep(2 * b.spanY, plotH, isMob ? 19 : 22);
   const fmtTick = (v, step) => (step < 1 ? v.toFixed(1) : v.toFixed(0));
 
   ctx.lineWidth = 1;
@@ -1904,7 +1901,7 @@ function drawRrgFrame() {
     };
   });
   const labelBounds = {
-    left: padL + 4, right: W - padR - 4, top: padT + 39, bottom: H - padB - 27
+    left: padL + 4, right: W - padR - 4, top: padT + 26, bottom: H - padB - 27
   };
   const labels = isDesktop
     ? arrangeLabels(labelNodes, labelBounds, rrgEngine.labelPos)
@@ -2010,7 +2007,7 @@ function drawRrgFrame() {
   const hudW = ctx.measureText(hudText).width + 32;
   const hudH = isMob ? 24 : 28;
   const hudX = padL + plotW / 2 - hudW / 2;
-  const hudY = padT + 8;
+  const hudY = (padT - hudH) / 2;
   ctx.fillStyle = isLight ? 'rgba(255,253,247,0.92)' : 'rgba(5,16,12,0.88)';
   ctx.fillRect(hudX, hudY, hudW, hudH);
   ctx.strokeStyle = isLight ? 'rgba(140,106,34,0.45)' : 'rgba(205,180,119,0.52)';
@@ -2027,22 +2024,14 @@ function drawRrgFrame() {
   ctx.fillText(hudText, hudX + 21, hudY + hudH / 2 + 0.5);
   ctx.restore();
 
-  // Desktop zoom / pan hint & zoom clipped indicator
-  if (!isMob && desktop.matches) {
+  // Leave the plot clear of instructions and the date during full-range playback.
+  if (desktop.matches && W > 750) {
     ctx.save();
-    ctx.font = `500 10.5px "IBM Plex Mono", "Noto Sans TC", sans-serif`;
-    ctx.fillStyle = isLight ? 'rgba(82,100,88,0.72)' : illuminated ? '#d6d9d8' : 'rgba(165,177,161,0.58)';
+    ctx.font = '500 11px "Noto Sans TC", sans-serif';
+    ctx.fillStyle = tickCol;
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'bottom';
-    const zoomNote = Math.abs((state.rrgZoom || 1) - 1) > 0.02 || Math.abs(state.rrgPanX) > 0.05 || Math.abs(state.rrgPanY) > 0.05
-      ? `縮放 ${Math.round((state.rrgZoom || 1) * 100)}% · 滾輪縮放 · 拖曳平移 · 雙擊還原`
-      : '滾輪縮放 · 拖曳平移 · 雙擊還原';
-    if (illuminated) {
-      ctx.strokeStyle = '#010b0ed9';
-      ctx.lineWidth = 3.5;
-      ctx.strokeText(zoomNote, padL + 12, H - padB - 28);
-    }
-    ctx.fillText(zoomNote, padL + 12, H - padB - 28);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('＋／− 縮放  ·  拖曳平移  ·  雙擊還原全景', padL, padT / 2);
     ctx.restore();
   }
   const clippedCount = visible.length - activeItems.length;
@@ -2207,27 +2196,11 @@ function bindCanvasPointerEvents(canvas, rrg) {
   canvas.addEventListener('pointercancel', releaseFinger);
   canvas.addEventListener('lostpointercapture', releaseFinger);
 
-  // PC Mouse Wheel Zoom centered smoothly on cursor position
-  canvas.addEventListener('wheel', (e) => {
-    if (!desktop.matches && !canvas.closest('#observatory:is(:fullscreen,.expanded)')) return;
-    e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    const clampedDelta = Math.max(-180, Math.min(180, e.deltaY));
-    const factor = Math.exp(-clampedDelta * 0.0018);
-    zoomRrgAt((state.rrgZoom || 1) * factor, mx, my);
-  }, { passive: false });
-
-  // Double-click anywhere on canvas resets zoom & pan cleanly
+  // Leave wheel events to the browser, including over the chart.
   canvas.addEventListener('dblclick', (e) => {
     e.preventDefault();
-    state.rrgZoom = 1.0;
-    state.rrgPanX = 0;
-    state.rrgPanY = 0;
-    rrgEngine.labelPos.clear();
-    rrgEngine.mobileVisible.clear();
-    syncRrgZoomUI();
+    resetRrgView();
+    drawRrgFrame();
     drawRrgFrame();
   });
 
@@ -2428,6 +2401,7 @@ function renderRrgDeck(rrg) {
       if (st && state.rrgFilterQuad !== 'all' && state.rrgFilterQuad !== st.q1) {
         state.rrgFilterQuad = 'all';
       }
+      if (!rrgEngine.hitTargets.some(item => item.ticker === t)) resetRrgView();
       syncRrgFilterButtons();
       renderRrgDeck(rrg);
       drawRrgFrame();
@@ -2637,68 +2611,32 @@ function bindSectionEvents() {
 
   // RRG Controls
   const rrg = state.report?.rrg;
-  document.querySelectorAll('[data-rrg-grp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.rrgFilterGroup = btn.getAttribute('data-rrg-grp');
-      rrgEngine.labelPos.clear();
-      rrgEngine.mobileVisible.clear();
-      syncRrgFilterButtons();
-      drawRrgFrame();
+  for (const [attribute, key] of [['data-rrg-grp', 'rrgFilterGroup'], ['data-rrg-quad', 'rrgFilterQuad']]) {
+    document.querySelectorAll(`[${attribute}]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        state[key] = btn.getAttribute(attribute);
+        resetRrgView();
+        syncRrgFilterButtons();
+        drawRrgFrame();
+      });
     });
-  });
-  document.querySelectorAll('[data-rrg-quad]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.rrgFilterQuad = btn.getAttribute('data-rrg-quad');
-      rrgEngine.labelPos.clear();
-      rrgEngine.mobileVisible.clear();
-      syncRrgFilterButtons();
-      drawRrgFrame();
-    });
-  });
-  const zoomBtn = document.getElementById('rrgZoomBtn');
-  zoomBtn?.addEventListener('click', () => {
-    state.rrgZoomCore = !state.rrgZoomCore;
-    state.rrgZoom = 1.0;
-    state.rrgPanX = 0;
-    state.rrgPanY = 0;
-    rrgEngine.labelPos.clear();
-    rrgEngine.mobileVisible.clear();
-    zoomBtn.classList.toggle('active', state.rrgZoomCore);
-    zoomBtn.innerHTML = state.rrgZoomCore ? `${icon('orbit')} 全景視圖` : `${icon('focus')} 聚焦中心`;
-    syncRrgZoomUI();
+  }
+  document.getElementById('rrgZoomBtn')?.addEventListener('click', () => {
+    resetRrgView(!state.rrgZoomCore);
     drawRrgFrame();
   });
-  document.getElementById('rrgZoomIn')?.addEventListener('click', () => {
-    zoomRrgAt((state.rrgZoom || 1) * 1.28);
-  });
-  document.getElementById('rrgZoomOut')?.addEventListener('click', () => {
-    zoomRrgAt((state.rrgZoom || 1) / 1.28);
-  });
+  document.getElementById('rrgZoomIn')?.addEventListener('click', () => zoomRrg(state.rrgZoom * 1.28));
+  document.getElementById('rrgZoomOut')?.addEventListener('click', () => zoomRrg(state.rrgZoom / 1.28));
   document.getElementById('rrgZoomReset')?.addEventListener('click', () => {
-    state.rrgZoom = 1.0;
-    state.rrgPanX = 0;
-    state.rrgPanY = 0;
-    rrgEngine.labelPos.clear();
-    rrgEngine.mobileVisible.clear();
-    syncRrgZoomUI();
+    resetRrgView();
     drawRrgFrame();
   });
   document.getElementById('rrgClearSel')?.addEventListener('click', () => {
     state.rrgSelected = null;
     state.rrgFilterGroup = 'all';
     state.rrgFilterQuad = 'all';
-    state.rrgZoomCore = false;
-    state.rrgZoom = 1.0;
-    state.rrgPanX = 0;
-    state.rrgPanY = 0;
-    rrgEngine.labelPos.clear();
-    rrgEngine.mobileVisible.clear();
-    if (zoomBtn) {
-      zoomBtn.classList.remove('active');
-      zoomBtn.innerHTML = `${icon('focus')} 聚焦中心`;
-    }
+    resetRrgView();
     syncRrgFilterButtons();
-    syncRrgZoomUI();
     if (rrg) renderRrgDeck(rrg);
     drawRrgFrame();
   });
@@ -2776,7 +2714,7 @@ function setupScrollSpy() {
     const scenes = new IntersectionObserver(entries => {
       for (const entry of entries) entry.target.classList.toggle('in-view', entry.isIntersecting);
     });
-    document.querySelectorAll('#dashboard .chapter-art').forEach(art => scenes.observe(art));
+    document.querySelectorAll('#dashboard .chapter-art, #dashboard .dispatch-hero').forEach(art => scenes.observe(art));
     scrollSpy.signal.addEventListener('abort', () => scenes.disconnect(), { once: true });
   }
   const bar = document.getElementById('dailyJumpbar');

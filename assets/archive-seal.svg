@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#f2cf83" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
+  <defs>
+    <path id="seal-top" d="M10 51A40 40 0 0 1 90 51"/>
+    <path id="seal-foot" d="M6 49A44 44 0 0 0 94 49"/>
+    <g id="laurel">
+      <path d="M31 81Q11 68 13 42" fill="none" stroke="currentColor" stroke-width=".8"/>
+      <path d="M14 55Q9 53 8 45Q14 48 14 55Q14 48 19 45Q19 52 14 55M16 64Q10 61 8 55Q14 57 16 64Q15 57 20 54Q21 61 16 64M21 72Q14 71 11 65Q18 66 21 72Q18 65 22 62Q25 67 21 72M28 79Q21 79 17 74Q24 74 28 79Q24 72 26 70Q31 74 28 79"/>
+    </g>
+  </defs>
+  <use href="#laurel"/><use href="#laurel" transform="translate(100 0) scale(-1 1)"/>
+  <g text-anchor="middle" font-family="Georgia,serif" font-size="8" font-weight="bold" letter-spacing="1">
+    <text><textPath href="#seal-top" startOffset="50%">TIME VARIANCE AUTHORITY</textPath></text>
+    <text font-size="16"><tspan x="50" y="37">TVA</tspan></text>
+    <text font-size="10"><textPath href="#seal-foot" startOffset="50%">ARCHIVE</textPath></text>
+  </g>
+  <path fill="none" stroke="currentColor" d="M41 44H59L43 76H57ZM44 47H56M46 73H54"/>
+  <path d="M47 50H53L50 57ZM50 63L53 71H47Z"/>
+</svg>

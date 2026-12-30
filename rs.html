@@ -12,9 +12,14 @@
   <link rel="stylesheet" href="./assets/styles.css?v=1.6.1">
   <link rel="stylesheet" href="./assets/home.css?v=1.2.0">
   <link rel="stylesheet" href="./assets/visuals.css?v=2.3.0">
+  <link rel="preload" href="./assets/temporal-hall.webp" as="image">
+  <link rel="stylesheet" href="./assets/bureau.css?v=1.0.0">
+  <link rel="stylesheet" href="./assets/branches.css?v=1.0.0">
+  <link rel="stylesheet" href="./assets/intelligence.css?v=1.0.0">
   <script>
     (function () {
       try {
+        if (localStorage.getItem('lokirs:theme') === '"reading"') document.documentElement.dataset.theme = 'reading';
         var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!rm && sessionStorage.getItem('tva_timedoor_arriving') === '1') {
           document.documentElement.dataset.timedoor = 'arriving';
@@ -23,10 +28,10 @@
       } catch (e) {}
     })();
   </script>
-  <script type="module" src="./assets/app.js?v=1.8.1"></script>
+  <script type="module" src="./assets/app.js?v=1.9.0"></script>
   <script type="module" src="./assets/motion.js?v=2.3.0"></script>
 </head>
-<body id="page-top">
+<body id="page-top" class="bureau rs-body">
   <nav id="stocks-bookmarks" class="section-bookmarks" aria-label="美股排名頁內書籤" hidden>
     <button type="button" data-jump="page-top" aria-label="跳至最頂" title="跳至最頂"><span class="bookmark-mark" aria-hidden="true">↑</span><span class="bookmark-label">最頂</span></button>
     <button type="button" data-jump="overview-section" aria-label="跳至 01 市場概況" title="01 市場概況"><span class="bookmark-mark" aria-hidden="true">01</span><span class="bookmark-label">市場概況</span></button>
@@ -35,20 +40,54 @@
     <button type="button" data-jump="stock-table-region" aria-label="跳至全部資產表格" title="全部資產表格"><span class="bookmark-mark" aria-hidden="true">表</span><span class="bookmark-label">全部資產表格</span></button>
   </nav>
   <a class="skip-link" id="skip-content" href="#home-section">跳至主要內容</a>
-  <div class="archive-shell">
-  <div class="archive-line"><span>TVA / FINANCIAL INTELLIGENCE <span class="archive-line-divider">/</span> <a href="./" style="color:var(--accent);text-decoration:none;">← 總局分流</a></span><span>THE VARIANT ARCHIVE <span class="archive-line-divider">/</span> <span id="archive-date">U.S. EQUITIES</span></span></div>
-  <header class="site-header">
-    <a class="brand" href="./rs.html" aria-label="LokiRS 首頁">
-      <img class="brand-symbol" src="./assets/crown.svg" width="58" height="76" alt="">
-      <span class="brand-copy"><span class="brand-wordmark">Loki<span class="brand-rs">RS</span></span><span class="brand-caption">相對強弱情報局<span>RELATIVE STRENGTH / EST. 2026</span></span></span>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="snapshot-close" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="5" markerHeight="5">
+        <circle cx="4" cy="4" r="3.75" fill="#fffae1" opacity=".3"/>
+        <circle cx="4" cy="4" r="2.2" fill="#fffcef"/>
+      </marker>
+    </defs>
+  </svg>
+  <div class="archive-shell rs-shell">
+  <header class="site-header bureau-mast">
+    <a class="brand" href="./rs.html" aria-label="LokiRS 相對強弱情報局">
+      <svg class="brand-symbol" aria-hidden="true" viewBox="20 0 95 99">
+        <clipPath id="helmet-cut">
+          <path d="M48 6C33 7 36 41 54 49Q67 37 81 49C98 38 102 8 87 6C89 -2 106 10 105 31Q105 50 88 59L89 73Q89 86 78 94L80 81L84 76L84 62L75 64L67 73L60 64L50 62L51 76L55 81L57 94Q46 87 46 73L47 59Q30 50 30 31C29 11 46 -2 48 6Z"/>
+        </clipPath>
+        <image href="./tva/helmet.png" width="137" height="99" clip-path="url(#helmet-cut)"/>
+      </svg>
+      <span class="brand-copy">
+        <span class="brand-wordmark">Loki<span class="rs-mark">RS</span><span class="brand-rs">相對強弱情報局</span></span>
+        <span class="bureau-subtitle">RELATIVE STRENGTH ARCHIVE</span>
+      </span>
     </a>
-    <div class="header-actions"><span class="free-label"><i></i> 免費數據 · 開放公式</span><div class="header-buttons"><button class="button quiet theme-button" id="theme-toggle" title="關閉紙紋，切換至純色閱讀模式" aria-label="切換至純色閱讀模式" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM6 6h6M6 9h6M6 12h4"/></svg><span id="theme-label">閱讀模式</span></button><button id="method-open" class="button quiet">計算方法 <span>↗</span></button></div></div>
-    <div class="seal" aria-hidden="true"><span>VARIANT<br>ARCHIVE<br><b>LRS</b></span></div>
+    <div class="header-actions">
+      <div class="header-buttons">
+        <a class="button quiet" href="./">總局分流</a>
+        <a class="button quiet compact-link" href="./daily.html">TVA 財經日報 ↗</a>
+        <button class="button quiet theme-button" id="theme-toggle" title="關閉紙紋，切換至純色閱讀模式" aria-label="切換至純色閱讀模式" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM6 6h6M6 9h6M6 12h4"/></svg><span id="theme-label">閱讀模式</span></button>
+        <button id="method-open" class="button quiet">計算方法 <span>↗</span></button>
+      </div>
+    </div>
+    <div class="seal"><img src="./assets/archive-seal.svg" width="72" height="72" alt=""></div>
   </header>
-  <nav class="main-nav" aria-label="主要功能"><div class="nav-items"><button class="nav-item active" data-view="home" aria-current="page"><span class="nav-index">00</span>首頁</button><button class="nav-item" data-view="stocks"><span class="nav-index">01</span>美股排名</button><button class="nav-item" data-view="watchlist"><span class="nav-index">02</span>自選清單 <span id="watch-count" class="count-pill">0</span></button><button class="nav-item" data-view="compare"><span class="nav-index">03</span>走勢比較</button><a class="nav-item" href="./daily.html" style="color:var(--amber);"><span class="nav-index">04</span>TVA 財經日報 ↗</a></div><div class="nav-note">FOR ALL TIME. ALWAYS.</div></nav>
+  <nav class="main-nav" aria-label="主要功能"><div class="nav-items"><button class="nav-item active" data-view="home" aria-current="page"><span class="nav-index">00</span>首頁</button><button class="nav-item" data-view="stocks"><span class="nav-index">01</span>美股排名</button><button class="nav-item" data-view="watchlist"><span class="nav-index">02</span>自選清單 <span id="watch-count" class="count-pill">0</span></button><button class="nav-item" data-view="compare"><span class="nav-index">03</span>走勢比較</button><a class="nav-item daily-link" href="./daily.html"><span class="nav-index">04</span>TVA 財經日報 ↗</a></div></nav>
   <main>
-    <div class="page-heading"><div><p class="eyebrow"><span class="file-tab" id="view-file">FIELD / 000</span><span id="view-kicker">THE MULTIVERSE DESK</span></p><h1 id="page-title">穿越市場時間線，<span>看清資金的方向。</span></h1><p class="page-subtitle" id="page-subtitle">從全球資產到美股異動，以公開數據追蹤市場強弱與資金輪動。</p></div><div class="snapshot-meta"><span class="meta-kicker">LATEST MARKET RECORD</span><span id="asof-label">讀取市場資料…</span><div><span class="status-dot" id="status-dot"></span><span id="coverage-label">正在載入</span><button class="icon-button" id="refresh" title="重新讀取已發布的數據檔" aria-label="重讀已發布快照"><svg viewBox="0 0 20 20"><path d="M16 7a6.5 6.5 0 1 0 .1 6M16 3v4h-4"/></svg></button></div></div></div>
-    <div class="timeline-rule" aria-hidden="true"><svg viewBox="0 0 1200 38" preserveAspectRatio="none"><path class="timeline-grid" d="M0 8h1200M0 19h1200M0 30h1200M150 0v38M450 0v38M750 0v38M1050 0v38"/><path class="timeline-branch" d="M0 24h250c50 0 50-14 100-14h185c50 0 50 20 100 20h215c45 0 45-12 90-12h260"/><path class="timeline-main" d="M0 24h620c55 0 55-17 110-17h180c50 0 50 17 100 17h190"/><circle cx="250" cy="24" r="2.8"/><circle cx="730" cy="7" r="2.8"/><circle cx="1010" cy="24" r="2.8"/></svg><span id="timeline-caption">MARKET SURVEILLANCE / CROSS-MARKET MEDIAN</span></div>
+    <div class="market-hero">
+      <div class="market-scene" aria-hidden="true">
+        <svg class="scene-currents" viewBox="0 470 1672 471" preserveAspectRatio="none">
+          <path pathLength="100" d="M1082 607Q1130 634 1189 684Q1295 519 1381 582"/>
+          <path pathLength="100" d="M1189 684Q1305 666 1395 701Q1448 634 1378 581"/>
+          <path pathLength="100" d="M1252 770Q1131 709 1189 684C1289 560 1406 636 1395 701"/>
+          <path pathLength="100" d="M404 562C580 683 784 607 848 640S961 715 1034 681"/>
+          <path pathLength="100" d="M511 893Q633 842 766 878T1033 849"/>
+          <path pathLength="100" d="M1082 607Q1153 536 1381 582Q1411 583 1483 612"/>
+        </svg>
+      </div>
+      <div class="page-heading"><div><p class="eyebrow"><span class="file-tab" id="view-file">FIELD / 000</span><span id="view-kicker">THE MULTIVERSE DESK</span></p><h1 id="page-title">穿越市場時間線，<span>看清資金的方向。</span></h1><p class="page-subtitle" id="page-subtitle">從全球資產到美股異動，以公開數據追蹤市場強弱與資金輪動。</p></div><div class="snapshot-meta"><span class="meta-kicker">LATEST MARKET RECORD</span><span id="asof-label">讀取市場資料…</span><div><span class="status-dot" id="status-dot"></span><span id="coverage-label">正在載入</span><button class="icon-button" id="refresh" title="重新讀取已發布的數據檔" aria-label="重讀已發布快照"><svg viewBox="0 0 20 20"><path d="M16 7a6.5 6.5 0 1 0 .1 6M16 3v4h-4"/></svg></button></div></div></div>
+      <div class="timeline-rule" aria-hidden="true"><span id="timeline-caption">MARKET SURVEILLANCE / CROSS-MARKET MEDIAN</span></div>
+    </div>
     <div id="error-banner" class="error-banner" role="alert" hidden></div>
     <section class="snapshot-controls" id="snapshot-controls" aria-label="美股快照類型" hidden>
       <div class="snapshot-switch"><span class="filter-label">行情快照</span><div class="segmented" role="group" aria-label="選擇收市或盤中快照"><button type="button" data-snapshot-mode="close" class="selected" aria-pressed="true">收市快照</button><button type="button" data-snapshot-mode="intraday" aria-pressed="false">盤中 60m</button></div><span id="snapshot-mode-pill" class="snapshot-mode-pill">CLOSE</span><p id="snapshot-note" role="status">每日收市快照；盤中 60m 按紐約交易時段每小時自動發布。</p><button type="button" id="snapshot-check" class="text-button">檢查快照 ↻</button></div>
@@ -64,7 +103,7 @@
       <section id="compare-section" hidden><div class="section-heading"><div><h2><span class="section-number">03</span> 時間線比較</h2><span class="muted">最多 10 隻 · 以共同交易日重新定基為 100</span></div><button id="export-chart" class="button quiet">↓ 匯出 SVG</button></div><div class="panel compare-panel"><div class="compare-toolbar"><label class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="compare-search" type="search" placeholder="輸入代號加入比較，如 NVDA" aria-label="搜尋比較股票"></label><select id="compare-period" aria-label="比較時段"><option value="21">近 21 個交易日</option><option value="64" selected>近 64 個交易日</option></select></div><div id="compare-results" class="compare-results" hidden></div><div id="compare-chips" class="compare-chips"></div><div id="compare-chart" class="large-chart"></div><p class="panel-footnote" id="compare-note">使用 Yahoo 股息及拆股調整收市價。只用所有已選資產均有數據的日期。</p></div></section>
     </div>
     <footer class="site-footer"><div><a class="footer-brand" href="./">LokiRS<span> / THE VARIANT ARCHIVE</span></a><p>免費行情 · 可查核公式 · 跨市場觀測 · 相對強弱情報局 · <a href="./daily.html" style="color:var(--accent);">切換至 TVA 財經日報 ↗</a></p></div><div class="footer-right"><button class="text-button" id="footer-method">數據來源及計算方法 ↗</button><p>獨立開源專案，與 Lazybeanz／RS Terminal 無隸屬關係。數據可能延遲或有缺漏，僅供研究參考。</p><span id="generated-label"></span></div></footer>
-    <div class="archive-footer"><span>TVA / EQUITIES DIVISION <span class="archive-line-divider">·</span> ARCHIVE 001</span><span>FOR ALL TIME. ALWAYS.</span></div>
+    <div class="archive-footer"><span>TVA / EQUITIES DIVISION <span class="archive-line-divider">·</span> ARCHIVE 001 · <span id="archive-date">U.S. EQUITIES</span></span><span>FOR ALL TIME. ALWAYS.</span></div>
     <div class="publication-bar" id="publication-bar" aria-label="快照發布與行情更新"><div><p id="publication-status" role="status">正在檢查已發布快照…</p><small id="publication-help">每日美股收市後由排程抓取及重算；本頁每 60 秒檢查已發布版本。</small></div><div class="publication-actions"><button class="button quiet" id="stocks-auto" aria-pressed="true">美股自動檢查 60s</button><a class="button quiet" id="update-workflow" href="https://github.com/kawai2342006/LokiRS/actions/workflows/pages.yml" target="_blank" rel="noopener" title="已設每日自動排程；需要手動補跑時，倉庫擁有人可按 Run workflow 並勾選 refresh_data。">抓取最新行情 ↗</a></div></div>
   </main>
   </div>

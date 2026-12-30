@@ -1,0 +1,59 @@
+/* One luminous trunk, separated rails and staggered packets of light. */
+.timeline-rule svg.time-forks {
+  --jade: #6efebd;
+  --brass: #f4af56;
+  --trunk: var(--signal, #ffdc8e);
+  width: 100%;
+  height: 48px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px #28f9a754);
+}
+.dispatch-hero .timeline-track .time-forks { top: 50%; transform: translateY(-50%); }
+.timeline-rule .time-forks path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.25;
+}
+.time-forks .fork-spine { color: var(--trunk); }
+.time-forks .fork-jade { color: var(--jade); }
+.time-forks .fork-brass { color: var(--brass); }
+.time-forks .fork-twig { color: var(--jade); opacity: .65; }
+.timeline-rule .time-forks .time-guides {
+  stroke: var(--brass);
+  stroke-dasharray: 1 5;
+  opacity: .3;
+}
+.timeline-rule .fork-spine path { stroke-width: 2; }
+.timeline-rule .time-forks .time-charge { display: none; }
+:root:is([data-theme=light],[data-theme=reading]) .timeline-rule .time-forks {
+  --jade: #137150;
+  --brass: #995212;
+  --trunk: #876125;
+  filter: none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-theme=dark] .timeline-rule .time-forks .time-charge {
+    display: block;
+    stroke: #ffffd9;
+    stroke-dasharray: 2 1 9 88;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 3px currentColor);
+    animation: charge-branch 5.4s linear var(--delay) infinite;
+  }
+  [data-theme=dark] .time-forks .fork-spine .time-charge { animation-duration: 8s; }
+  [data-theme=dark] :is(.dispatch-hero:not(.in-view), .market-hero.offscreen) .time-forks .time-charge,
+  [data-theme=dark] .market-hero.offscreen .scene-currents path { animation-play-state: paused; }
+}
+@keyframes charge-branch {
+  0% { stroke-dashoffset: 12; opacity: 0; }
+  10%,62% { opacity: 1; }
+  82%,100% { stroke-dashoffset: -88; opacity: 0; }
+}
+@media (width < 1024px) {
+  .dispatch-hero .timeline-track .time-forks { height: 32px; }
+  .time-forks .fork-twig, .time-forks .time-guides { display: none; }
+  .timeline-rule .time-forks path { stroke-width: 1; }
+  .timeline-rule .fork-spine path { stroke-width: 1.65; }
+}
