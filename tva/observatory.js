@@ -59,41 +59,79 @@ export function arrangeLabels(nodes, bounds, previous) {
   return placed;
 }
 
-// Mobile label placement: anchor every visible ticker directly beside its own
-// meteor head (no spiral jumping, no dashed leader lines). Dense clusters hide
-// lower-priority overlapping labels with hysteresis so names stay rock-steady
-// across 6-day playback frames.
-export function arrangeMobileLabels(nodes, bounds, prevVisible) {
+// Pair each bright ink with a darker version for paper. Reserve the most
+// distinct hues for the report's Leading cohort, then keep the same pairs
+// through scrubbing, filtering and selection.
+const MOBILE_INKS = [
+  ['#ffca42', '#8c5100'], ['#46dcff', '#006181'], ['#ff79ad', '#a2074e'],
+  ['#57f496', '#006434'], ['#c297ff', '#6425ad'], ['#ff8259', '#aa361a'],
+  ['#73aaff', '#254ab8'], ['#d6f45b', '#506700'], ['#f585ff', '#922098'],
+  ['#40efcf', '#006756'], ['#ff676f', '#b31c37'], ['#97a1ff', '#4640b6'],
+  ['#ffa544', '#984200'], ['#6bf8ff', '#006774'], ['#ff89eb', '#95156b'],
+  ['#9aea53', '#326c08'], ['#ff966f', '#9c3320'], ['#51bfff', '#025399'],
+  ['#f9e978', '#765600'], ['#b2aaff', '#503799']
+];
+
+export function mobileMeteorInks(stocks) {
+  const ranked = [...stocks].sort((a, b) => Number(b.q1 === 'Leading') - Number(a.q1 === 'Leading'));
+  return new Map(ranked.map((s, i) => [s.ticker, MOBILE_INKS[i % MOBILE_INKS.length]]));
+}
+
+// A small offset still leaves each meteor directly under or over its name.
+const mobileSlots = [
+  [0, -1], [0, 1], [-.5, -1], [.5, -1], [-.5, 1], [.5, 1], [-1, 0], [1, 0],
+  [-.6, -1.45], [.6, -1.45], [-.6, 1.45], [.6, 1.45],
+  [-.4, -1.75], [.4, -1.75], [-.4, 1.75], [.4, 1.75]
+];
+
+// q1 matches the Leading filter, even on earlier frames of the animation.
+// Prefer the same side of the meteor until another label or star intervenes.
+export function arrangeMobileLabels(nodes, bounds, previous) {
   const placed = [];
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
-  const hasSelected = nodes.some(n => n.isSel);
   const order = [...nodes].sort((a, b) =>
     Number(b.isSel) - Number(a.isSel)
     || Number(b.isHov) - Number(a.isHov)
-    || ((b.item.st?.heat || 0) - (a.item.st?.heat || 0))
+    || Number(b.item.st?.q1 === 'Leading') - Number(a.item.st?.q1 === 'Leading')
+    || (b.item.st?.heat || 0) - (a.item.st?.heat || 0)
     || a.ticker.localeCompare(b.ticker)
   );
   for (const n of order) {
-    const x = clamp(n.ax, bounds.left + n.w / 2, bounds.right - n.w / 2);
-    const gap = n.item.baseR + n.h / 2 + 4;
-    const aboveY = n.ay - gap;
-    const belowY = n.ay + gap;
-    const preferredY = aboveY >= bounds.top + n.h / 2 ? aboveY : belowY;
-    const y = clamp(preferredY, bounds.top + n.h / 2, bounds.bottom - n.h / 2);
-    if (!n.isSel) {
-      const pad = hasSelected ? 8 : (prevVisible?.has(n.ticker) ? 1 : 6);
+    const lead = n.item.st?.q1 === 'Leading';
+    const gap = n.item.baseR + (n.isSel ? 8 : 3);
+    const dx = gap + n.w / 2, dy = gap + n.h / 2;
+    const count = lead || n.isSel || n.isHov ? mobileSlots.length : 2;
+    const previousSide = previous?.get?.(n.ticker);
+    const old = !n.isSel && previousSide < count ? previousSide : 0;
+    const pad = previous?.has(n.ticker) ? 1 : lead ? 2 : 4;
+    let best;
+    for (let i = 0; i < count; i++) {
+      // Swap the previous slot to the front without sorting or moving the star.
+      const side = i === 0 ? old : i === old ? 0 : i;
+      const [ox, oy] = mobileSlots[side];
+      const x = clamp(n.ax + ox * dx, bounds.left + n.w / 2, bounds.right - n.w / 2);
+      const y = clamp(n.ay + oy * dy, bounds.top + n.h / 2, bounds.bottom - n.h / 2);
+      if (!n.isSel && (x - n.ax) ** 2 + (y - n.ay) ** 2 > 32 ** 2) continue;
       if (placed.some(p => Math.abs(x - p.x) < (n.w + p.w) / 2 + pad &&
-                           Math.abs(y - p.y) < (n.h + p.h) / 2 + pad)) {
-        continue;
-      }
+                           Math.abs(y - p.y) < (n.h + p.h) / 2 + pad)) continue;
+      // Keep the actual observation clear, including near the plot edges.
+      if (Math.abs(x - n.ax) < n.w / 2 + n.item.baseR &&
+          Math.abs(y - n.ay) < n.h / 2 + n.item.baseR) continue;
+      const blocked = nodes.some(p => p !== n &&
+        Math.abs(x - p.ax) < n.w / 2 + (p.isSel ? 9 : 3) &&
+        Math.abs(y - p.ay) < n.h / 2 + (p.isSel ? 9 : 3));
+      if (blocked && !n.isSel) continue;
+      if (!blocked || !best) best = { x, y, side };
+      if (!blocked) break;
     }
-    n.x = x;
-    n.y = y;
-    placed.push(n);
+    if (best) placed.push(Object.assign(n, best));
   }
-  if (prevVisible instanceof Set) {
-    prevVisible.clear();
-    for (const p of placed) prevVisible.add(p.ticker);
+  if (previous) {
+    previous.clear();
+    for (const p of placed) {
+      if (previous instanceof Map) previous.set(p.ticker, p.side);
+      else previous.add(p.ticker);
+    }
   }
   return placed;
 }
@@ -204,7 +242,8 @@ export function drawLightTrail(ctx, points, radius, color, alpha, focused, phase
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'butt';
-  if (!isLight) ctx.globalCompositeOperation = 'lighter';
+  // On small plots additive blending bleaches the crossings and short tails.
+  if (!isLight && !isMob) ctx.globalCompositeOperation = 'lighter';
   for (let step = 0; step < bands; step++) {
     const a = Math.floor(last * step / bands);
     const b = Math.floor(last * (step + 1) / bands);
@@ -222,6 +261,12 @@ export function drawLightTrail(ctx, points, radius, color, alpha, focused, phase
     ctx.stroke();
 
     // Layer 2: Vivid ionized color streak
+    if (isMob) {
+      ctx.globalAlpha = alpha * (.16 + .82 * Math.pow(t, 1.2));
+      ctx.lineWidth = .72 + radius * Math.pow(t, 1.4) * (focused ? .58 : .45);
+      ctx.stroke();
+      continue; // keep white light confined to the tip
+    }
     ctx.globalAlpha = alpha * (isLight ? (.08 + Math.pow(t, 1.55) * (focused ? .82 : .64))
       : (.06 + Math.pow(t, 1.55) * (focused ? .85 : .68)));
     ctx.lineWidth = .35 + radius * Math.pow(t, 1.7) * (focused ? .62 : .46);
@@ -263,7 +308,7 @@ export function drawLightTrail(ctx, points, radius, color, alpha, focused, phase
       const sz = 0.85 + h1 * (focused ? 0.95 : 0.65);
       const fade = 0.22 + clampedT * 0.46;
       ctx.globalAlpha = alpha * fade * (isLight ? 0.55 : 0.95);
-      ctx.fillStyle = s % 2 === 0 ? (isLight ? color : '#fff9e2') : color;
+      ctx.fillStyle = !isMob && !isLight && s % 2 === 0 ? '#fff9e2' : color;
       ctx.fillRect(ex - sz * 0.5, ey - sz * 0.5, sz, sz);
     }
   }
@@ -275,6 +320,7 @@ export function drawLightTrail(ctx, points, radius, color, alpha, focused, phase
 // starlight spikes + blazing pinpoint white-hot nucleus.
 export function drawMeteorHead(ctx, hx, hy, angle, radius, color, alpha, opts = {}) {
   const isLight = Boolean(opts.isLight);
+  const isMob = Boolean(opts.isMob);
   const focused = Boolean(opts.focused);
   const phase = opts.phase || 0;
   const brass = opts.brass || '#f0cb78';
@@ -282,17 +328,21 @@ export function drawMeteorHead(ctx, hx, hy, angle, radius, color, alpha, opts = 
   const spikeL = radius * (focused ? 2.65 : 1.95);
 
   ctx.save();
-  if (!isLight && alpha > 0.25) ctx.globalCompositeOperation = 'lighter';
+  if (!isLight && !isMob && alpha > 0.25) ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = alpha;
   ctx.translate(hx, hy);
 
   // Layer A: Velocity-aligned elongated atmospheric entry coma
   ctx.save();
   ctx.rotate(angle);
-  ctx.scale(2.15, 0.72);
+  ctx.scale(isMob ? 1.65 : 2.15, 0.72);
   const comaR = coreR * (focused ? 3.9 : 3.2);
   const coma = ctx.createRadialGradient(-coreR * 0.45, 0, 0, -coreR * 0.85, 0, comaR);
-  if (isLight) {
+  if (isMob) {
+    ctx.globalAlpha = alpha * .65;
+    coma.addColorStop(0, color);
+    coma.addColorStop(1, 'transparent');
+  } else if (isLight) {
     coma.addColorStop(0, '#ffffff');
     coma.addColorStop(0.28, color);
     coma.addColorStop(1, 'rgba(255,255,255,0)');
@@ -314,7 +364,7 @@ export function drawMeteorHead(ctx, hx, hy, angle, radius, color, alpha, opts = 
     const grad = ctx.createLinearGradient(-len, 0, len, 0);
     grad.addColorStop(0, 'rgba(255,255,255,0)');
     grad.addColorStop(0.32, color);
-    grad.addColorStop(0.5, isLight ? (primary ? '#ffffff' : color) : '#fffdf4');
+    grad.addColorStop(0.5, isMob ? color : isLight ? (primary ? '#ffffff' : color) : '#fffdf4');
     grad.addColorStop(0.68, color);
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = grad;
@@ -337,15 +387,15 @@ export function drawMeteorHead(ctx, hx, hy, angle, radius, color, alpha, opts = 
 
   // Layer C: Pinpoint corona + blazing white-hot star nucleus
   ctx.fillStyle = color;
-  ctx.globalAlpha = alpha * (isLight ? 0.55 : 0.75);
+  ctx.globalAlpha = isMob ? alpha : alpha * (isLight ? 0.55 : 0.75);
   ctx.beginPath();
-  ctx.arc(0, 0, coreR * 1.55, 0, Math.PI * 2);
+  ctx.arc(0, 0, coreR * (isMob ? 1.9 : 1.55), 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = isLight ? '#ffffff' : '#fffdf5';
   ctx.globalAlpha = alpha;
   ctx.beginPath();
-  ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+  ctx.arc(0, 0, isMob ? coreR * .56 : coreR, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from '../tva/observatory.js';
+import { arrangeLabels, arrangeMobileLabels, mobileMeteorInks, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from '../tva/observatory.js';
 
 test('auto fit uses both asymmetric limits, keeps the benchmark and every sampled point in view', () => {
   const points = [{ x: 83, y: 134 }, { x: 89, y: 74 }, { x: 111, y: 105 }];
@@ -215,4 +215,46 @@ test('mobile labels anchor directly beside meteors without overlap and keep hyst
   // Selected ticker is always shown even in a dense cluster.
   const out3 = arrangeMobileLabels(makeNodes(0, 'T07'), bounds, prevVisible);
   assert.equal(out3[0].ticker, 'T07');
+});
+
+test('a crowded mobile plot reserves its two open slots for leaders, unless explicitly selected', () => {
+  const bounds = { left: 60, top: 60, right: 140, bottom: 140 };
+  const stock = (ticker, q1, heat) => ({
+    ticker, ax: 100, ay: 100, w: 38, h: 16, isSel: false, isHov: false,
+    item: { baseR: 5, st: { q1, heat } }
+  });
+  const hot = stock('HOT', 'Improving', 99);
+  const lead = stock('LEAD', 'Leading', 10);
+  const second = stock('NEXT', 'Leading', 7);
+  const nodes = [hot, second, lead];
+  const previous = new Map([['HOT', 0]]);
+  const labels = arrangeMobileLabels(nodes, bounds, previous);
+  assert.deepEqual(labels.map(n => n.ticker), ['LEAD', 'NEXT']);
+  assert.ok(labels[0].y < 100 && labels[1].y > 100);
+  const slots = [...previous];
+  arrangeMobileLabels(nodes.reverse(), bounds, previous);
+  assert.deepEqual([...previous], slots);
+  hot.isSel = true;
+  assert.equal(arrangeMobileLabels(nodes, bounds, previous)[0].ticker, 'HOT');
+});
+
+test('mobile colours stay distinct on both backgrounds and the bright core does not wash out trails', () => {
+  const stocks = Object.freeze(Array.from({ length: 20 }, (_, i) => ({
+    ticker: 'T' + i, q1: i % 3 ? 'Improving' : 'Leading'
+  })));
+  const colours = mobileMeteorInks(stocks);
+  for (const theme of [0, 1]) {
+    const inks = [...colours.values()].map(pair => pair[theme]);
+    assert.equal(new Set(inks).size, stocks.length);
+    const ink = colours.get('T0')[theme];
+    const strokes = [];
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
+      stroke() { strokes.push(this.strokeStyle); }
+    };
+    drawLightTrail(ctx, [[0, 0], [2, 4], [3, 8]], 5, ink, 1, false, 1,
+      { isMob: true, isLight: theme === 1 });
+    assert.ok(strokes.length > 0 && strokes.every(colour => colour === ink));
+    assert.notEqual(ctx.globalCompositeOperation, 'lighter');
+  }
 });

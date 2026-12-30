@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { branchDiagram } from '../assets/branches.js?v=1.0.0';
-import { arrangeLabels, arrangeMobileLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from './observatory.js?v=3.6.0';
+import { arrangeLabels, arrangeMobileLabels, mobileMeteorInks, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from './observatory.js?v=3.6.1';
 
 const desktop = matchMedia('(min-width: 1024px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -90,7 +90,8 @@ const rrgEngine = {
   extents: new Map(),    // ticker -> full playback envelope
   samplesPerDay: 40,
   labelPos: new Map(),   // ticker -> last screen position and offset from observation
-  mobileVisible: new Set(), // ticker set visible on mobile for anti-flicker hysteresis
+  mobileVisible: new Map(), // ticker -> last clear label slot
+  mobileInks: new Map(),    // ticker -> [dark, paper] for the entire report
   hitTargets: [],        // [{ticker, x, y, r, lx, ly, lw, lh}]
   observer: null,
   onScreen: false,
@@ -1204,6 +1205,7 @@ function precomputeRrgSplines(rrg) {
   rrgEngine.extents.clear();
   rrgEngine.labelPos.clear();
   rrgEngine.mobileVisible.clear();
+  rrgEngine.mobileInks = mobileMeteorInks(rrg.stocks);
   const S = rrgEngine.samplesPerDay;
   for (const st of rrg.stocks) {
     const xs = st.x6, ys = st.y6;
@@ -1767,9 +1769,12 @@ function drawRrgFrame() {
   }
 
   // 7. Compute Current Meteor Head & Smooth Spline Tail for Every Visible Stock
+  const isDesktop = desktop.matches;
   const pal = isLight ? RRG_PALETTE_LIGHT : RRG_PALETTE;
   const colorMap = {};
-  rrg.stocks.forEach((s, i) => { colorMap[s.ticker] = pal[i % pal.length]; });
+  rrg.stocks.forEach((s, i) => {
+    colorMap[s.ticker] = isDesktop ? pal[i % pal.length] : rrgEngine.mobileInks.get(s.ticker)[isLight ? 1 : 0];
+  });
 
   const S = rrgEngine.samplesPerDay;
   const maxPhase = Math.max(1, rrg.dates.length - 1);
@@ -1813,12 +1818,10 @@ function drawRrgFrame() {
   ctx.rect(padL, padT, plotW, plotH);
   ctx.clip();
 
-  // Order: dimmed first, normal middle, hovered/selected on top
-  activeItems.sort((a, bItem) => {
-    const pa = a.st.ticker === state.rrgSelected ? 3 : a.st.ticker === state.rrgHovered ? 2 : 1;
-    const pb = bItem.st.ticker === state.rrgSelected ? 3 : bItem.st.ticker === state.rrgHovered ? 2 : 1;
-    return pa - pb;
-  });
+  // Paint leading stars over the other trails on a crowded phone plot.
+  const layer = ({ st }) => st.ticker === state.rrgSelected ? 3 : st.ticker === state.rrgHovered ? 2
+    : !isDesktop && st.q1 === 'Leading' ? 1 : 0;
+  activeItems.sort((a, b) => layer(a) - layer(b));
 
   // 8. Draw Sharp Aerodynamic Meteor-Shower Streaks + Starlight Flare Heads!
   for (let itemIdx = 0; itemIdx < activeItems.length; itemIdx++) {
@@ -1834,7 +1837,7 @@ function drawRrgFrame() {
     if (tailPts.length >= 2) {
       drawLightTrail(ctx, tailPts, orbR, color, alphaMul, isSel || isHov, phase, {
         isLight,
-        isMob,
+        isMob: !isDesktop,
         sparks: !isDim,
         seed: itemIdx + st.ticker.charCodeAt(0)
       });
@@ -1877,6 +1880,7 @@ function drawRrgFrame() {
     // Blazing Shooting-Star Flare Head (coma + diffraction spikes + pinpoint nucleus)
     drawMeteorHead(ctx, hx, hy, angle, orbR, color, alphaMul, {
       isLight,
+      isMob: !isDesktop,
       focused: isSel || isHov,
       selected: isSel,
       phase,
@@ -1887,17 +1891,17 @@ function drawRrgFrame() {
 
   // 9. Keep dynamic ticker labels crisp: PC keeps full displaced labels + dashed
   // leader lines; mobile anchors labels directly on meteors with zero dashed lines.
-  const isDesktop = desktop.matches;
   const labelNodes = activeItems.map(it => {
     const isSel = state.rrgSelected === it.st.ticker;
     const isHov = state.rrgHovered === it.st.ticker;
+    const highlight = !isDesktop && it.st.q1 === 'Leading';
     const fontSize = isDesktop
       ? (isSel ? 14 : 12)
-      : (isSel ? 13 : (W < 420 ? 10 : 11));
+      : (isSel ? 13 : (W >= 420 || (highlight && W >= 310) ? 12 : 11));
     return {
       item: it, ticker: it.st.ticker, ax: it.hx, ay: it.hy,
-      w: it.st.ticker.length * fontSize * .64 + 10,
-      h: fontSize + 6, fontSize, isSel, isHov
+      w: it.st.ticker.length * fontSize * (isDesktop ? .64 : .61) + (isDesktop ? 10 : 7),
+      h: fontSize + (isDesktop ? 6 : 5), fontSize, isSel, isHov, highlight
     };
   });
   const labelBounds = {
@@ -1927,7 +1931,7 @@ function drawRrgFrame() {
 
     ctx.save();
     ctx.globalAlpha = op;
-    ctx.font = `${n.isSel || n.isHov ? 700 : 600} ${n.fontSize}px "IBM Plex Mono", monospace`;
+    ctx.font = `${n.isSel || n.isHov || n.highlight ? 700 : 600} ${n.fontSize}px "IBM Plex Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -1940,6 +1944,18 @@ function drawRrgFrame() {
       ctx.strokeRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
       ctx.fillStyle = isLight ? '#15261d' : '#f6ecd2';
       ctx.fillText(n.ticker, n.x, n.y + 0.5);
+    } else if (n.highlight) {
+      // The border is a second cue for leadership, independent of colour.
+      ctx.fillStyle = isLight ? '#fffdf5' : '#031211';
+      const left = n.x - n.w / 2, top = n.y - n.h / 2;
+      ctx.fillRect(left, top, n.w, n.h);
+      ctx.strokeStyle = n.item.color;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = op * .72;
+      ctx.strokeRect(left, top, n.w, n.h);
+      ctx.globalAlpha = op;
+      ctx.fillStyle = n.item.color;
+      ctx.fillText(n.ticker, n.x, n.y + .5);
     } else {
       ctx.lineWidth = illuminated ? 4.5 : 3.2;
       ctx.strokeStyle = isLight ? 'rgba(251,248,240,0.9)' : 'rgba(4,13,9,0.88)';
@@ -1987,10 +2003,10 @@ function drawRrgFrame() {
       rrgEngine.hitTargets.push({
         ticker: it.st.ticker,
         x: it.hx, y: it.hy, r: Math.max(20, it.baseR + 8),
-        lx: n ? n.x - n.w / 2 : it.hx - 12,
-        ly: n ? n.y - n.h / 2 : it.hy - 12,
-        lw: n ? n.w : 24,
-        lh: n ? n.h : 24,
+        lx: n ? n.x - n.w / 2 : it.hx,
+        ly: n ? n.y - n.h / 2 : it.hy,
+        lw: n ? n.w : 0,
+        lh: n ? n.h : 0,
         curX: it.curX, curY: it.curY, st: it.st
       });
     }
@@ -2053,6 +2069,7 @@ function drawRrgFrame() {
       : selected ? `${selected.st.ticker}   ·   強度 ${selected.curX.toFixed(1)}   ·   動能 ${selected.curY.toFixed(1)}`
       : state.rrgSelected ? `${state.rrgSelected} 已超出畫面，點百分比還原視角`
       : open ? '單指拖動畫面  ·  雙指縮放  ·  點選流星鎖定'
+      : visible.some(s => s.q1 === 'Leading') ? '有框為本期領先股  ·  點選鎖定  ·  全螢幕雙指縮放'
       : '點選流星鎖定  ·  開啟全螢幕後可拖動及雙指縮放';
     if (readout.textContent !== info) readout.textContent = info;
   }
@@ -2120,6 +2137,11 @@ function stopRrgLoop(updateState = true) {
 
 function hitTestRrg(canvasX, canvasY, touch = false) {
   // Give a direct tap on a label priority over the halo of a nearby stock.
+  if (!desktop.matches) {
+    const label = rrgEngine.hitTargets.find(t => t.lw && canvasX >= t.lx && canvasX <= t.lx + t.lw &&
+      canvasY >= t.ly && canvasY <= t.ly + t.lh);
+    if (label) return label;
+  }
   if (touch) {
     let nearest = null, best = 21;
     for (const t of rrgEngine.hitTargets) {
