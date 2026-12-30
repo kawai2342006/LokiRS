@@ -1160,9 +1160,19 @@ body.daily-body {
   padding: 12px 14px;
   border: 1px solid var(--border-soft);
   border-left: 2px solid var(--accent);
-  background: rgba(3, 10, 7, 0.56);
+  background: #06130e;
   font-size: 12.5px;
   line-height: 1.65;
+}
+
+.sec-hl-box.tilt-card::before,
+.catalyst-card.tilt-card::before {
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(240, 222, 174, 0.14),
+    rgba(141, 221, 155, 0.04) 40%,
+    transparent 72%
+  );
 }
 
 /* --- Section 05: Unusual Volume Screener --- */
@@ -1198,7 +1208,7 @@ body.daily-body {
 .funnel-box {
   padding: 13px 15px;
   border: 1px solid var(--border-soft);
-  background: rgba(3, 10, 7, 0.58);
+  background: #06130e;
 }
 
 .close-gauge {
@@ -1419,7 +1429,7 @@ body.daily-body {
 .og-col {
   padding: 12px 13px;
   border: 1px solid var(--border-soft);
-  background: rgba(3, 10, 7, 0.5);
+  background: #05110c;
 }
 
 .og-col-head {
@@ -1441,8 +1451,17 @@ body.daily-body {
   padding: 9px 10px;
   margin-bottom: 7px;
   border: 1px solid var(--border-soft);
-  background: rgba(9, 27, 20, 0.72);
-  transition: all 0.16s ease;
+  background: #091b14;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.og-card-btn.tilt-card::before {
+  background: radial-gradient(
+    200px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(240, 222, 174, 0.14),
+    rgba(141, 221, 155, 0.04) 40%,
+    transparent 72%
+  );
 }
 
 .og-card-btn:last-child {
@@ -1630,7 +1649,7 @@ body.daily-body {
   overflow: hidden;
   padding: 12px 14px;
   border: 1px solid var(--border-soft);
-  background: rgba(3, 10, 7, 0.54);
+  background: #06130e;
   margin-bottom: 10px;
 }
 

@@ -918,7 +918,7 @@ function renderSectionSectors(r) {
         <span class="daily-sec-code">SECTOR FLOWS 04 / ${upN} 升 ${dnN} 跌</span>
       </div>
 
-      <article class="panel daily-panel">
+      <article class="panel daily-panel no-panel-glow">
         <div class="filter-controls">
           <span class="arch-tag">領升 ${upN} 個 · 領跌 ${dnN} 個</span>
           <div class="ctrl-group">
@@ -1211,7 +1211,7 @@ function renderSectionRRG(r) {
             </div>` : ''}
         </article>
 
-        <article class="panel daily-panel">
+        <article class="panel daily-panel no-panel-glow">
           <p class="panel-code">ONE-GLANCE CONTROL DECK / CLICK TO SPOTLIGHT</p>
           <div class="panel-heading">
             <h3>🧭 一圖流三組控制台</h3>
@@ -2302,7 +2302,7 @@ function renderSectionUpcoming(r) {
           <div class="cal-timeline">${calHtml}</div>
         </article>
 
-        <article class="panel daily-panel">
+        <article class="panel daily-panel no-panel-glow">
           <p class="panel-code">NEXUS EVENTS / EARNINGS &amp; CATALYSTS</p>
           <div class="panel-heading">
             <h3>💰 財報與關鍵催化劑</h3>
