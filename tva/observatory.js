@@ -77,121 +77,222 @@ export function touchView(start, current, plot, bounds, zoom) {
   };
 }
 
-// Decorative geometry always uses the same screen-space origin as the benchmark.
-// A normalized playback phase keeps the dial still on pause and turns it back
-// when the reader reverses or scrubs the timeline.
+// Clean cosmic night sky and soft breathing nebula centered on the benchmark.
+// All cluttered astrolabe dials, concentric rings, elliptical hoops, and compass
+// geometry are removed so the meteor shower trails read crisply.
 export function drawAstrolabe(ctx, cx, cy, width, height, phase, stars, left, top) {
   const tau = 2 * Math.PI;
-  const radius = Math.min(width, height) * .405;
+  const radius = Math.min(width, height) * .45;
   ctx.save();
-  ctx.lineWidth = 1;
   for (const star of stars) {
     const x = left + star.u * width;
     const y = top + star.v * height;
     const pulse = .5 + .5 * Math.sin(phase * tau * 2 + star.phase);
-    ctx.globalAlpha = .15 + .37 * pulse;
-    ctx.fillStyle = star.emerald ? '#7fffd1' : '#ffebbc';
+    ctx.globalAlpha = .16 + .48 * pulse;
+    ctx.fillStyle = star.emerald ? '#7fffd1' : (star.phase > 4 ? '#dcf7ff' : '#fff3d2');
     ctx.fillRect(x, y, star.r, star.r);
     if (star.r > 1.44) {
-      ctx.globalAlpha *= .6;
-      ctx.fillRect(x - 2, y, 6, 1);
-      ctx.fillRect(x, y - 2, 1, 6);
+      ctx.globalAlpha *= .65;
+      ctx.fillRect(x - 2.5, y + star.r * .5 - .5, star.r + 5, 1);
+      ctx.fillRect(x + star.r * .5 - .5, y - 2.5, 1, star.r + 5);
     }
   }
   ctx.globalAlpha = 1;
   ctx.translate(cx, cy);
-  const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.7);
-  mist.addColorStop(0, '#31dda55c');
-  mist.addColorStop(.28, '#008b7148');
-  mist.addColorStop(.62, '#2cc0ae1c');
-  mist.addColorStop(1, '#00423d00');
+  const breathe = 1 + .06 * Math.sin(phase * tau);
+  const mistR = radius * 1.75 * breathe;
+  const glowA = (.22 + .06 * Math.sin(phase * tau)).toFixed(3);
+  const midA = (.12 + .04 * Math.cos(phase * tau)).toFixed(3);
+  const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, mistR);
+  mist.addColorStop(0, `rgba(49,221,165,${glowA})`);
+  mist.addColorStop(.32, `rgba(0,139,113,${midA})`);
+  mist.addColorStop(.68, 'rgba(44,192,174,0.06)');
+  mist.addColorStop(1, 'rgba(0,66,61,0)');
   ctx.fillStyle = mist;
-  ctx.fillRect(-radius * 1.7, -radius * 1.7, radius * 3.4, radius * 3.4);
-
-  // Elliptical brass hoops tilted like the armillary sphere above the chart.
-  for (const side of [-1, 1]) {
-    const tilt = side * (.20 + .055 * Math.sin(phase * tau));
-    ctx.beginPath();
-    ctx.ellipse(0, 0, radius * 1.77, radius * .52, tilt, 0, tau);
-    ctx.strokeStyle = side === 1 ? '#e9bc6450' : '#71ffdc4d';
-    ctx.stroke();
-    const a = side * phase * tau + (side > 0 ? 0 : Math.PI);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, radius * 1.77, radius * .52, tilt, a, a + .32);
-    ctx.strokeStyle = side === 1 ? '#ffe798b0' : '#86ffdf94';
-    ctx.stroke();
-  }
-  for (const size of [.25, .53, .73, .94, 1, 1.024]) {
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * size, 0, tau);
-    ctx.strokeStyle = size === 1 ? '#f7ce776b' : size === .73 ? '#71f8d947' : '#e8c98738';
-    ctx.stroke();
-  }
-  ctx.save();
-  ctx.rotate(phase * tau / 12);
-  ctx.strokeStyle = '#f3cc8270';
-  ctx.beginPath();
-  for (let i = 0; i < 144; i++) {
-    const major = i % 12 === 0;
-    const length = major ? 15 : i % 3 === 0 ? 8 : 3.5;
-    ctx.moveTo(radius - length, 0);
-    ctx.lineTo(radius, 0);
-    if (major) {
-      ctx.moveTo(radius, 0);
-      ctx.lineTo(radius + 6, -3.3);
-      ctx.lineTo(radius + 13, 0);
-      ctx.lineTo(radius + 6, 3.3);
-      ctx.closePath();
-    }
-    ctx.rotate(tau / 144);
-  }
-  ctx.stroke();
-  ctx.restore();
-
-  // An open compass rose leaves the crosshair visible even at high zoom.
-  ctx.strokeStyle = '#ffda8a9e';
-  ctx.beginPath();
-  for (let i = 0; i < 4; i++) {
-    ctx.moveTo(4, -4);
-    ctx.lineTo(20, 0);
-    ctx.lineTo(4, 4);
-    ctx.rotate(tau / 4);
-  }
-  ctx.stroke();
+  ctx.fillRect(-mistR, -mistR, mistR * 2, mistR * 2);
   ctx.restore();
 }
 
-// Paint connected pieces of the existing spline. Each tapered piece uses
-// the real sampled positions, even where a stock turns back on itself.
-export function drawLightTrail(ctx, points, radius, color, alpha, focused, phase) {
+function hashSpark(index, seed) {
+  const x = Math.sin((index + 1) * 127.1 + (seed + 1) * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// Paint a razor-tapered meteor-shower plasma streak along the real spline
+// samples. Wide translucent sheath -> vivid ionized streak -> incandescent
+// white-hot needle core tapering smoothly into the head, plus deterministic
+// trailing stardust embers.
+export function drawLightTrail(ctx, points, radius, color, alpha, focused, phase, opts = {}) {
   const last = points.length - 1;
   if (last < 1) return;
-  const bands = Math.min(16, last);
+  const isLight = Boolean(opts.isLight);
+  const isMob = Boolean(opts.isMob);
+  const sparks = opts.sparks !== false;
+  const seed = Number.isFinite(opts.seed) ? opts.seed : 0;
+  const bands = Math.min(20, last);
   ctx.save();
   ctx.lineJoin = 'round';
-  // Round caps overlap under additive blending and look like extra daily observations.
   ctx.lineCap = 'butt';
-  ctx.globalCompositeOperation = 'lighter';
+  if (!isLight) ctx.globalCompositeOperation = 'lighter';
   for (let step = 0; step < bands; step++) {
     const a = Math.floor(last * step / bands);
     const b = Math.floor(last * (step + 1) / bands);
     const t = (step + .5) / bands;
-    const weight = t * t;
     const gleam = .5 + .5 * Math.cos((t - phase * 2) * 2 * Math.PI);
     ctx.beginPath();
     ctx.moveTo(points[a][0], points[a][1]);
     for (let i = a + 1; i <= b; i++) ctx.lineTo(points[i][0], points[i][1]);
+
+    // Layer 1: Wide soft atmospheric plasma sheath
     ctx.strokeStyle = color;
-    ctx.globalAlpha = alpha * (.03 + weight * .12);
-    ctx.lineWidth = 1.2 + radius * weight * 1.85;
+    ctx.globalAlpha = alpha * (isLight ? (.01 + Math.pow(t, 2.1) * (focused ? .18 : .12))
+      : (.015 + Math.pow(t, 2.0) * (focused ? .24 : .16)));
+    ctx.lineWidth = .5 + radius * Math.pow(t, 2.15) * (focused ? 1.55 : 1.2);
     ctx.stroke();
-    ctx.globalAlpha = alpha * (.12 + weight * .62);
-    ctx.lineWidth = .6 + radius * weight * .58;
+
+    // Layer 2: Vivid ionized color streak
+    ctx.globalAlpha = alpha * (isLight ? (.08 + Math.pow(t, 1.55) * (focused ? .82 : .64))
+      : (.06 + Math.pow(t, 1.55) * (focused ? .85 : .68)));
+    ctx.lineWidth = .35 + radius * Math.pow(t, 1.7) * (focused ? .62 : .46);
     ctx.stroke();
-    ctx.strokeStyle = focused ? '#fff0b4' : '#f4fffc';
-    ctx.globalAlpha = alpha * (.08 + weight * .22 + gleam ** 6 * (focused ? .48 : .16));
-    ctx.lineWidth = focused ? 1.35 : .8;
-    ctx.stroke();
+
+    // Layer 3: Incandescent white-hot needle core concentrated near the head
+    if (t > 0.28 || focused) {
+      const coreT = Math.max(0, (t - 0.22) / 0.78);
+      ctx.strokeStyle = isLight ? '#fffdf8' : (focused ? '#fff7d6' : '#ffffff');
+      ctx.globalAlpha = alpha * (isLight ? (coreT * coreT * .42)
+        : (Math.pow(coreT, 1.8) * (focused ? .88 : .72) + gleam ** 6 * (focused ? .22 : .10)));
+      ctx.lineWidth = focused ? (.55 + Math.pow(t, 2.4) * 1.4) : (.35 + Math.pow(t, 2.4) * .95);
+      ctx.stroke();
+    }
+  }
+
+  // Deterministic ionized stardust embers shedding softly along the wake
+  if (sparks && typeof ctx.fillRect === 'function' && last >= 3) {
+    const sparkCount = focused ? 10 : (isMob ? 4 : 6);
+    for (let s = 0; s < sparkCount; s++) {
+      const h1 = hashSpark(s * 3, seed);
+      const h2 = hashSpark(s * 3 + 1, seed);
+      const h3 = hashSpark(s * 3 + 2, seed);
+      const t = 0.22 + (s / sparkCount) * 0.72 + (h1 - 0.5) * 0.08;
+      const clampedT = Math.max(0.12, Math.min(0.95, t));
+      const idx = Math.min(last, Math.max(1, Math.round(clampedT * last)));
+      const p = points[idx];
+      const pPrev = points[Math.max(0, idx - 1)];
+      const dx = p[0] - pPrev[0];
+      const dy = p[1] - pPrev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const side = h2 > 0.5 ? 1 : -1;
+      const spread = (1.2 + (1 - clampedT) * 4.3) * (0.45 + h3 * 0.85);
+      const drift = Math.sin(phase * 2 * Math.PI + s * 1.7 + seed) * 0.8;
+      const ex = p[0] + nx * side * spread + (dx / len) * drift;
+      const ey = p[1] + ny * side * spread + (dy / len) * drift;
+      const sz = 0.85 + h1 * (focused ? 0.95 : 0.65);
+      const fade = 0.22 + clampedT * 0.46;
+      ctx.globalAlpha = alpha * fade * (isLight ? 0.55 : 0.95);
+      ctx.fillStyle = s % 2 === 0 ? (isLight ? color : '#fff9e2') : color;
+      ctx.fillRect(ex - sz * 0.5, ey - sz * 0.5, sz, sz);
+    }
   }
   ctx.restore();
+}
+
+// Sharp shooting-star flare head replacing the bulbous round sphere:
+// directional atmospheric coma + crisp 4-point (8-point when focused) diffraction
+// starlight spikes + blazing pinpoint white-hot nucleus.
+export function drawMeteorHead(ctx, hx, hy, angle, radius, color, alpha, opts = {}) {
+  const isLight = Boolean(opts.isLight);
+  const focused = Boolean(opts.focused);
+  const phase = opts.phase || 0;
+  const brass = opts.brass || '#f0cb78';
+  const coreR = Math.max(1.5, Math.min(3.0, radius * 0.34)) + (focused ? 0.7 : 0);
+  const spikeL = radius * (focused ? 2.65 : 1.95);
+
+  ctx.save();
+  if (!isLight && alpha > 0.25) ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+  ctx.translate(hx, hy);
+
+  // Layer A: Velocity-aligned elongated atmospheric entry coma
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.scale(2.15, 0.72);
+  const comaR = coreR * (focused ? 3.9 : 3.2);
+  const coma = ctx.createRadialGradient(-coreR * 0.45, 0, 0, -coreR * 0.85, 0, comaR);
+  if (isLight) {
+    coma.addColorStop(0, '#ffffff');
+    coma.addColorStop(0.28, color);
+    coma.addColorStop(1, 'rgba(255,255,255,0)');
+  } else {
+    coma.addColorStop(0, 'rgba(255,253,240,0.92)');
+    coma.addColorStop(0.28, color);
+    coma.addColorStop(1, 'rgba(0,0,0,0)');
+  }
+  ctx.fillStyle = coma;
+  ctx.beginPath();
+  ctx.arc(-coreR * 0.85, 0, comaR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Layer B: Crisp starlight diffraction spikes (✦)
+  const drawSpike = (rot, len, halfW, primary) => {
+    ctx.save();
+    ctx.rotate(rot);
+    const grad = ctx.createLinearGradient(-len, 0, len, 0);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.32, color);
+    grad.addColorStop(0.5, isLight ? (primary ? '#ffffff' : color) : '#fffdf4');
+    grad.addColorStop(0.68, color);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-len, 0);
+    ctx.lineTo(0, -halfW);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(0, halfW);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
+  drawSpike(0, spikeL, focused ? 1.45 : 1.05, true);
+  drawSpike(Math.PI / 2, spikeL * 0.78, focused ? 1.25 : 0.9, true);
+  if (focused) {
+    drawSpike(Math.PI / 4, spikeL * 0.52, 0.85, false);
+    drawSpike(-Math.PI / 4, spikeL * 0.52, 0.85, false);
+  }
+
+  // Layer C: Pinpoint corona + blazing white-hot star nucleus
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha * (isLight ? 0.55 : 0.75);
+  ctx.beginPath();
+  ctx.arc(0, 0, coreR * 1.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = isLight ? '#ffffff' : '#fffdf5';
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // Subtle rotating brass reticle arcs when focused (drawn in normal composite)
+  if (focused) {
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.strokeStyle = brass;
+    ctx.lineWidth = 1.4;
+    const reticleAngle = opts.reduced ? 0 : phase * Math.PI;
+    const r = coreR + 9.5;
+    for (let i = 0; i < 4; i++) {
+      const a = reticleAngle + i * Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(hx, hy, r, a, a + 0.95);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }

@@ -6,7 +6,7 @@
    - Default panoramic overview (rrgSelected = null) + auto-looping playback
    ========================================================================== */
 
-import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, touchView } from './observatory.js?v=3.4.0';
+import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from './observatory.js?v=3.5.0';
 
 const desktop = matchMedia('(min-width: 1024px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1309,7 +1309,7 @@ function renderSectionRRG(r) {
           </div>
           <input type="range" id="rrgSlider" class="rrg-slider" min="0" max="${maxSlider}" value="${Math.round(state.rrgPhase * 100)}" aria-label="6 日輪動平滑時間軸">
           <span class="rrg-date-readout" id="rrgDateLabel">${esc(rrg.dates[Math.min(rrg.dates.length - 1, Math.round(state.rrgPhase))] || rrg.as_of)}</span>
-          <button type="button" class="f-btn pc-only" id="rrgMagic" aria-pressed="${rrgEngine.illuminated}" aria-label="星盤光效" title="開關星盤、星雲同軌跡光絲">${icon('orbit')} 星盤光效</button>
+          <button type="button" class="f-btn pc-only" id="rrgMagic" aria-pressed="${rrgEngine.illuminated}" aria-label="流星光效" title="開關夜空星雲與流星雨光效">${icon('orbit')} 流星光效</button>
         </div>
 
         ${rrg.mobius_note ? `
@@ -1348,9 +1348,23 @@ function renderSectionRRG(r) {
 
 async function toggleObservatory() {
   const panel = document.getElementById('observatory');
-  if (document.fullscreenElement === panel) return document.exitFullscreen();
+  if (document.fullscreenElement === panel) {
+    panel.classList.remove('expanded');
+    try { await document.exitFullscreen(); } catch { /* ignore */ }
+    syncObservatory();
+    return;
+  }
   if (!panel.classList.contains('expanded') && document.fullscreenEnabled) {
-    try { await panel.requestFullscreen(); return; } catch { /* Embedded preview: use the viewport. */ }
+    try {
+      const req = panel.requestFullscreen();
+      if (req && typeof req.then === 'function') {
+        await Promise.race([req, new Promise((resolve) => setTimeout(resolve, 180))]);
+      }
+      if (document.fullscreenElement === panel) {
+        syncObservatory();
+        return;
+      }
+    } catch { /* Embedded preview: use the viewport fallback. */ }
   }
   panel.classList.toggle('expanded');
   syncObservatory();
@@ -1470,7 +1484,7 @@ function resizeRrgCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   rrgEngine.w = cssW;
   rrgEngine.h = cssH;
-  canvas.style.width = `${cssW}px`;
+  canvas.style.width = '100%';
   canvas.style.height = `${cssH}px`;
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
@@ -1615,90 +1629,42 @@ function drawRrgFrame() {
     ctx.fillText(qc.sub, qc.x, qc.y + (isMob ? 26 : 44));
   }
 
-  // 3b. TVA Holo-Radar Layer (Subtle Cosmic Starfield + Nexus Core Pulse Ripples + Faint Sweep)
+  // 3b. Clean Cosmic Night Sky Layer (No cluttered astrolabe rings, ripples, or radar sweeps)
   if (illuminated) {
     drawAstrolabe(ctx, cx, cy, plotW, plotH, phase, rrgEngine.stars, padL, padT);
   } else if (!isLight) {
     const holoT = reduced.matches ? 0 : performance.now() * 0.001;
-    const radius = Math.min(plotW, plotH) * .435;
+    const radius = Math.min(plotW, plotH) * .45;
     const mist = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8);
-    mist.addColorStop(0, '#29895e30');
-    mist.addColorStop(.6, '#18797013');
+    mist.addColorStop(0, '#29895e28');
+    mist.addColorStop(.55, '#18797010');
     mist.addColorStop(1, '#10354a00');
     ctx.fillStyle = mist;
     ctx.fillRect(padL, padT, plotW, plotH);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(holoT * .036);
-    ctx.beginPath();
-    for (let i = 0; i < 120; i++) {
-      ctx.moveTo(radius, 0);
-      ctx.lineTo(radius + (i % 10 === 0 ? 12 : 4), 0);
-      ctx.rotate(Math.PI / 60);
-    }
-    ctx.strokeStyle = '#e8cc8840';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-    // Micro starfield specks
+    // Subtle twinkling micro starfield specks
     for (const st of rrgEngine.stars) {
       const sxStar = padL + st.u * plotW;
       const syStar = padT + st.v * plotH;
       const tw = 0.45 + 0.55 * Math.sin(holoT * 1.4 + st.phase);
       ctx.fillStyle = st.emerald
-        ? `rgba(110, 240, 162, ${(0.06 + tw * 0.12).toFixed(3)})`
-        : `rgba(240, 228, 194, ${(0.06 + tw * 0.14).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(sxStar, syStar, st.r, 0, Math.PI * 2);
-      ctx.fill();
+        ? `rgba(110, 240, 162, ${(0.08 + tw * 0.16).toFixed(3)})`
+        : `rgba(240, 228, 194, ${(0.08 + tw * 0.18).toFixed(3)})`;
+      ctx.fillRect(sxStar, syStar, st.r, st.r);
     }
-
-    // Expanding Nexus Core Ripples radiating softly from (100, 100)
-    const maxR = Math.min(plotW, plotH) * 0.54;
-    for (let k = 0; k < 2; k++) {
-      const p = ((holoT * 0.2 + k * 0.5) % 1);
-      const rad = 14 + p * maxR;
-      const alpha = (1 - p) * (1 - p) * 0.18;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = k === 0
-        ? `rgba(110, 238, 162, ${alpha.toFixed(3)})`
-        : `rgba(205, 180, 119, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-    }
-
-    // Faint Rotating TVA Control-Room Radar Sweep Wedge
-    const sweepAngle = (holoT * 0.48) % (Math.PI * 2);
-    const sweepR = Math.hypot(plotW, plotH) * 0.72;
-    const sweepSpan = 0.42;
-    const steps = 6;
-    for (let s = 0; s < steps; s++) {
-      const a0 = sweepAngle - sweepSpan * ((s + 1) / steps);
-      const a1 = sweepAngle - sweepSpan * (s / steps);
-      const aAlpha = (1 - s / steps) * 0.032;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, sweepR, a0, a1);
-      ctx.closePath();
-      ctx.fillStyle = `rgba(108, 232, 158, ${aAlpha.toFixed(4)})`;
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(sweepAngle) * sweepR, cy + Math.sin(sweepAngle) * sweepR);
-    ctx.strokeStyle = 'rgba(205, 180, 119, 0.12)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
   }
   ctx.restore();
 
   // 4. Fine Coordinate Gridlines & Tick Labels (Adaptive Step for Deep Zoom)
   const gridCol = isLight ? 'rgba(140,106,34,0.13)' : 'rgba(205,180,119,0.09)';
   const tickCol = isLight ? '#5c6e62' : illuminated ? '#d1dac9' : '#7f9385';
-  const pickStep = (span) => (span > 16 ? 5 : span > 7 ? 2 : span > 3 ? 1 : 0.5);
-  const stepX = pickStep(b.spanX);
-  const stepY = pickStep(b.spanY);
+  const pickStep = (span, pxSpan, minPx) => {
+    for (const step of [0.5, 1, 2, 5, 10, 20]) {
+      if ((step / span) * pxSpan >= minPx) return step;
+    }
+    return 20;
+  };
+  const stepX = pickStep(b.spanX, plotW, isMob ? 36 : 48);
+  const stepY = pickStep(b.spanY, plotH, isMob ? 26 : 34);
   const fmtTick = (v, step) => (step < 1 ? v.toFixed(1) : v.toFixed(0));
 
   ctx.lineWidth = 1;
@@ -1833,7 +1799,7 @@ function drawRrgFrame() {
     tailPts.push([hx, hy]);
 
     const heatNorm = Math.max(0, Math.min(1, ((st.heat || 20) - 15) / 85));
-    const baseR = (isMob ? 4.4 : 5.2) + heatNorm * (isMob ? 2.6 : 3.8);
+    const baseR = (isMob ? 4.2 : 4.8) + heatNorm * (isMob ? 2.0 : 2.8);
     activeItems.push({ st, curX, curY, hx, hy, tailPts, baseR, color: colorMap[st.ticker] });
   }
 
@@ -1850,121 +1816,69 @@ function drawRrgFrame() {
     return pa - pb;
   });
 
-  // 8. Draw Luminous Tapered Meteor Tails + Glowing Comet Orbs!
-  for (const item of activeItems) {
+  // 8. Draw Sharp Aerodynamic Meteor-Shower Streaks + Starlight Flare Heads!
+  for (let itemIdx = 0; itemIdx < activeItems.length; itemIdx++) {
+    const item = activeItems[itemIdx];
     const { st, hx, hy, tailPts, baseR, color } = item;
     const isSel = state.rrgSelected === st.ticker;
     const isHov = state.rrgHovered === st.ticker;
     const isDim = Boolean(state.rrgSelected) && !isSel;
-    const alphaMul = isDim ? 0.14 : (isSel || isHov ? 1.0 : 0.92);
-    const [cr, cg, cb] = hexToRgb(color);
-    const orbR = isSel ? baseR + 2.5 : isHov ? baseR + 1.6 : baseR;
+    const alphaMul = isDim ? 0.14 : (isSel || isHov ? 1.0 : (illuminated ? 0.96 : 0.9));
+    const orbR = isSel ? baseR + 2.0 : isHov ? baseR + 1.2 : baseR;
 
-    // 8a. Luminous Tapered Comet Tail (quadratic width & opacity ramp)
-    if (illuminated && tailPts.length >= 2) {
-      drawLightTrail(ctx, tailPts, orbR, color, alphaMul, isSel || isHov, phase);
-    } else if (tailPts.length >= 2) {
-      const m = tailPts.length;
-      const stepStride = m > 80 ? 2 : 1;
-
-      // Soft outer neon plasma halo pass (dark mode additive glow!)
-      ctx.save();
-      if (!isLight) ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-      for (let i = stepStride; i < m; i += stepStride) {
-        const p0 = tailPts[Math.max(0, i - stepStride)];
-        const p1 = tailPts[i];
-        const ratio = i / (m - 1); // 0 at faded tail tip -> 1 at bright head
-        const ease = ratio * ratio;
-        const glowAlpha = (0.015 + ease * (isSel ? 0.34 : 0.22)) * alphaMul;
-        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${glowAlpha.toFixed(3)})`;
-        ctx.lineWidth = (0.8 + ease * (orbR * 1.95));
-        ctx.beginPath();
-        ctx.moveTo(p0[0], p0[1]);
-        ctx.lineTo(p1[0], p1[1]);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Core bright tapered meteor streak
-      ctx.save();
-      ctx.lineCap = 'round';
-      for (let i = stepStride; i < m; i += stepStride) {
-        const p0 = tailPts[Math.max(0, i - stepStride)];
-        const p1 = tailPts[i];
-        const ratio = i / (m - 1);
-        const ease = Math.pow(ratio, 1.55);
-        const coreAlpha = (0.04 + ease * 0.9) * alphaMul;
-        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${coreAlpha.toFixed(3)})`;
-        ctx.lineWidth = 0.55 + ease * (orbR * 0.85);
-        ctx.beginPath();
-        ctx.moveTo(p0[0], p0[1]);
-        ctx.lineTo(p1[0], p1[1]);
-        ctx.stroke();
-      }
-      ctx.restore();
+    // 8a. Luminous Meteor-Shower Plasma Streak + Ionized Stardust Embers
+    if (tailPts.length >= 2) {
+      drawLightTrail(ctx, tailPts, orbR, color, alphaMul, isSel || isHov, phase, {
+        isLight,
+        isMob,
+        sparks: !isDim,
+        seed: itemIdx + st.ticker.charCodeAt(0)
+      });
     }
 
-    // 8b. Exact daily close beads when a specific stock is spotlighted
+    // 8b. Exact daily close diamond markers when a specific stock is spotlighted
     if (isSel) {
       for (let d = 0; d < st.x6.length; d++) {
         if (d > tNow + 0.05) break;
         const dx = sx(st.x6[d]), dy = sy(st.y6[d]);
+        const dr = 2.6;
+        ctx.save();
+        ctx.globalAlpha = 0.88;
         ctx.beginPath();
-        ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+        ctx.moveTo(dx, dy - dr - 0.8);
+        ctx.lineTo(dx + dr + 0.8, dy);
+        ctx.lineTo(dx, dy + dr + 0.8);
+        ctx.lineTo(dx - dr - 0.8, dy);
+        ctx.closePath();
         ctx.fillStyle = isLight ? '#fffdf7' : '#ffffff';
-        ctx.globalAlpha = 0.85;
         ctx.fill();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.restore();
       }
     }
 
-    // 8c. Glowing Multi-Layer Meteor Head Orb (Nebula Bloom + Colored Body + White-Hot Core)
-    ctx.save();
-    if (!isLight && !isDim) ctx.globalCompositeOperation = 'lighter';
-    const haloR = orbR * (isSel ? 3.5 : 2.75);
-    const halo = ctx.createRadialGradient(hx, hy, orbR * 0.15, hx, hy, haloR);
-    halo.addColorStop(0, `rgba(${cr},${cg},${cb},${(0.75 * alphaMul).toFixed(3)})`);
-    halo.addColorStop(0.42, `rgba(${cr},${cg},${cb},${(0.28 * alphaMul).toFixed(3)})`);
-    halo.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(hx, hy, haloR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Solid luminous orb body
-    ctx.save();
-    ctx.globalAlpha = alphaMul;
-    const bodyGrad = ctx.createRadialGradient(hx - orbR * 0.25, hy - orbR * 0.25, orbR * 0.1, hx, hy, orbR);
-    bodyGrad.addColorStop(0, isLight ? '#ffffff' : '#fffdf4');
-    bodyGrad.addColorStop(0.42, color);
-    bodyGrad.addColorStop(1, `rgba(${cr},${cg},${cb},0.9)`);
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.arc(hx, hy, orbR, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (isSel || isHov) {
-      ctx.strokeStyle = brass;
-      ctx.lineWidth = 1.5;
-      const angle = illuminated ? phase * Math.PI : reduced.matches ? 0 : performance.now() * .0007;
-      for (let i = 0; i < 4; i++) {
-        const a = angle + i * Math.PI / 2;
-        ctx.beginPath();
-        ctx.arc(hx, hy, orbR + 6, a, a + 1.1);
-        ctx.stroke();
+    // 8c. Compute velocity angle from last distinct tail segment
+    let angle = -Math.PI / 4;
+    for (let k = tailPts.length - 2; k >= 0; k--) {
+      const dx = hx - tailPts[k][0];
+      const dy = hy - tailPts[k][1];
+      if (Math.hypot(dx, dy) > 0.5) {
+        angle = Math.atan2(dy, dx);
+        break;
       }
     }
-    // Crisp hot core
-    ctx.fillStyle = isLight ? 'rgba(255,255,255,0.82)' : 'rgba(255,253,242,0.92)';
-    ctx.beginPath();
-    ctx.arc(hx, hy, orbR * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+
+    // Blazing Shooting-Star Flare Head (coma + diffraction spikes + pinpoint nucleus)
+    drawMeteorHead(ctx, hx, hy, angle, orbR, color, alphaMul, {
+      isLight,
+      focused: isSel || isHov,
+      selected: isSel,
+      phase,
+      brass,
+      reduced: reduced.matches
+    });
   }
 
   // 9. Keep dynamic ticker labels off the actual observations.
@@ -2046,7 +1960,7 @@ function drawRrgFrame() {
 
     rrgEngine.hitTargets.push({
       ticker: n.ticker,
-      x: n.ax, y: n.ay, r: Math.max(14, n.item.baseR + 7),
+      x: n.ax, y: n.ay, r: Math.max(isMob ? 20 : 15, n.item.baseR + 8),
       lx: n.x - n.w / 2, ly: n.y - n.h / 2, lw: n.w, lh: n.h,
       curX: n.item.curX, curY: n.item.curY, st: n.item.st
     });

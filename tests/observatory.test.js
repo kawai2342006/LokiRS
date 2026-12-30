@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, touchView } from '../tva/observatory.js';
+import { arrangeLabels, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView } from '../tva/observatory.js';
 
 test('touch pan uses plot pixels and the RRG Y axis points up', () => {
   const plot = { padL: 40, padT: 20, plotW: 300, plotH: 400 };
@@ -96,20 +96,53 @@ test('light trails follow every spline sample, including short tails and reversa
   }
 });
 
-test('the dial follows a panned benchmark and is deterministic at a given playback phase', () => {
+test('the night sky follows a panned benchmark without orbital rings and is deterministic at a given phase', () => {
   const frame = phase => {
-    const rotations = [];
+    const stops = [];
+    const strokes = [];
     const ctx = {
-      save() {}, restore() {}, fillRect() {}, beginPath() {}, arc() {}, stroke() {},
-      moveTo() {}, lineTo() {}, closePath() {}, ellipse() {},
+      save() {}, restore() {}, fillRect() {}, beginPath() {},
+      arc() { strokes.push('arc'); },
+      stroke() { strokes.push('stroke'); },
+      ellipse() { strokes.push('ellipse'); },
+      moveTo() {}, lineTo() {}, closePath() {},
       translate(x, y) { assert.deepEqual([x, y], [307, 185]); },
-      rotate(angle) { rotations.push(angle); },
-      createRadialGradient() { return { addColorStop() {} }; }
+      rotate() { strokes.push('rotate'); },
+      createRadialGradient() { return { addColorStop(offset, color) { stops.push([offset, color]); } }; }
     };
-    drawAstrolabe(ctx, 307, 185, 1090, 460, phase, [], 58, 30);
-    return rotations;
+    drawAstrolabe(ctx, 307, 185, 1090, 460, phase, [{ u: 0.2, v: 0.3, r: 1.8, phase: 0.5, emerald: true }], 58, 30);
+    assert.deepEqual(strokes, []);
+    return stops;
   };
   const paused = frame(.6);
   assert.notDeepEqual(frame(.7), paused);
   assert.deepEqual(frame(.6), paused);
+});
+
+test('meteor head renders directional coma, diffraction spikes, and nucleus without mutating inputs', () => {
+  const calls = [];
+  const grad = () => ({ addColorStop() {} });
+  const ctx = {
+    save() { calls.push('save'); },
+    restore() { calls.push('restore'); },
+    translate(x, y) { calls.push(['translate', x, y]); },
+    rotate(a) { calls.push(['rotate', Number(a.toFixed(2))]); },
+    scale(sx, sy) { calls.push(['scale', sx, sy]); },
+    beginPath() {}, closePath() {}, fill() { calls.push('fill'); },
+    stroke() { calls.push('stroke'); },
+    moveTo() {}, lineTo() {},
+    arc(x, y, r) { calls.push(['arc', x, y, Number(r.toFixed(2))]); },
+    createRadialGradient: grad,
+    createLinearGradient: grad
+  };
+  drawMeteorHead(ctx, 120, 80, -0.5, 6.2, '#62f2c8', 0.95, { focused: false, isLight: false, phase: 0.2 });
+  const baseSpikes = calls.filter(c => c === 'fill').length;
+  assert.equal(calls.filter(c => c === 'stroke').length, 0);
+  assert.deepEqual(calls.find(c => Array.isArray(c) && c[0] === 'translate'), ['translate', 120, 80]);
+
+  calls.length = 0;
+  drawMeteorHead(ctx, 120, 80, -0.5, 6.2, '#62f2c8', 1, { focused: true, isLight: false, phase: 0.2 });
+  const focusSpikes = calls.filter(c => c === 'fill').length;
+  assert.equal(focusSpikes, baseSpikes + 2);
+  assert.equal(calls.filter(c => c === 'stroke').length, 4);
 });

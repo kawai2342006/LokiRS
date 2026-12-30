@@ -28,7 +28,16 @@
 .daily-header .header-actions { grid-column: 1 / -1; width: 100%; }
 .daily-header .daily-controls { width: 100%; flex-direction: row; justify-content: space-between; gap: 6px; }
 .daily-header .date-select-wrap { flex: 0 1 38%; min-width: 120px; }
-.daily-header .daily-select { height: 42px; width: 100%; font-size: 16px; padding: 0 6px; letter-spacing: 0; }
+.daily-header .daily-select {
+  height: auto;
+  min-height: 42px;
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.3;
+  padding: 9px 6px;
+  letter-spacing: 0;
+  align-items: center;
+}
 .daily-header .button.quiet { min-height: 44px; padding-left: 2.5cqw; gap: 5px; font-size: 14px; letter-spacing: 0; }
 .daily-header .btn-text { display: inline; white-space: nowrap; }
 .daily-header .button svg { width: 19px; height: 19px; }
@@ -229,7 +238,7 @@ html:has(#chapterMenu[open]) { overflow: hidden; }
   .mag-table td.numeric { font-size: 12px; letter-spacing: 0; }
   .mag-stock-cell .mag-logo { display: none; }
   .mag-stock-cell { grid-template-columns: 1fr; }
-  .mag-stock-cell > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+  .mag-stock-cell > span:last-child { font-size: 11px; white-space: normal; overflow-wrap: break-word; }
 }
 .news-h3 { font-size: 18px; line-height: 1.5; }
 .site-footer { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
@@ -297,9 +306,11 @@ html:has(#chapterMenu[open]) { overflow: hidden; }
 .rrg-filters select {
   width: 100%;
   min-width: 0;
+  height: auto;
   min-height: var(--target);
-  padding: 0 3px;
-  font: 600 16px var(--serif);
+  padding: 8px 4px;
+  font: 600 16px/1.3 var(--serif);
+  align-items: center;
   border: 1px solid var(--border);
   color: var(--text);
   background: var(--deep);
@@ -349,7 +360,10 @@ html:has(#chapterMenu[open]) { overflow: hidden; }
 #observatory .rrg-speed-btn { flex: 1; min-width: 40px; font-size: 12px; }
 #observatory #rrgMagic { grid-area: 3 / 1 / 4 / -1; justify-self: center; width: 100%; }
 #observatory .theme-callout { font-size: 15px; line-height: 1.7; }
-#observatory:is(:fullscreen,.expanded) {
+#observatory.rrg-full-chart-panel:is(:fullscreen,.expanded) {
+  margin: 0;
+  inset: 0;
+  width: 100%;
   padding: max(6px,var(--safe-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
   overscroll-behavior: contain;
 }
@@ -376,11 +390,12 @@ html:has(#observatory.expanded) { overflow: hidden; }
   #rrgDateLabel { grid-column: 3 / 5; }
 }
 @media (min-width: 700px) {
-  #observatory { margin-inline: 0; }
+  #observatory.rrg-full-chart-panel { margin-inline: 0; }
   #observatory .rrg-toolbar { grid-template-columns: minmax(300px,1fr) minmax(350px,1.2fr); }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   #observatory:is(:fullscreen,.expanded) { --target: 37px; }
+  #observatory:is(:fullscreen,.expanded) .rrg-filters select { padding-block: 6px; }
   #observatory:is(:fullscreen,.expanded) .rrg-toolbar { grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
   #observatory:is(:fullscreen,.expanded) .rrg-playback-bar {
     display: flex;
