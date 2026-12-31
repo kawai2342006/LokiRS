@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./tva/chapters.css?v=3.3.0" media="screen">
   <link rel="stylesheet" href="./tva/mobile.css?v=3.5.5" media="screen and (width < 1024px)">
   <link rel="stylesheet" href="./assets/branches.css?v=1.0.0" media="screen">
+  <link rel="stylesheet" href="./tva/dispatch-archive.css?v=1.0.0" media="screen">
   <script>
     (function () {
       try {
@@ -33,7 +34,7 @@
     })();
   </script>
   <script type="module" src="./assets/motion.js?v=2.3.0"></script>
-  <script type="module" src="./tva/daily.js?v=3.6.1"></script>
+  <script type="module" src="./tva/daily.js?v=3.7.0"></script>
 </head>
 <body id="page-top" class="daily-body">
   <div class="archive-sky" aria-hidden="true"></div>
@@ -189,6 +190,7 @@
             <path d="M8 5h14M8 12h14M8 19h14M2 5h3M2 12h3M2 19h3"/>
           </svg>
         </button>
+        <span id="readingLine" aria-hidden="true"><i></i></span>
       </nav>
     </div>
 
@@ -216,5 +218,12 @@
       </div>
     </footer>
   </div>
+  <dialog id="reportArchive" aria-labelledby="archiveTitle">
+    <header>
+      <div><span class="archive-serial"></span><h2 id="archiveTitle"></h2></div>
+      <button type="button" class="archive-close" aria-label="關閉檔案" autofocus>×</button>
+    </header>
+    <div class="archive-content"></div>
+  </dialog>
 </body>
 </html>

@@ -7,6 +7,7 @@
    ========================================================================== */
 
 import { branchDiagram } from '../assets/branches.js?v=1.0.0';
+import { createDispatchArchive, stockFile } from './dispatch-archive.js?v=1.0.0';
 import { arrangeLabels, arrangeMobileLabels, mobileMeteorInks, timelineFor, drawAstrolabe, drawLightTrail, drawMeteorHead, touchView, trajectoryExtent, fitTrajectories } from './observatory.js?v=3.6.1';
 
 const desktop = matchMedia('(min-width: 1024px)');
@@ -21,6 +22,7 @@ const glyphs = {
   orbit: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM2 19C-2 13 20 1 22 5S5 23 2 19ZM12 11v2',
   wire: 'M3 4h15v16H5a2 2 0 0 1-2-2zM18 9h3v9a2 2 0 0 1-2 2H8M7 8h7m-7 4h7m-7 4h4',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l4 2M12 3v1m0 16v1M3 12h1m16 0h1',
+  star: 'M12 2 15 8.5 22 9.5 17 14.5 18.25 21.5 12 18.1 5.75 21.5 7 14.5 2 9.5 9 8.5Z',
   focus: 'M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   screen: 'M3 9V4h6m6 0h6v5m0 6v5h-6M9 20H3v-5',
   note: 'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5'
@@ -274,7 +276,7 @@ function setupPinnedJumpbar() {
   }
 }
 
-function jumpToSection(targetId) {
+function jumpToSection(targetId, anchor = null) {
   if (!targetId) return;
   jumpLockUntil = Date.now() + 850;
   if (targetId === 'page-top') {
@@ -283,7 +285,7 @@ function jumpToSection(targetId) {
     try { window.history.replaceState(null, '', location.href.split('#')[0]); } catch {}
     return;
   }
-  const target = document.getElementById(targetId);
+  const target = anchor || document.getElementById(targetId);
   if (!target) return;
   const bar = document.getElementById('dailyJumpbar');
   const offset = (bar ? bar.getBoundingClientRect().height : 50) + 14;
@@ -456,9 +458,21 @@ async function loadReport(date) {
   applyReport(report);
 }
 
+const archive = createDispatchArchive({
+  esc, fmtPct, signClass, icon, logo:renderCompanyLogo, quadrants:Q_ZH,
+  follow: followMeteor, readNews: openStory
+});
+
+function fileButton(ticker) {
+  return `<button type="button" class="dossier-link" data-dossier="${esc(ticker)}" aria-haspopup="dialog">
+    ${icon('file')} ${esc(ticker)} 檔案 <span aria-hidden="true">↗</span>
+  </button>`;
+}
+
 function applyReport(report) {
   const dateChanged = state.report && state.report.report_date !== report.report_date;
   state.report = report;
+  archive.setReport(report);
   state.magSelected = report.mag9?.stocks?.[0]?.ticker || null;
   state.heatTheme = null;
   state.heatFilter = 'all';
@@ -576,6 +590,7 @@ function renderHero(r) {
 
     return `
       <div class="daily-kpi-tile tilt-card">
+        ${archive.index(idx.symbol) ? `<button type="button" class="monitor-open" data-replay="${esc(idx.symbol)}" aria-haspopup="dialog" aria-label="回看 ${esc(idx.name)} 收市走勢" title="回看收市走勢">${icon('focus')}</button>` : ''}
         <svg class="pc-only monitor-frame" aria-hidden="true" viewBox="0 0 360 250" preserveAspectRatio="none" fill="none">
           <path class="monitor-rim" d="M19 5H341L355 19V231L341 245H19L5 231V19Z"/>
           <path class="monitor-current" pathLength="1000" d="M17 2H343L358 17V233L343 248H17L2 233V17Z"/>
@@ -603,6 +618,16 @@ function renderHero(r) {
   }).join('');
   return `
     <div class="dispatch-hero is-${status}">
+      ${archive.firstIndex() ? `<button type="button" class="tree-key" data-replay="${esc(archive.firstIndex())}" aria-label="世界樹 · 回看指數時間線" aria-haspopup="dialog">
+        <svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="currentColor">
+          <circle class="key-halo" cx="40" cy="40" r="36" stroke-dasharray="1 3.71" stroke-width="4"/>
+          <circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="27" stroke-opacity=".72"/>
+          <path d="M40 1 44 8 40 15 36 8ZM40 79 44 72 40 65 36 72ZM1 40 8 36 15 40 8 44ZM79 40 72 36 65 40 72 44Z"/>
+          <path class="key-glass" d="M28 24H52L31 56H49L28 24ZM28 56H52" stroke-width="2.1"/>
+          <path d="M34 28H46L40 37ZM34 53H46L40 46Z" fill="currentColor"/>
+        </svg>
+        <span>回看走勢</span>
+      </button>` : ''}
       <div class="page-heading">
         <div>
           <p class="eyebrow">
@@ -822,6 +847,7 @@ function updateMag9UI() {
         <div>
           <strong style="color:var(--text);">${esc(cur.name)}（$${Number(cur.close).toFixed(2)} · 今日 <span class="${signClass(cur.chg_1d)}">${esc(fmtPct(cur.chg_1d))}</span> · 5日 <span class="${signClass(cur.chg_5d)}">${esc(fmtPct(cur.chg_5d))}</span>）</strong>
           <p style="margin-top:4px;font-size:13px;line-height:1.72;color:var(--text);opacity:.92;">${esc(cur.note || '暫無單股點評。')}</p>
+          ${fileButton(cur.ticker)}
         </div>
       </div>`;
   }
@@ -864,6 +890,7 @@ function updateMag9UI() {
       const note = detail.insertCell();
       note.colSpan = 4;
       note.textContent = list.find(s => s.ticker === ticker)?.note || '暫無單股點評。';
+      note.insertAdjacentHTML('beforeend', fileButton(ticker));
       row.after(detail);
       const control = row.querySelector('.mag-details');
       control.setAttribute('aria-expanded', 'true');
@@ -975,11 +1002,12 @@ function updateHeatUI() {
     const w = Math.max(6, Math.round((s.heat / maxHeat) * 100));
     return `
       <div class="heat-card ${hi ? 'highlighted' : ''} ${dim ? 'dimmed' : ''}">
+        <button type="button" class="heat-open" data-dossier="${esc(s.ticker)}" aria-haspopup="dialog" aria-label="查看 ${esc(s.ticker)} ${esc(s.name)} 檔案" title="查看單股檔案"></button>
         <span class="heat-rank">${String(s.rank).padStart(2, '0')}</span>
         <div style="min-width:0;">
           <div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;">
             <strong style="font-size:14px;">${esc(s.name)}</strong>
-            <span class="numeric" style="font-size:11.5px;color:var(--muted);">${esc(s.ticker)}</span>
+            <span class="numeric heat-symbol" style="font-size:11.5px;color:var(--muted);">${esc(s.ticker)}</span>
           </div>
           <div class="heat-meter">
             <div class="heat-bar-track"><div class="heat-bar-fill" style="width:${w}%"></div></div>
@@ -1180,6 +1208,7 @@ function renderSectionMovers(r) {
                 </div>
                 <div class="close-gauge"><div class="close-gauge-pass"></div><div class="close-gauge-pin" style="left:${Math.min(98, Math.max(2, cp))}%;background:var(--positive);"></div></div>
                 ${m.note ? `<p style="font-size:13px;margin-top:8px;">${esc(m.note)}</p>` : ''}
+                ${m.ticker ? fileButton(m.ticker) : ''}
               </div>`;
           }).join('')}
         </div>
@@ -2357,6 +2386,7 @@ function renderRrgDeck(rrg) {
         </div>
         <div class="numeric" style="font-size:11px;color:var(--muted);padding-top:8px;border-top:1px dashed var(--border-soft);white-space:normal;line-height:1.65;">
           6 日象限路徑：${esc(pathStr)}
+          ${fileButton(sel.ticker)}
         </div>
       </div>`;
   } else {
@@ -2431,6 +2461,30 @@ function renderRrgDeck(rrg) {
   });
 }
 
+// The file opens a specific sample or starts the existing player. The unselected
+// panorama remains the initial state on every report.
+function followMeteor(ticker, phase) {
+  const rrg = state.report.rrg;
+  const stock = rrg?.stocks?.find(s => s.ticker === ticker);
+  if (!stock || rrg.status !== 'ready') return;
+  if (state.rrgFilterGroup !== stock.group) state.rrgFilterGroup = 'all';
+  if (state.rrgFilterQuad !== stock.q1) state.rrgFilterQuad = 'all';
+  stopRrgLoop();
+  resetRrgView();
+  state.rrgSelected = ticker;
+  state.rrgHovered = null;
+  state.rrgHoldTimer = 0;
+  state.rrgPhase = phase ?? (state.rrgDirection < 0 ? rrg.dates.length - 1 : 0);
+  syncRrgFilterButtons();
+  renderRrgDeck(rrg);
+  drawRrgFrame();
+  if (phase === null) startRrgLoop();
+  const panel = document.getElementById('observatory');
+  panel.tabIndex = -1;
+  panel.focus({preventScroll:true});
+  jumpToSection('sec-rrg', panel);
+}
+
 function syncRrgFilterButtons() {
   const rrg = state.report.rrg;
   if (state.rrgSelected && !getVisibleRrgStocks(rrg).some(s => s.ticker === state.rrgSelected)) {
@@ -2475,6 +2529,20 @@ function renderSectionNews(r) {
     </section>`;
 }
 
+function openStory(index) {
+  const item = state.report.news[index];
+  if (!item) return;
+  if (state.newsCat !== 'all' && state.newsCat !== item.category) {
+    document.querySelector('[data-news-cat="all"]').click();
+  }
+  const card = document.querySelector(`[data-story-id="${index}"]`);
+  if (!card) return;
+  const trigger = card.querySelector('.news-trigger');
+  if (!card.classList.contains('open')) trigger.click();
+  trigger.focus({preventScroll:true});
+  jumpToSection('sec-news', card);
+}
+
 function updateNewsUI() {
   const wrap = document.getElementById('newsListWrap');
   if (!wrap || !state.report?.news) return;
@@ -2483,15 +2551,20 @@ function updateNewsUI() {
   wrap.innerHTML = list.map((n) => {
     const pills = (n.tickers || []).map((t) => {
       const cls = String(t.chg).startsWith('+') || t.chg === '利好' ? 'positive' : String(t.chg).startsWith('-') || String(t.chg).startsWith('−') ? 'negative' : '';
-      return `<span class="news-sym-pill">${esc(t.sym)} <span class="${cls}">${esc(t.chg)}</span></span>`;
+      const text = `${esc(t.sym)} <span class="${cls}">${esc(t.chg)}</span>`;
+      const alias = {SPX:'^GSPC', DJI:'^DJI', IXIC:'^IXIC', VIX:'^VIX'}[t.sym] || t.sym;
+      const action = archive.index(alias) ? `data-replay="${esc(alias)}"`
+        : stockFile(state.report, t.sym) ? `data-dossier="${esc(t.sym)}"` : '';
+      return action ? `<button type="button" class="news-sym-pill" ${action} aria-haspopup="dialog">${text} ↗</button>`
+        : `<span class="news-sym-pill">${text}</span>`;
     }).join('');
     return `
-      <article class="news-card ${state.expandAll ? 'open' : ''}">
+      <article class="news-card ${state.expandAll ? 'open' : ''}" data-story-id="${state.report.news.indexOf(n)}">
+        <div class="news-top">
+          <span class="arch-tag">${esc(n.category)}</span>
+          <div class="news-pills">${pills}</div>
+        </div>
         <button type="button" class="news-trigger" aria-expanded="${state.expandAll ? 'true' : 'false'}">
-          <div class="news-top">
-            <span class="arch-tag">${esc(n.category)}</span>
-            <div class="news-pills">${pills}</div>
-          </div>
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
             <h3 class="news-h3">${esc(n.headline)}</h3>
             <span class="acc-arrow" aria-hidden="true">▾</span>
@@ -2529,6 +2602,7 @@ function renderSectionUpcoming(r) {
         : '';
     return `
       <div class="cal-node ${isHi ? 'is-high' : ''}">
+        <button type="button" class="calendar-star" aria-label="標記關注 ${esc(ev.date)} ${esc(ev.event)}" aria-pressed="false">${icon('star')}</button>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
           <span class="numeric" style="font-size:11.5px;color:var(--accent);">${esc(ev.date)} · ${esc(ev.time_hkt)}（${esc(ev.time_et)}）</span>
           ${badge}
@@ -2557,9 +2631,10 @@ function renderSectionUpcoming(r) {
       <div class="bento-two">
         <article class="panel daily-panel">
           <p class="panel-code">CALENDAR / ECONOMIC TELEMETRY</p>
-          <div class="panel-heading">
+          <div class="panel-heading calendar-heading">
             <h3>${icon('clock')} 經濟日曆</h3>
             <span class="source-tag">HKT / ET 雙時間</span>
+            <button type="button" id="calendarFilter" hidden></button>
           </div>
           <div class="cal-timeline">${calHtml}</div>
         </article>
@@ -2581,10 +2656,56 @@ function renderSectionUpcoming(r) {
     </section>`;
 }
 
+// Stars belong to this edition. Keep event names, dates and time together if
+// a corrected report changes the ordering of its calendar.
+function bindCalendar(report) {
+  const filter = document.getElementById('calendarFilter');
+  const stars = [...document.querySelectorAll('.calendar-star')];
+  const storageKey = 'tva.calendar.' + report.report_date;
+  const keys = (report.upcoming?.calendar || []).map(e => JSON.stringify([e.date, e.time_hkt, e.event]));
+  let marked = new Set();
+  let onlyMarked = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved)) marked = new Set(saved.filter(key => keys.includes(key)));
+  } catch { /* Still usable in private browsing. */ }
+
+  function sync() {
+    if (!marked.size) onlyMarked = false;
+    stars.forEach((star, i) => {
+      const on = marked.has(keys[i]);
+      star.setAttribute('aria-pressed', String(on));
+      star.title = on ? '取消標記' : '標記關注';
+      star.closest('.cal-node').hidden = onlyMarked && !on;
+    });
+    filter.hidden = !marked.size;
+    filter.previousElementSibling.hidden = !!marked.size;
+    filter.textContent = onlyMarked ? '顯示全部 (' + keys.length + ')' :
+      '只看標記 (' + marked.size + ')';
+    document.querySelectorAll('[data-jump="sec-upcoming"]').forEach(item => {
+      item.classList.toggle('has-stars', marked.size > 0);
+    });
+  }
+  filter.addEventListener('click', () => { onlyMarked = !onlyMarked; sync(); });
+  stars.forEach((star, i) => star.addEventListener('click', () => {
+    const key = keys[i];
+    if (marked.has(key)) marked.delete(key);
+    else marked.add(key);
+    try {
+      if (marked.size) localStorage.setItem(storageKey, JSON.stringify([...marked]));
+      else localStorage.removeItem(storageKey);
+    } catch { /* Storage is optional. */ }
+    sync();
+    if (onlyMarked && !marked.has(key)) filter.focus({preventScroll:true});
+  }));
+  sync();
+}
+
 /* --------------------------------------------------------------------------
    Event Wiring & Scroll Spy
    -------------------------------------------------------------------------- */
 function bindSectionEvents() {
+  bindCalendar(state.report);
   document.querySelectorAll('.acc-trigger').forEach((btn) => {
     btn.addEventListener('click', () => {
       const item = btn.closest('.acc-item');
@@ -2740,9 +2861,13 @@ function setupScrollSpy() {
     scrollSpy.signal.addEventListener('abort', () => scenes.disconnect(), { once: true });
   }
   const bar = document.getElementById('dailyJumpbar');
+  const line = document.getElementById('readingLine');
   let queued = false;
   const sync = () => {
     queued = false;
+    const distance = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    const progress = Math.max(0, Math.min(1, window.scrollY / distance));
+    line.style.transform = `translateX(${(progress - 1) * 100}%)`;
     if (Date.now() < jumpLockUntil || !sections.length) return;
     const edge = Math.max(bar.offsetHeight + 60, Math.min(240, innerHeight * .32));
     const end = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
@@ -2758,6 +2883,11 @@ function setupScrollSpy() {
     window.addEventListener(type, queue, { passive: true, signal: scrollSpy.signal });
   }
   window.addEventListener('scrollend', () => { jumpLockUntil = 0; queue(); }, { signal: scrollSpy.signal });
+  if ('ResizeObserver' in window) {
+    const size = new ResizeObserver(queue);
+    size.observe(document.getElementById('dashboard'));
+    scrollSpy.signal.addEventListener('abort', () => size.disconnect(), {once:true});
+  }
   setActiveJump(sections[0]?.id);
   sync();
 }
