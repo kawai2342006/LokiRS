@@ -1,10 +1,10 @@
-import {sparkline, comparisonChart, escapeHTML as esc} from './charts.js?v=1.2.0';
+import {sparkline, comparisonChart, escapeHTML as esc} from './charts.js?v=1.3.0';
 import {validatePublishedSnapshot, createAutoRefresh} from './publication.js?v=1.4.0';
 
 export function createHome(options) {
   const doc=options.document, win=options.window, root=doc.querySelector('#home-section');
   const groups={equity:'美股指數',region:'地區市場',sector:'產業板塊',bond:'債券',fx:'外匯',commodity:'商品及相關 ETF',crypto:'加密貨幣'};
-  const state={data:null,search:'',group:'',sort:'score',direction:-1,loading:false,auto:read('auto',true),expandedPulse:false};
+  const state={data:null,search:'',group:'',full:false,period:'1',sort:'score',direction:-1,loading:false,auto:read('auto',true),expandedPulse:false};
   const $=selector=>root.querySelector(selector);
   const finite=Number.isFinite;
   const number=(v,n=2)=>finite(v)?v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
@@ -26,7 +26,13 @@ export function createHome(options) {
       <details class="home-block" id="home-brief" data-home-fold="brief"${open('brief')}><summary class="home-block-title"><span><span class="panel-code">DISPATCH / 01</span><h2>今日行情重點</h2></span><span class="home-summary-extra">規則生成 <i>−</i></span></summary><div class="home-block-body" id="home-brief-content"></div></details>
       <details class="home-block" id="home-pulse" data-home-fold="pulse"${open('pulse')}><summary class="home-block-title"><span><span class="panel-code">VARIANT WATCH / 02</span><h2>RS Pulse <span class="home-title-aside">市場異動</span></h2></span><span class="home-summary-extra">美股 ${d.pulse.universeCount} 隻 <i>−</i></span></summary><div class="home-block-body"><div id="home-pulse-content"></div><p class="panel-footnote">目前掃描現有美股股票池，日期 ${esc(d.pulse.asOf||'—')}。排名及門檻由 LokiRS 重算。</p></div></details>
       <details class="home-block" id="home-flows" data-home-fold="flows"${open('flows')}><summary class="home-block-title"><span><span class="panel-code">CAPITAL FLOW / 03</span><h2>資金流資料</h2></span><span class="home-summary-extra">穩定幣 · BTC · 南向 <i>−</i></span></summary><div class="home-block-body" id="home-flows-content"></div></details>
-      <section class="home-matrix" id="cross-market-rankings"><div class="section-heading"><div><span class="section-number">04</span><h2>跨市場資金流向</h2></div><button class="button quiet" id="home-export">↓ 匯出 CSV</button></div><div class="home-matrix-intro"><span class="file-tab">vs 32 項資產中位數</span><p>比較相同起訖日期的表現差距。跨市場收市時間不同，排名反映相對動能。${d.meta.reconstructedDailyCount?`其中 ${d.meta.reconstructedDailyCount} 項使用已完成小時線重建收市。`:''}</p></div><div class="home-matrix-controls"><label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="home-search" type="search" value="${esc(state.search)}" placeholder="搜尋市場、代號…" aria-label="搜尋跨市場資產"><kbd>/</kbd></label><select id="home-group" aria-label="跨市場分類"><option value="">全部市場</option>${Object.entries(groups).map(([key,label])=>`<option value="${key}"${state.group===key?' selected':''}>${label}</option>`).join('')}</select><span class="home-result-count" id="home-result-count"></span></div><div class="table-hint"><span>點欄名排序 · 點代號查看走勢 · 複製 TradingView 代號</span><span>超額單位：百分點（pp） · Δ5D：五個交易日的名次差</span></div><div class="table-scroll home-table-scroll" role="region" tabindex="0" aria-label="可捲動的跨市場排名"><table id="home-table"><thead><tr>${[['rank','#'],['rankDelta5d','Δ5D']].map(([key,label])=>`<th data-home-sort="${key}"><button>${label} <span>↕</span></button></th>`).join('')}<th class="asset-col">市場 / 資產</th>${[['score','LokiRS'],['1','1D'],['5','5D'],['20','20D'],['60','60D']].map(([key,label])=>`<th data-home-sort="${key}" title="${key==='score'?'公開替代公式，並非原站 LazyRS 分數':'相同日期回報減去當期有效資產中位數'}"><button>${label} <span>↕</span></button><span class="column-sub">${key==='score'?'近似綜合分數':'超額'}</span></th>`).join('')}<th class="spark-col">RS 線<span class="column-sub">21 個 SPY 交易日</span></th></tr></thead><tbody id="home-market-body"></tbody></table></div><div id="home-no-results" class="empty-state" hidden><h3>沒有符合條件的市場</h3><p>試試其他名稱或清除分類。</p><button class="button" id="home-reset">重設篩選</button></div><p class="panel-footnote">跨市場資料 ${esc(d.asOf)} · 有效 ${d.meta.currentCount}/${d.meta.universeCount}。各時段樣本數：1D ${d.sampleCounts['1']} · 5D ${d.sampleCounts['5']} · 20D ${d.sampleCounts['20']} · 60D ${d.sampleCounts['60']}。</p></section>
+      <section class="home-matrix" id="cross-market-rankings"><div class="section-heading"><div><span class="section-number">04</span><h2>跨市場資金流向</h2></div><button class="button quiet" id="home-export">↓ 匯出 CSV</button></div><div class="home-matrix-intro"><span class="file-tab">vs 32 項資產中位數</span><p>比較相同起訖日期的表現差距。跨市場收市時間不同，排名反映相對動能。${d.meta.reconstructedDailyCount?`其中 ${d.meta.reconstructedDailyCount} 項使用已完成小時線重建收市。`:''}</p></div><div class="home-matrix-controls"><label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="home-search" type="search" value="${esc(state.search)}" placeholder="搜尋市場、代號…" aria-label="搜尋跨市場資產"><kbd>/</kbd></label><select id="home-group" aria-label="跨市場分類"><option value="">全部市場</option>${Object.entries(groups).map(([key,label])=>`<option value="${key}"${state.group===key?' selected':''}>${label}</option>`).join('')}</select><span class="home-result-count" id="home-result-count"></span></div><div class="table-hint"><span>點欄名排序 · 點代號查看走勢 · 複製 TradingView 代號</span><span>超額單位：百分點（pp） · Δ5D：五個交易日的名次差</span></div><div class="rs-mobile matrix-options">
+        <select id="home-return" aria-label="跨市場超額回報時段"${state.full?' hidden':''}>${['1','5','20','60'].map(p=>`<option value="${p}"${state.period===p?' selected':''}>${p}D 超額</option>`).join('')}</select>
+        <div class="segmented" role="group" aria-label="跨市場欄位模式">
+          <button type="button" data-matrix-mode="compact" aria-pressed="${!state.full}" class="${state.full?'':'selected'}">精簡欄位</button>
+          <button type="button" data-matrix-mode="full" aria-pressed="${state.full}" class="${state.full?'selected':''}">完整 9 欄</button>
+        </div></div>
+      <div class="table-scroll home-table-scroll${state.full?'':' matrix-compact'}" data-period="${state.period}" role="region" tabindex="0" aria-label="可捲動的跨市場排名"><table id="home-table"><thead><tr>${[['rank','#'],['rankDelta5d','Δ5D']].map(([key,label])=>`<th data-home-sort="${key}"><button>${label} <span>↕</span></button></th>`).join('')}<th class="asset-col">市場 / 資產</th>${[['score','LokiRS'],['1','1D'],['5','5D'],['20','20D'],['60','60D']].map(([key,label])=>`<th data-home-sort="${key}" title="${key==='score'?'公開替代公式，並非原站 LazyRS 分數':'相同日期回報減去當期有效資產中位數'}"><button>${label} <span>↕</span></button><span class="column-sub">${key==='score'?'近似綜合分數':'超額'}</span></th>`).join('')}<th class="spark-col">RS 線<span class="column-sub">21 個 SPY 交易日</span></th></tr></thead><tbody id="home-market-body"></tbody></table></div><div id="home-no-results" class="empty-state" hidden><h3>沒有符合條件的市場</h3><p>試試其他名稱或清除分類。</p><button class="button" id="home-reset">重設篩選</button></div><p class="panel-footnote">跨市場資料 ${esc(d.asOf)} · 有效 ${d.meta.currentCount}/${d.meta.universeCount}。各時段樣本數：1D ${d.sampleCounts['1']} · 5D ${d.sampleCounts['5']} · 20D ${d.sampleCounts['20']} · 60D ${d.sampleCounts['60']}。</p></section>
       <div class="home-reading-grid"><section class="home-reading"><div class="section-heading"><div><span class="section-number">05</span><h2>市場閱讀檔案</h2></div>${source(d.articles,'Lazybeanz 原文')}</div><p class="home-reading-note">外部作者文章 · ${d.articles.status==='ok'?'公開 RSS':'標題快照，來源暫未更新'}</p><div class="home-articles">${(d.articles.items||[]).map((a,i)=>`<a href="${esc(safeURL(a.url))}" target="_blank" rel="noopener"><span class="home-article-index">${String(i+1).padStart(2,'0')}</span><span><strong>${esc(a.title)}</strong><small>${esc(a.date)} / SUBSTACK</small></span><span class="home-article-arrow">↗</span></a>`).join('')||'<p class="unavailable-note">文章來源暫未提供，請到原作者網站閱讀。</p>'}</div></section><section class="home-faq"><div class="section-heading"><div><span class="section-number">06</span><h2>情報使用說明</h2></div></div><details open><summary>LokiRS 主頁應該點睇？</summary><p>先看市場寬度及波動，再觀察跨市場排名與五日輪動；想研究個股，可由異動卡進入美股排名。</p></details><details><summary>RS 同 RSI 有咩分別？</summary><p>RS 比較資產與基準的回報差距；RSI 量度單一資產自身的升跌速度，兩者用途不同。</p></details><details><summary>「資金流向」係真實成交資金嗎？</summary><p>跨市場表以相對表現呈現輪動，並非資金淨流入的直接量度。南向欄才是買入減賣出的成交數據；穩定幣欄反映供應變化。</p></details><details><summary>分數同原站會完全一樣嗎？</summary><p>原站完整權重未公開核實。LokiRS 使用可查核的獨立公式、32 項資產池及日線錨點；來源、時點和公式差異都可能影響名次。</p></details><details><summary>網站會幾耐更新？</summary><p>自動檢查每 60 秒重讀已發布快照。真正抓價由 Python／GitHub Actions 執行，預設每天一次；每項資料保留自己的觀測日期。</p></details><button class="button home-stock-cta" data-home-view="stocks">進入全部美股排名 <span>→</span></button></section></div>
       <details class="home-rules"><summary>公開公式、時段及資料來源</summary><div><p><strong>主頁分數：</strong>${Object.entries(d.meta.scoreWeights).map(([p,w])=>`${w} × 超額 ${p}D`).join(' + ')}。超額 = 資產回報 − 當期有效資產回報中位數；至少 80% 有效樣本才計算。</p><p>1D／5D／20D／60D 的共同起日：${Object.entries(d.periodFrom).map(([p,date])=>`${p}D ${date}`).join(' · ')}；終日 ${d.asOf}。缺相同起訖資料不填補。Δ5D 對照 ${d.previousRankDate}，固定使用目前 32 項資產。</p><p>報價採原貨幣，回報以 Yahoo 股息及拆股調整日線計算。香港、外匯與加密收市時間不同。日線缺值時，只有完整同日小時線及價格調整紀錄可核對，才重建收市價並另列標示。行情卡各用自己的收市資料；BTC 卡採 UTC 日。RS 線以每日中位數回報建立參考指數，再計價格比值。</p><p>資料來源：Yahoo Finance、CBOE VIX、CoinGecko、DefiLlama、HKEX。文章只保留原作者公開標題與連結。原站會員項目不在本頁範圍。</p></div></details>`;
     renderBrief();renderPulse();renderFlows();renderMatrix();
@@ -87,7 +93,7 @@ export function createHome(options) {
   function showMarket(symbol){
     const r=state.data?.rows.find(row=>row.symbol===symbol);if(!r)return;
     const content=doc.querySelector('#market-content');
-    content.innerHTML=`<div class="detail-heading"><div><h2>${esc(r.symbol)}<span>${esc(r.name)}</span></h2><p>${esc(groups[r.group]||'')} · ${esc(r.asOf||'缺資料')} · ${esc(r.timezone||'—')}</p></div><div><strong>${number(r.price,r.group==='fx'&&r.symbol!=='UUP'?4:r.symbol==='BTC'?0:2)}</strong><span>${esc(r.currency||'—')}</span></div></div><div class="detail-metrics">${['1','5','20','60'].map(p=>`<div><span>${p}D 超額</span><b class="${cls(r.excess[p])}">${pp(r.excess[p])}</b></div>`).join('')}</div>${comparisonChart([{name:r.symbol,points:r.history.map(p=>({date:p.date,value:p.close}))}],{width:850,height:300,label:'資產股息及拆股調整收市價，首日為 100'})}<div class="detail-meta">${r.dailyCloseReconstructed?'<p>收市重建：日線缺值，使用同日已完成小時線收市價。</p>':''}<p>本詳情使用跨市場共同日期，行情卡可能採較新的完整日線。圖表顯示此資產自身回報；表格超額另減去 32 項資產池的當期中位數。不同資產的本地收市時間不一致。</p><p>1D／5D／20D／60D 的絕對回報：${['1','5','20','60'].map(p=>pp(r.absolute[p])).join(' / ')}。跨市場綜合分數 ${signed(r.score)}，屬公開近似公式。</p></div><div class="dialog-bottom"><button class="button" id="home-add-compare" data-market-symbol="${esc(r.symbol)}">＋ 加入走勢比較</button><a class="external-link" href="https://finance.yahoo.com/quote/${encodeURIComponent(r.providerSymbol)}/" target="_blank" rel="noopener">Yahoo Finance ↗</a></div>`;
+    content.innerHTML=`<div class="detail-heading"><div><h2>${esc(r.symbol)}<span>${esc(r.name)}</span></h2><p>${esc(groups[r.group]||'')} · ${esc(r.asOf||'缺資料')} · ${esc(r.timezone||'—')}</p></div><div><strong>${number(r.price,r.group==='fx'&&r.symbol!=='UUP'?4:r.symbol==='BTC'?0:2)}</strong><span>${esc(r.currency||'—')}</span></div></div><div class="detail-metrics">${['1','5','20','60'].map(p=>`<div><span>${p}D 超額</span><b class="${cls(r.excess[p])}">${pp(r.excess[p])}</b></div>`).join('')}</div>${comparisonChart([{name:r.symbol,points:r.history.map(p=>({date:p.date,value:p.close}))}],{width:850,height:300,viewportWidth:win.innerWidth,label:'資產股息及拆股調整收市價，首日為 100'})}<div class="detail-meta">${r.dailyCloseReconstructed?'<p>收市重建：日線缺值，使用同日已完成小時線收市價。</p>':''}<p>本詳情使用跨市場共同日期，行情卡可能採較新的完整日線。圖表顯示此資產自身回報；表格超額另減去 32 項資產池的當期中位數。不同資產的本地收市時間不一致。</p><p>1D／5D／20D／60D 的絕對回報：${['1','5','20','60'].map(p=>pp(r.absolute[p])).join(' / ')}。跨市場綜合分數 ${signed(r.score)}，屬公開近似公式。</p></div><div class="dialog-bottom"><button class="button" id="home-add-compare" data-market-symbol="${esc(r.symbol)}">＋ 加入走勢比較</button><a class="external-link" href="https://finance.yahoo.com/quote/${encodeURIComponent(r.providerSymbol)}/" target="_blank" rel="noopener">Yahoo Finance ↗</a></div>`;
     content.querySelector('#home-add-compare').addEventListener('click',()=>{doc.querySelector('#market-dialog').close();options.onCompare(r.symbol);});
     doc.querySelector('#market-dialog').showModal();
   }
@@ -123,8 +129,29 @@ export function createHome(options) {
       if(win.navigator.clipboard?.writeText)win.navigator.clipboard.writeText(button.dataset.homeCopy).then(()=>options.toast('已複製 '+button.dataset.homeCopy),()=>options.toast('請手動複製：'+button.dataset.homeCopy));
       else options.toast('請手動複製：'+button.dataset.homeCopy);
     }
+    if(button.dataset.matrixMode){
+      state.full=button.dataset.matrixMode==='full';
+      const region=$('.home-table-scroll');
+      region.classList.toggle('matrix-compact',!state.full);
+      region.scrollLeft=0;
+      $('#home-return').hidden=state.full;
+      root.querySelectorAll('[data-matrix-mode]').forEach(b=>{
+        b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',String(b===button));
+      });
+      if(!state.full&&state.sort==='rankDelta5d'){
+        state.sort='score';state.direction=-1;region.scrollTop=0;renderMatrix();
+      }
+    }
     const th=button.closest('[data-home-sort]');
-    if(th){const key=th.dataset.homeSort;state.direction=state.sort===key?-state.direction:key==='rank'?1:-1;state.sort=key;renderMatrix();}
+    if(th){
+      const key=th.dataset.homeSort;
+      state.direction=state.sort===key?-state.direction:key==='rank'?1:-1;state.sort=key;
+      if(['1','5','20','60'].includes(key)){
+        state.period=key;$('#home-return').value=key;$('.home-table-scroll').dataset.period=key;
+      }
+      $('.home-table-scroll').scrollTop=0;
+      renderMatrix();
+    }
     if(button.id==='home-auto'){state.auto=!state.auto;save('auto',state.auto);button.setAttribute('aria-pressed',String(state.auto));button.textContent=state.auto?'自動檢查 60s':'自動檢查已暫停';}
     if(button.id==='home-pulse-more'){state.expandedPulse=!state.expandedPulse;renderPulse();}
     if(button.id==='home-export')exportCSV();
@@ -132,7 +159,16 @@ export function createHome(options) {
     if(button.id==='home-reset'){state.search='';state.group='';$('#home-search').value='';$('#home-group').value='';renderMatrix();}
   });
   root.addEventListener('input',event=>{if(event.target.id==='home-search'){state.search=event.target.value.trim();renderMatrix();}});
-  root.addEventListener('change',event=>{if(event.target.id==='home-group'){state.group=event.target.value;renderMatrix();}});
+  root.addEventListener('change',event=>{
+    if(event.target.id==='home-group'){state.group=event.target.value;renderMatrix();}
+    if(event.target.id==='home-return'){
+      if(state.sort===state.period)state.sort=event.target.value;
+      state.period=event.target.value;
+      $('.home-table-scroll').dataset.period=state.period;
+      $('.home-table-scroll').scrollTop=0;
+      renderMatrix();
+    }
+  });
   root.addEventListener('toggle',event=>{if(event.target.dataset.homeFold)save(event.target.dataset.homeFold,event.target.open);},true);
   const monitor=createAutoRefresh({window:win,document:doc,enabled:()=>state.auto,active:()=>options.getView()==='home',load:()=>load(false)});
   return {load, get data(){return state.data;}, focusSearch(){const input=$('#home-search');if(input)input.focus();}, destroy(){monitor.dispose();}};

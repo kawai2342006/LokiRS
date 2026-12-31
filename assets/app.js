@@ -1,7 +1,7 @@
-import {sparkline, comparisonChart, palette, seriesDashes, escapeHTML as esc} from './charts.js?v=1.2.0';
+import {sparkline, comparisonChart, palette, seriesDashes, escapeHTML as esc} from './charts.js?v=1.3.0';
 import {STRATEGY_PRESETS, filterRankings, formatMarketCap, marketCapTitle, summarizeRankings, renderRankingDashboard} from './rankings.js?v=1.8.1';
-import {createRankingUI} from './ranking-ui.js?v=1.8.0';
-import {createHome} from './home.js?v=1.5.0';
+import {createRankingUI} from './ranking-ui.js?v=1.9.0';
+import {createHome} from './home.js?v=1.6.0';
 import {branchDiagram} from './branches.js?v=1.0.0';
 import {createSentiment} from './sentiment.js?v=1.8.0';
 import {createSnapshotLoader, publicationAge, reloadMessage, createAutoRefresh} from './publication.js?v=1.6.1';
@@ -18,8 +18,10 @@ const storage = {
   set(key, value) { try { localStorage.setItem('lokirs:'+key,JSON.stringify(value)); } catch { /* private browsing */ } }
 };
 const readView = () => {const tab=new URLSearchParams(location.search).get('tab');return ['home','stocks','watchlist','compare'].includes(tab)?tab:location.hash==='#rankings'?'stocks':'home';};
-const state = {data:null, snapshotMode:storage.get('snapshot-mode','close')==='intraday'?'intraday':'close', view:readView(), search:'', exactSymbol:null, sector:'', sectorTop:0, metric:'score', operator:'gte', value:'', capUnit:1e9, streak:false,
-  long:false, resilient:false, perp:false, preset:'', tableColumns:storage.get('table-columns','compact')==='full'?'full':'compact', sort:'score', direction:-1, page:1, pageSize:50, dashboardSort:'count', dashboardDirection:-1,
+const phone = window.matchMedia('(max-width: 780px)');
+const columnPreference=()=>phone.matches?'mobile-table-columns':'table-columns';
+const state = {mobile:phone.matches,data:null, snapshotMode:storage.get('snapshot-mode','close')==='intraday'?'intraday':'close', view:readView(), search:'', exactSymbol:null, sector:'', sectorTop:0, metric:'score', operator:'gte', value:'', capUnit:1e9, streak:false,
+  long:false, resilient:false, perp:false, preset:'', tableColumns:storage.get(columnPreference(),'compact')==='full'?'full':'compact', sort:'score', direction:-1, page:1, pageSize:50, dashboardSort:'count', dashboardDirection:-1,
   watched:new Set(storage.get('watchlist',[])), compare:storage.get('compare',['SPY','NVDA','AAPL']), period:64,
   auto:storage.get('stocks-auto',true)};
 const number = (v, digits=2) => Number.isFinite(v) ? v.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits}) : '—';
@@ -264,12 +266,18 @@ function renderTable() {
     const delta=r.rankDelta;
     const scoreMax=Math.max(10,...state.data.rows.map(a=>Math.abs(a.score||0)));
     const range=Number.isFinite(r.score)?Math.min(100,Math.abs(r.score)/scoreMax*100):0;
-    return `<tr${r.status!=='ok'?' class="stale-row"':''}><td class="numeric rank-col">${r.rank??'—'}</td><td class="numeric rank-delta ${cls(delta)}">${delta>0?'↑ '+delta:delta<0?'↓ '+Math.abs(delta):delta===0?'·':'—'}</td><td class="asset-col"><div class="asset-cell"><div><button class="stock-link" data-symbol="${esc(r.symbol)}">${esc(r.symbol)}</button><span class="asset-name" title="${esc(r.name)}">${esc(r.name)}</span>${r.dailyCloseReconstructed?'<span class="stale-badge" title="日線缺值，使用完整小時線核對的同日收市資料；來源詳見 CSV。">收市重建</span>':''}${r.dividendBackfill?`<span class="stale-badge" title="${r.dividendBackfill.sourceStatus==='provisional'?'存託銀行公開的暫定總派息，尚未定案。':'獨立來源核實派息，Yahoo 日線尚未調整。'}">${r.dividendBackfill.sourceStatus==='provisional'?'暫定派息':'派息補正'}</span>`:''}${r.status!=='ok'?`<span class="stale-badge" title="${esc(r.intradayNote||'缺少當期有效分數')}">${r.asOf?esc(r.asOf):'缺數據'}</span>`:''}</div></div></td><td class="numeric price-cell">${number(r.price)}</td><td class="numeric market-cap-cell" title="${esc(marketCapTitle(r))}">${formatMarketCap(r.marketCap)}${r.marketCapStatus==='stale'?'<small>舊值</small>':''}</td><td class="numeric score-col"><span class="score-cell ${cls(r.score)}"><i style="width:${range}%"></i><b>${signed(r.score)}</b></span></td>${cell(r.intra.h1,r.intra.asOf?'小時線時點 '+hkTime(r.intra.asOf)+' HKT；1H 格實際跨度 '+(r.intra.h1ElapsedHours??'—')+' 小時':'缺少完整且同步的小時數據')}${cell(r.intra.h4)}${cell(r.d1)}${cell(r.d3,tradingPeriodTitle(r.d3From,state.data.asOf))}${cell(r.week?.value,periodTitle(r.week))}${cell(r.fortnight?.value,periodTitle(r.fortnight))}${cell(r.month?.value,periodTitle(r.month))}<td class="numeric ${r.streak>=7?'streak-good':'muted'}">${r.streak===null?'—':r.streakCapped?r.streak+'+':r.streak?r.streak+' 日':'·'}</td><td class="numeric"><span class="percentile ${r.longRS>=50?'positive':'muted'}">${number(r.longRS,0)}</span></td><td class="sector-cell"><button class="sector-filter-button ${state.sector===r.sector?'selected':''}" data-dashboard-sector="${esc(r.sector)}" aria-pressed="${state.sector===r.sector}" title="${esc(r.sectorName)} · ${esc(r.sector)}；${state.sector===r.sector?'再按一次取消板塊篩選，保留其他條件':'按下篩選此板塊'}"><span>${esc(r.sectorName)}</span><b class="${r.sectorRank<=3?'sector-top':''}">${r.sectorRank?'#'+r.sectorRank:'—'}</b></button></td>${cell(state.resilient?r.vsSectorDay:r.vsSector)}<td class="spark-col">${sparkline(r.rsLine,{width:320,height:34})}</td></tr>`;
+    const watched=state.watched.has(r.symbol);
+    const watch=!state.mobile?'':`<button type="button" class="rs-mobile watch-button${watched?' watched':''}" data-watch="${esc(r.symbol)}" aria-label="${watched?'移除自選':'加入自選'} ${esc(r.symbol)}" aria-pressed="${watched}">${watched?'★':'☆'}</button>`;
+    return `<tr${r.status!=='ok'?' class="stale-row"':''}><td class="numeric rank-col">${r.rank??'—'}<small class="rs-mobile ${cls(delta)}">${delta>0?'↑'+delta:delta<0?'↓'+Math.abs(delta):''}</small></td><td class="numeric rank-delta ${cls(delta)}">${delta>0?'↑ '+delta:delta<0?'↓ '+Math.abs(delta):delta===0?'·':'—'}</td><td class="asset-col"><div class="asset-cell"><div><button class="stock-link" data-symbol="${esc(r.symbol)}">${esc(r.symbol)}</button><small class="rs-mobile mobile-price">${number(r.price)}</small><span class="asset-name" title="${esc(r.name)}">${esc(r.name)}</span>${r.dailyCloseReconstructed?'<span class="stale-badge" title="日線缺值，使用完整小時線核對的同日收市資料；來源詳見 CSV。">收市重建</span>':''}${r.dividendBackfill?`<span class="stale-badge" title="${r.dividendBackfill.sourceStatus==='provisional'?'存託銀行公開的暫定總派息，尚未定案。':'獨立來源核實派息，Yahoo 日線尚未調整。'}">${r.dividendBackfill.sourceStatus==='provisional'?'暫定派息':'派息補正'}</span>`:''}${r.status!=='ok'?`<span class="stale-badge" title="${esc(r.intradayNote||'缺少當期有效分數')}">${r.asOf?esc(r.asOf):'缺數據'}</span>`:''}</div>${watch}</div></td><td class="numeric price-cell">${number(r.price)}</td><td class="numeric market-cap-cell" title="${esc(marketCapTitle(r))}">${formatMarketCap(r.marketCap)}${r.marketCapStatus==='stale'?'<small>舊值</small>':''}</td><td class="numeric score-col"><span class="score-cell ${cls(r.score)}"><i style="width:${range}%"></i><b>${signed(r.score)}</b></span></td>${cell(r.intra.h1,r.intra.asOf?'小時線時點 '+hkTime(r.intra.asOf)+' HKT；1H 格實際跨度 '+(r.intra.h1ElapsedHours??'—')+' 小時':'缺少完整且同步的小時數據')}${cell(r.intra.h4)}${cell(r.d1)}${cell(r.d3,tradingPeriodTitle(r.d3From,state.data.asOf))}${cell(r.week?.value,periodTitle(r.week))}${cell(r.fortnight?.value,periodTitle(r.fortnight))}${cell(r.month?.value,periodTitle(r.month))}<td class="numeric ${r.streak>=7?'streak-good':'muted'}">${r.streak===null?'—':r.streakCapped?r.streak+'+':r.streak?r.streak+' 日':'·'}</td><td class="numeric"><span class="percentile ${r.longRS>=50?'positive':'muted'}">${number(r.longRS,0)}</span></td><td class="sector-cell"><button class="sector-filter-button ${state.sector===r.sector?'selected':''}" data-dashboard-sector="${esc(r.sector)}" aria-pressed="${state.sector===r.sector}" title="${esc(r.sectorName)} · ${esc(r.sector)}；${state.sector===r.sector?'再按一次取消板塊篩選，保留其他條件':'按下篩選此板塊'}"><span>${esc(r.sectorName)}</span><b class="${r.sectorRank<=3?'sector-top':''}">${r.sectorRank?'#'+r.sectorRank:'—'}</b></button></td>${cell(state.resilient?r.vsSectorDay:r.vsSector)}<td class="spark-col">${sparkline(r.rsLine,{width:320,height:34})}</td></tr>`;
   }).join('');
   $('#result-count').textContent=`${rows.length} 隻 / ${state.data.rows.length}`;
+  const activeFilters=[state.sector,state.sectorTop,state.value!=='',state.long,state.streak,state.resilient,state.perp,state.preset].filter(Boolean).length;
+  $('#filter-count').textContent=activeFilters||'';
+  $('#filter-done').textContent=`查看 ${rows.length} 隻股票`;
+  $('#watch-browse').hidden=state.view!=='watchlist'||state.watched.size>0;
   $('#ranking-title').textContent=state.view==='watchlist'?'我的自選清單':'全部排名';
   $('#empty-state').hidden=rows.length>0;
-  if(state.view==='watchlist'&&!state.watched.size) {$('#empty-state h3').textContent='先收藏幾隻值得留意的股票';$('#empty-state p').textContent='在美股排名點入股票代號，再按視窗左上角代號旁的 ☆，即可加入自選。';} else {$('#empty-state h3').textContent='沒有符合條件的股票';$('#empty-state p').textContent='試試減少篩選條件，或搜尋其他代號。';}
+  if(state.view==='watchlist'&&!state.watched.size) {$('#empty-state h3').textContent='先收藏幾隻值得留意的股票';$('#empty-state p').textContent=state.mobile?'在美股排名的精簡欄位按 ☆，或打開股票詳情加入自選。':'在美股排名點入股票代號，再按視窗左上角代號旁的 ☆，即可加入自選。';} else {$('#empty-state h3').textContent='沒有符合條件的股票';$('#empty-state p').textContent='試試減少篩選條件，或搜尋其他代號。';}
   $('#page-info').textContent=rows.length?`顯示 ${start+1}–${Math.min(start+state.pageSize,rows.length)}，共 ${rows.length} 隻`:'顯示 0 隻';
   $('#page-label').textContent=`${state.page} / ${pages}`;
   $('#prev-page').disabled=state.page===1; $('#next-page').disabled=state.page===pages;
@@ -298,11 +306,20 @@ function resetFilters() {
   renderPresetMeta();
   renderTable();
 }
+function setFilterPanel(open) {
+  $('#filter-toggle').setAttribute('aria-expanded',String(open));
+  $('#ranking-filters').classList.toggle('filters-open',open);
+}
 function setTableColumns(mode) {
   mode=mode==='full'?'full':'compact';
   state.tableColumns=mode;
-  storage.set('table-columns',mode);
+  storage.set(columnPreference(),mode);
   $('#stock-table').classList.toggle('compact-columns',mode==='compact');
+  $('#stock-table-region').scrollLeft=0;
+  $('#stock-return').hidden=mode==='full';
+  if(phone.matches&&mode==='compact'&&!['rank','score',$('#stock-return').value].includes(state.sort)){
+    state.sort='score';state.direction=-1;state.page=1;renderTable();
+  }
   $$('[data-table-columns]').forEach(b=>{
     const selected=b.dataset.tableColumns===mode;
     b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));
@@ -327,6 +344,10 @@ function switchView(view,navigate=true) {
   document.title='LokiRS — '+({home:'跨市場情報主頁',stocks:'美股相對強弱',watchlist:'自選情報檔案',compare:'市場走勢比較'}[view]);
   if(navigate&&changed&&location.protocol!=='file:'){const url=new URL(location.href);if(view==='home')url.searchParams.delete('tab');else url.searchParams.set('tab',view);url.searchParams.delete('s');url.hash='';history.pushState({},'',url);}
   renderTable();renderComparison();renderHeader();
+  if(changed&&navigate&&phone.matches){
+    setFilterPanel(false);
+    window.scrollTo({top:0,behavior:'instant'});
+  }
 }
 
 function showDetail(symbol) {
@@ -372,7 +393,7 @@ function showDetail(symbol) {
   const tradingViewURL='https://tw.tradingview.com/chart/7BRksICf/?symbol='+encodeURIComponent(tradingViewSymbol);
   const priceSeries=r.history.map(p=>({date:p.date,value:p.close}));
   const benchmarkSeries=r.history.map(p=>({date:p.date,value:p.benchmark}));
-  const chart=comparisonChart([{name:symbol,points:priceSeries},{name:'SPY',points:benchmarkSeries}],{height:300,width:850});
+  const chart=comparisonChart([{name:symbol,points:priceSeries},{name:'SPY',points:benchmarkSeries}],{height:300,width:850,viewportWidth:globalThis.innerWidth});
   $('#detail-content').innerHTML=`<div class="detail-heading"><div><h2>${esc(symbol)}<button class="watch-button detail-watch ${state.watched.has(symbol)?'watched':''}" data-watch="${esc(symbol)}" aria-label="${state.watched.has(symbol)?'移除自選':'加入自選'} ${esc(symbol)}" aria-pressed="${state.watched.has(symbol)}" title="加入或移除 02 自選清單">${state.watched.has(symbol)?'★':'☆'}</button><span>${esc(r.name)}</span></h2><p>${esc(r.sectorName)} · ${esc(r.sector)} · ${intraday?'盤中 60m '+(r.snapshotAt?esc(hkTime(r.snapshotAt))+' HKT':'缺少同步 K 線'):'收市 '+esc(r.asOf||'—')}</p><p class="detail-market-cap" title="${esc(marketCapTitle(r))}">市值 <b>${formatMarketCap(r.marketCap)}</b> USD${r.marketCapStatus==='stale'?' · 舊值':''}<small>${esc(marketCapTitle(r))}</small></p></div><div><strong>${number(r.price)}</strong><span>USD</span></div></div><div class="detail-metrics equity-detail-metrics"><div><span>LokiRS 綜合分數</span><b class="${cls(r.score)}">${signed(r.score)}</b></div><div><span>1D 超額</span><b class="${cls(r.d1)}">${percent(r.d1)}</b></div><div><span>3D 超額</span><b class="${cls(r.d3)}">${percent(r.d3)}</b></div><div><span>一週超額</span><b class="${cls(r.week?.value)}">${percent(r.week?.value)}</b></div><div><span>兩周超額</span><b class="${cls(r.fortnight?.value)}">${percent(r.fortnight?.value)}</b></div><div><span>一月超額</span><b class="${cls(r.month?.value)}">${percent(r.month?.value)}</b></div></div><div class="detail-chart">${chart}</div><div class="detail-meta">${intraday?`<p>完整 60m K 線：${esc(hkTime(state.data.meta.snapshotBarStart))}–${esc(hkTime(state.data.meta.snapshotAt))} HKT。所有盤中回報均截至此時點；1D 基準為 ${esc(state.data.meta.dailyBaselineDate)} 收市。</p><p>Δ 對比 ${esc(state.data.meta.referenceCloseDate||'未提供')} 收市排名。長線 RS／持續日數沿用 ${esc(r.closedMetricsAsOf||'未提供')} 收市值。${esc(r.intradayNote||'')}</p>`:`<p>小時線時點：${r.intra.asOf?esc(hkTime(r.intra.asOf))+' HKT':'無完整同步數據'}。日線超額和小時線超額使用各自時點。</p>`}${r.dailyCloseReconstructed?'<p class="panel-footnote">收市重建：日線缺值，使用完整小時線核對的同日收市資料；來源詳見 CSV。</p>':''}${r.dividendBackfill?`<p class="panel-footnote">${r.dividendBackfill.sourceStatus==='provisional'?'暫定派息補正（存託銀行未定案）':'派息補正'}：${number(r.dividendBackfill.amountUSD,6)} USD／股；除淨日 ${esc(r.dividendBackfill.exDate)}。來源網址記錄於 CSV。</p>`:''}<p>1H／4H K 線格數的實際跨度：${number(r.intra.h1ElapsedHours,1)}／${number(r.intra.h4ElapsedHours,1)} 小時。<br>精確時鐘 1H 超額：${percent(r.intra.clockH1)}；精確時鐘 4H 超額：${percent(r.intra.clockH4)}。</p><p>3D：${esc(tradingPeriodTitle(r.d3From,state.data.asOf))}<br>一週：${esc(periodTitle(r.week))}<br>兩周：${esc(periodTitle(r.fortnight))}<br>一個月：${esc(periodTitle(r.month))}</p><p>超額 = 個股同期回報 − SPY 同期回報；以 % 顯示回報差（百分點），正數表示跑贏 SPY，負數表示跑輸。</p></div><div class="dialog-bottom"><button class="button" data-add-compare="${esc(symbol)}">＋ 加入走勢比較</button><div class="detail-source-links"><a class="external-link" target="_blank" rel="noopener noreferrer" href="https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/">Yahoo Finance ↗</a><a class="external-link" target="_blank" rel="noopener noreferrer" href="${esc(tradingViewURL)}" title="在 TradingView 查看 ${esc(tradingViewSymbol)}" aria-label="在 TradingView 查看 ${esc(symbol)}（新分頁）">TradingView ↗</a></div></div>`;
   $('#detail-dialog').showModal();
 }
@@ -386,7 +407,7 @@ function renderComparison() {
   if(!all.some(r=>r.history.length))return;
   const selected=state.compare.map(s=>all.find(r=>r.symbol===s)).filter(Boolean);
   $('#compare-chips').innerHTML=selected.map((r,i)=>`<button class="compare-chip" data-remove-compare="${esc(r.symbol)}" title="移除 ${esc(r.symbol)}"><i style="border-top-color:${palette[i%palette.length]};border-top-style:${i<4?'solid':i<8?'dashed':'dotted'}"></i>${esc(r.symbol)}<span>×</span></button>`).join('')+`<span class="muted small">${selected.length} / 10</span>`;
-  $('#compare-chart').innerHTML=comparisonChart(selected.map((r,i)=>({name:r.symbol,color:palette[i%palette.length],points:r.history.slice(-state.period).map(p=>({date:p.date,value:p.close}))})));
+  $('#compare-chart').innerHTML=comparisonChart(selected.map((r,i)=>({name:r.symbol,color:palette[i%palette.length],points:r.history.slice(-state.period).map(p=>({date:p.date,value:p.close}))})),{viewportWidth:window.innerWidth});
 }
 function addCompare(symbol) {
   if(state.compare.includes(symbol)) {toast('已在比較清單中');return;}
@@ -419,15 +440,16 @@ function exportCSV() {
 function exportComparison() {
   const svg=$('#compare-chart svg');if(!svg)return;
   const clone=svg.cloneNode(true), box=clone.getAttribute('viewBox').split(' ').map(Number);
-  const legends=$$('#compare-chart .chart-legend>span'), height=box[3]+Math.ceil(legends.length/4)*25+15;
+  const columns=Math.max(1,Math.min(4,Math.floor((box[2]-40)/172)));
+  const legends=$$('#compare-chart .chart-legend>span'), height=box[3]+Math.ceil(legends.length/columns)*25+15;
   clone.setAttribute('viewBox',`0 0 ${box[2]} ${height}`);
   const ns='http://www.w3.org/2000/svg';
   const background=document.createElementNS(ns,'rect');background.setAttribute('width',box[2]);background.setAttribute('height',height);background.setAttribute('fill','#07130f');clone.insertBefore(background,clone.firstChild);
   legends.forEach((entry,i)=>{
     const color=entry.querySelector('i').style.borderTopColor||palette[i%palette.length];
-    const line=document.createElementNS(ns,'line'), x=22+(i%4)*(box[2]-40)/4, y=box[3]+18+Math.floor(i/4)*25;
+    const line=document.createElementNS(ns,'line'), x=22+(i%columns)*(box[2]-40)/columns, y=box[3]+18+Math.floor(i/columns)*25;
     line.setAttribute('x1',x);line.setAttribute('x2',x+15);line.setAttribute('y1',y);line.setAttribute('y2',y);line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('stroke-dasharray',seriesDashes[i%seriesDashes.length]);clone.append(line);
-    const text=document.createElementNS(ns,'text');text.setAttribute('x',x+22);text.setAttribute('y',box[3]+22+Math.floor(i/4)*25);
+    const text=document.createElementNS(ns,'text');text.setAttribute('x',x+22);text.setAttribute('y',box[3]+22+Math.floor(i/columns)*25);
     text.setAttribute('fill',color);text.setAttribute('font-family','IBM Plex Mono, Courier New, monospace');text.setAttribute('font-size','12');
     text.textContent=entry.querySelector('strong').textContent+' ';
     const change=document.createElementNS(ns,'tspan'), value=entry.querySelector('b');
@@ -473,6 +495,24 @@ $('#refresh').addEventListener('click',()=>state.view==='home'?home.load(true):P
 $('#snapshot-check').addEventListener('click',()=>loadData(true));
 $('#stocks-auto').addEventListener('click',()=>{state.auto=!state.auto;storage.set('stocks-auto',state.auto);renderHeader();});
 $('#overview-toggle').addEventListener('click',()=>{const expanded=$('#overview-toggle').getAttribute('aria-expanded')==='true';$('#overview-grid').hidden=expanded;$('#overview-toggle').setAttribute('aria-expanded',!expanded);$('#overview-toggle').textContent=expanded?'展開 ＋':'收起 −';});
+$('#filter-toggle').addEventListener('click',()=>setFilterPanel($('#filter-toggle').getAttribute('aria-expanded')!=='true'));
+$('#filter-done').addEventListener('click',()=>{
+  setFilterPanel(false);
+  $('#filter-toggle').focus({preventScroll:true});
+  rankingUI.jumpTo('rankings');
+});
+$('#watch-browse').addEventListener('click',()=>{
+  switchView('stocks');
+  rankingUI.jumpTo('rankings');
+});
+$('#stock-return').addEventListener('change',event=>{
+  const region=$('#stock-table-region');
+  if(state.sort===region.dataset.period){
+    state.sort=event.target.value;state.page=1;renderTable();
+  }
+  region.dataset.period=event.target.value;
+  region.scrollTop=0;
+});
 $('#search').addEventListener('input',event=>{state.search=event.target.value.trim();state.exactSymbol=null;state.page=1;renderTable();});
 [['sector-filter','sector'],['metric-filter','metric'],['operator-filter','operator'],['value-filter','value']].forEach(([id,key])=>$('#'+id).addEventListener(id==='value-filter'?'input':'change',event=>{state[key]=event.target.value;updateMetricControl();state.page=1;renderTable();}));
 $('#cap-unit-filter').addEventListener('change',event=>{state.capUnit=Number(event.target.value);state.page=1;renderTable();});
@@ -490,10 +530,27 @@ $('#ranking-dashboard-toggle').addEventListener('click',()=>{
 });
 ['streak','long','resilient','perp'].forEach(key=>$('#'+key+'-filter').addEventListener('change',event=>{state[key]=event.target.checked;state.page=1;renderTable();}));
 ['reset-filters','empty-reset'].forEach(id=>$('#'+id).addEventListener('click',resetFilters));
-$$('th[data-sort]').forEach(th=>th.querySelector('button').addEventListener('click',()=>{state.direction=state.sort===th.dataset.sort?-state.direction:['rank','sectorRank'].includes(th.dataset.sort)?1:-1;state.sort=th.dataset.sort;state.page=1;renderTable();}));
+$$('th[data-sort]').forEach(th=>th.querySelector('button').addEventListener('click',()=>{
+  const key=th.dataset.sort;
+  state.direction=state.sort===key?-state.direction:['rank','sectorRank'].includes(key)?1:-1;
+  state.sort=key;
+  if($('#stock-return').querySelector(`option[value="${key}"]`)){
+    $('#stock-return').value=key;
+    $('#stock-table-region').dataset.period=key;
+  }
+  if(phone.matches)$('#stock-table-region').scrollTop=0;
+  state.page=1;
+  renderTable();
+}));
 $('#page-size').addEventListener('change',event=>{state.pageSize=Number(event.target.value);state.page=1;renderTable();});
-$('#prev-page').addEventListener('click',()=>{state.page--;renderTable();$('#rankings').scrollIntoView({behavior:'smooth',block:'start'});});
-$('#next-page').addEventListener('click',()=>{state.page++;renderTable();$('#rankings').scrollIntoView({behavior:'smooth',block:'start'});});
+function changePage(delta) {
+  state.page+=delta;
+  renderTable();
+  if(phone.matches)rankingUI.jumpTo('stock-table-region');
+  else $('#rankings').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#prev-page').addEventListener('click',()=>changePage(-1));
+$('#next-page').addEventListener('click',()=>changePage(1));
 $('#download-csv').addEventListener('click',exportCSV);
 $('#compare-search').addEventListener('input',searchCompare);
 $('#compare-period').addEventListener('change',event=>{state.period=Number(event.target.value);renderComparison();});
@@ -507,6 +564,17 @@ const home=createHome({document,window,fetch:window.fetch.bind(window),download,
 createAutoRefresh({window,document,enabled:()=>state.auto,active:()=>state.view!=='home',
   load:()=>Promise.allSettled([loadData(),sentimentPanel.load()])});
 window.addEventListener('popstate',()=>switchView(readView(),false));
+phone.addEventListener('change',()=>{
+  state.mobile=phone.matches;
+  setTableColumns(storage.get(columnPreference(),'compact'));
+  renderTable();
+});
+let chartWidth=window.innerWidth;
+window.addEventListener('resize',()=>{
+  if(chartWidth===window.innerWidth)return;
+  chartWidth=window.innerWidth;
+  if(state.view==='compare')renderComparison();
+});
 const initialSymbol=new URLSearchParams(location.search).get('s');
 if(initialSymbol){state.search=initialSymbol.replace(/^LB:/,'').replace(/\.US$/,'');state.exactSymbol=state.search;$('#search').value=state.search;}
 setTableColumns(state.tableColumns);

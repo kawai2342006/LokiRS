@@ -58,6 +58,10 @@ export function createRankingUI({document:doc,window:win,getView,getRows,getResi
   const canvas=doc.createElement('canvas'),context=canvas.getContext('2d');
   let rows=[],resilient=false,layoutFrame=0,scrollFrame=0;
   const visible=()=>['stocks','watchlist'].includes(getView())&&!doc.querySelector('#dashboard').hidden;
+  const phone=win.matchMedia?.('(max-width: 780px)');
+  const nav=doc.querySelector('.main-nav');
+  const navOffset=()=>Math.ceil(nav?.getBoundingClientRect().height||0)+10;
+  const jumpTarget=id=>doc.getElementById(phone?.matches&&id==='stock-table-region'?'ranking-columns':id);
   const behavior=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 
   function updateNavigation() {
@@ -66,11 +70,12 @@ export function createRankingUI({document:doc,window:win,getView,getRows,getResi
     const filterRect=filter.getBoundingClientRect();
     const filterHeight=Math.ceil(filterRect.height);
     doc.documentElement.style.setProperty('--ranking-filter-height',filterHeight+'px');
-    filter.classList.toggle('is-stuck',filterRect.top<=1&&filterRect.height>0);
-    const line=filterRect.top<=1?filterHeight+24:32;
+    const stuck=!phone?.matches&&filterRect.top<=1&&filterHeight>0;
+    filter.classList.toggle('is-stuck',stuck);
+    const line=phone?.matches?navOffset()+8:stuck?filterHeight+24:32;
     let active='page-top';
     for(const id of ['overview-section','strongest-panel','rankings','stock-table-region']){
-      const target=doc.getElementById(id);
+      const target=jumpTarget(id);
       if(target&&target.getBoundingClientRect().top<=line)active=id;
     }
     links.forEach(link=>{
@@ -84,6 +89,12 @@ export function createRankingUI({document:doc,window:win,getView,getRows,getResi
   }
   function resizeTable() {
     if(!visible()||!region.clientWidth)return;
+    // Phone summaries use four fixed-layout columns, independent of desktop measurements.
+    if(phone?.matches&&table.classList.contains('compact-columns')){
+      table.style.width='';
+      updateNavigation();
+      return;
+    }
     if(getRows)rows=getRows();
     if(getResilient)resilient=getResilient();
     const first=table.querySelector('tbody tr');
@@ -95,6 +106,8 @@ export function createRankingUI({document:doc,window:win,getView,getRows,getResi
     };
     const headers=[...table.querySelectorAll('thead th')].map(th=>(th.querySelector('button')||th).textContent.trim().replace(/\s+/g,' '));
     const content=measureRankingColumns(rows,headers,measure,resilient);
+    // Keep the ticker pinned without covering most of the phone's scrollable area.
+    if(phone?.matches)content[2]=Math.min(content[2],Math.max(94,Math.floor(region.clientWidth*.31)));
     const compact=table.classList.contains('compact-columns');
     const hiddenCols=compact?new Set([4,9,11,13,14]):new Set();
     let widths;
@@ -126,11 +139,11 @@ export function createRankingUI({document:doc,window:win,getView,getRows,getResi
   }
   function jumpTo(id) {
     if(id==='page-top'){win.scrollTo({top:0,behavior:behavior()});return;}
-    const target=doc.getElementById(id);if(!target)return;
-    const offset=id==='stock-table-region'?Math.ceil(filter.getBoundingClientRect().height)+12:12;
+    const target=jumpTarget(id);if(!target)return;
+    const offset=phone?.matches?navOffset():id==='stock-table-region'?Math.ceil(filter.getBoundingClientRect().height)+12:12;
     if(id==='stock-table-region')region.scrollTop=0;
     win.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+win.scrollY-offset),behavior:behavior()});
-    target.focus({preventScroll:true});
+    (id==='stock-table-region'?region:target).focus({preventScroll:true});
   }
   win.addEventListener('scroll',scheduleNavigation,{passive:true});
   win.addEventListener('resize',scheduleLayout);
